@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python 程式冒險遊戲｜技術測試頁</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<header>
+  <h1>技術測試頁</h1>
+  <p>驗證執行環境用，方塊人物與場地都不是正式遊戲內容。</p>
+  <p id="status" role="status">正在載入 Python…</p>
+</header>
+<main>
+  <section aria-label="遊戲畫面">
+    <canvas id="stage" width="1280" height="768"></canvas>
+    <div class="controls">
+      <button id="run" class="primary" disabled>執行</button>
+      <button id="stop" disabled>停止</button>
+      <button id="pause" disabled>暫停</button>
+      <button id="replay" disabled>重播</button>
+      <input id="seek" type="range" min="0" max="0" value="0" aria-label="播放位置" disabled>
+      <output id="clock">0.0 秒</output>
+    </div>
+  </section>
+  <section aria-label="程式碼">
+    <div id="editor"></div>
+    <div id="message" role="alert"></div>
+    <pre id="output" aria-label="程式輸出"></pre>
+  </section>
+</main>
+<section class="checks">
+  <button id="check" disabled>執行自動檢測</button>
+  <button id="save" disabled>下載檢測結果</button>
+  <span id="summary"></span>
+  <table><tbody id="results"></tbody></table>
+</section>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
