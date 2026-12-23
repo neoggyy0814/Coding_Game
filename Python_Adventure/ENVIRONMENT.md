@@ -14,6 +14,7 @@
 | Git | 2.55.0（沿用；版本庫在上一層的 `Coding_Game`） |
 | 瀏覽器 | Chrome 159、Edge 159（沿用；測試直接使用，不另外下載） |
 
+- **第二台製作電腦**（2026-12-23 實測）：Windows 11 家用版、Intel Core i7-9700KF、32 GB、RTX 4070；Git 2.55.0、Node.js 24.19.0、npm 11.17.0、Chrome 159、Edge 159。型別檢查與建置通過，引擎測試 32/32、瀏覽器測試 40/40。規格高於學校電腦，效能結果不能代表學校電腦。
 - 本機沒有 `SHARED_ENVIRONMENT.md`。實際設備指南是 `C:\Users\user\Documents\Codex\MediaTools\影音與互動製作共用環境使用指南.md`（12/17 版）。
 - 系統的 `python` 指令是 Microsoft Store 捷徑，不能用。**本專案開發不需要本機 Python**；學生用的 Python 在瀏覽器裡，版本由套件鎖定，兩者無關。
 - 共用素材庫 `D:\AGENT影音工作區` 目前沒有可用的 2D 遊戲素材。`D:\遊戲設計` 有角色與背景圖，但來源與授權不明，未採用。
