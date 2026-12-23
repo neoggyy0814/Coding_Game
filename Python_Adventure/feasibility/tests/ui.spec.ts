@@ -3,7 +3,7 @@ import { enterLevel, typeCode, wear } from './helpers.ts';
 
 test('裝備畫面：換上、卸下，並反映在關卡的技能與角色資料', async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 756 });
-  await page.goto('/');
+  await page.goto('./');
   await page.click('#map-equip');
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('#destination')).toHaveText('第一關');

@@ -53,7 +53,7 @@ test('音樂依畫面切換並從指定位置循環，結束時播短曲，音�
 test('聲音設定：調整音量、靜音，重新開啟後仍記得', async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 756 });
   const played = await listen(page);
-  await page.goto('/');
+  await page.goto('./');
   await page.click('#map-equip');
   await page.locator('.bag-panel .sound-button').click();
   await expect(page.locator('#sound-panel')).toBeVisible();

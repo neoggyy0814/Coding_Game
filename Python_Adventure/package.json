@@ -8,7 +8,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "runtime": "node tools/prepare-runtime.mjs",
+    "runtime": "node tools/prepare-runtime.mjs && node tools/prepare-notices.mjs",
     "assets:test": "node tools/make-test-atlas.mjs",
     "dev": "npm run runtime && vite",
     "build": "npm run runtime && vite build",

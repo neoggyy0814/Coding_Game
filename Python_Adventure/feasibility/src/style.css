@@ -206,6 +206,8 @@ header .objective { font-size: 20px; line-height: 28px; }
 #sound-panel output { width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
 #sound-panel.muted label { opacity: .5; }
 #mute { width: 190px; height: 46px; margin: 8px auto 0; }
+.credits { margin: 10px 0 0; font-size: 15px; text-align: center; }
+.credits a { color: #7a1420; }
 
 /* 測試工具（正式遊戲不會出現） */
 #tools { max-width: 1400px; margin: 0 auto; padding: 0 20px; font-size: 16px; }

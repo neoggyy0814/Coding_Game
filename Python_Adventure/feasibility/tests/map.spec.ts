@@ -5,7 +5,7 @@ test('世界地圖：過關後打勾，沿道路走到第二關並出發，未�
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 756 });
-  await page.goto('/');
+  await page.goto('./');
   const name = page.locator('#map-name');
   const node = (label: string) => page.getByRole('button', { name: new RegExp(label) });
   await expect(name).toHaveText('01 草原起點');

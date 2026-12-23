@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 /** 開啟測試頁，選關卡、換上指定道具後出發 */
 export async function enterLevel(page: Page, level: string, items: string[] = []): Promise<void> {
-  await page.goto('/');
+  await page.goto('./');
   await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
   await page.click('#tools summary');
   await page.selectOption('#level', level);

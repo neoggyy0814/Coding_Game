@@ -9,6 +9,9 @@ async function open(page: Page): Promise<string[]> {
   return requests;
 }
 
+/** 網站的根網址；放在子目錄時也適用 */
+const siteOf = (page: Page) => new URL('./', page.url()).href;
+
 test('自動檢測全部通過（一般 HTTP 網站，無特殊標頭）', async ({ page }, info) => {
   const requests = await open(page);
   expect(await page.evaluate(() => isSecureContext)).toBe(false);
@@ -20,7 +23,7 @@ test('自動檢測全部通過（一般 HTTP 網站，無特殊標頭）', async
   console.log(report);
   expect(await page.locator('#results tr.failed').allTextContents()).toEqual([]);
   expect(await page.locator('#results tr').count()).toBeGreaterThanOrEqual(13);
-  expect(requests.filter((u) => /^https?:/.test(u) && !u.startsWith('http://school.test:4180/'))).toEqual([]);
+  expect(requests.filter((u) => /^https?:/.test(u) && !u.startsWith(siteOf(page)))).toEqual([]);
 });
 
 test('實際操作：輸入程式、執行、標示行號、過關', async ({ page }, info) => {
@@ -109,7 +112,7 @@ test('卡死時按「停止」可中止，之後正常執行', async ({ page }) 
 
 test('隔離由瀏覽器執行：背景執行緒內的原生 JavaScript 也不能連網或存取本站', async ({ page }) => {
   await open(page);
-  const probe = async (origin: string) => {
+  const probe = async (site: string) => {
     const attempt = async (action: () => unknown) => {
       try { return `可用：${await action()}`; } catch (e) { return `擋下：${(e as Error).name}`; }
     };
@@ -117,20 +120,20 @@ test('隔離由瀏覽器執行：背景執行緒內的原生 JavaScript 也不�
       來源: self.origin,
       同站連線: await attempt(() => {
         const x = new XMLHttpRequest();
-        x.open('GET', `${origin}/index.html`, false);
+        x.open('GET', `${site}index.html`, false);
         x.send();
         return x.status;
       }),
-      載入程式: await attempt(async () => Object.keys(await import(/* @vite-ignore */ `${origin}/runtime/pyodide.js`))),
+      載入程式: await attempt(async () => Object.keys(await import(/* @vite-ignore */ `${site}runtime/pyodide.js`))),
       資料庫: await attempt(() => indexedDB.open('x')),
       動態程式碼: await attempt(() => new Function('return 1')()),
     };
   };
   expect(page.workers()).toHaveLength(1);
-  const inside = await page.workers()[0]!.evaluate(probe, 'http://school.test:4180');
+  const inside = await page.workers()[0]!.evaluate(probe, siteOf(page));
   console.log(inside);
   expect(inside.來源).toBe('null');
   for (const key of ['同站連線', '載入程式', '資料庫', '動態程式碼'] as const) expect(inside[key], key).toMatch(/^擋下/);
   // 對照組：同一段檢查在主頁面可以連線，證明上面的失敗來自隔離
-  expect((await page.evaluate(probe, 'http://school.test:4180')).同站連線).toBe('可用：200');
+  expect((await page.evaluate(probe, siteOf(page))).同站連線).toBe('可用：200');
 });
