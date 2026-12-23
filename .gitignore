@@ -10,7 +10,12 @@ test-results/
 
 # 來源未確認的參考圖
 /Art_Assets/references/worldmap_v01/使用者參考圖.png
-/Art_Assets/references/original/奇幻草原四關卡地圖.png
+/Art_Assets/references/original/
+
+# 語音合成紀錄，含製作電腦的路徑
+/Audio_Assets/*/_runs/
+/Audio_Assets/*/*/_runs/
+/Audio_Assets/**/results.csv
 
 # 系統與暫存
 .claude/
