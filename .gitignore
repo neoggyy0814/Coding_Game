@@ -1,0 +1,21 @@
+# 可以重建（Python_Adventure 內另有自己的 .gitignore）
+node_modules/
+dist/
+test-results/
+
+# 只留在製作電腦：美術製作過程、舊檔
+/Art_Assets/work/
+/_待刪除_*/
+/Python_Adventure/assets/worldmap_removed_*/
+
+# 來源未確認的參考圖
+/Art_Assets/references/worldmap_v01/使用者參考圖.png
+/Art_Assets/references/original/奇幻草原四關卡地圖.png
+
+# 系統與暫存
+.claude/
+Thumbs.db
+desktop.ini
+__pycache__/
+.env
+.env.*
