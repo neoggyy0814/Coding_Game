@@ -1,9 +1,7 @@
-# main 有更新時，檢查並建置遊戲，再發布到 GitHub Pages
+# 檢查並建置遊戲，再發布到 GitHub Pages。只能手動執行：使用者確認後才更新網頁版
 name: 發布網頁版
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

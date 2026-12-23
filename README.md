@@ -30,7 +30,7 @@
 | 開始前 | 拿到最新版本 | `git pull`，或在 GitHub Desktop 按「Pull origin」 |
 | 結束後 | 存回 GitHub | `git add -A`、`git commit -m "說明做了什麼"`、`git push` |
 
-存回 `main` 後，網頁版會自動更新，約需幾分鐘。這個儲存庫是公開的，不要放學生資料、密碼或來源不明的圖片。
+存回 GitHub 不會更新網頁版。要更新時，到 [Actions 的「發布網頁版」](https://github.com/neoggyy0814/Coding_Game/actions/workflows/pages.yml)按「Run workflow」，約需幾分鐘。這個儲存庫是公開的，不要放學生資料、密碼或來源不明的圖片。
 
 拿到新版本後，請刪除 `Python_Adventure\dist` 再雙擊 `啟動測試頁.cmd`，畫面才會更新。套件版本有變動時，另外在 `Python_Adventure` 執行 `npm ci --ignore-scripts`。
 
