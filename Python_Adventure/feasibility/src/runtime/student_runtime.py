@@ -1,0 +1,261 @@
+"""在瀏覽器的 Python（Pyodide）中執行學生程式。
+
+此檔與學生程式同在一個直譯器，只負責教學介面、逐行追蹤與友善錯誤；
+安全邊界由瀏覽器的隔離框架負責，不依賴此檔的任何限制。
+"""
+import difflib
+import json
+import random
+import sys
+import traceback
+
+FILENAME = "<學生程式>"
+STEP_BUDGET = 200_000  # 兩次「會花時間的動作」之間最多執行的行數
+TRACE_LIMIT = 20_000   # 供畫面標示執行行的最大筆數
+
+_mon = sys.monitoring
+_TOOL = 4
+_EVENTS = _mon.events.LINE | _mon.events.JUMP
+
+
+class RunEnded(BaseException):
+    """世界已結束（過關、失敗、時間到）。"""
+
+
+class StepLimit(BaseException):
+    """長時間沒有任何動作，判定為停不下來的迴圈。"""
+
+
+class GameError(Exception):
+    """角色指令用法錯誤；訊息為繁體中文。"""
+
+
+class _State:
+    line = 0
+    budget = STEP_BUDGET
+    trace = []
+    tick = 0
+    call_js = None
+
+
+def _spend():
+    _State.budget -= 1
+    if _State.budget < 0:
+        raise StepLimit()
+
+
+def _on_line(code, line):
+    _State.line = line
+    if len(_State.trace) < TRACE_LIMIT:
+        _State.trace.append((_State.tick, line))
+    _spend()
+
+
+def _on_jump(code, offset, destination):
+    # 單行迴圈（例如 while True: pass）不會換行，只能由跳躍事件計數。
+    _spend()
+
+
+def _call(name, *args):
+    reply = json.loads(_State.call_js(name, json.dumps(args), _State.line))
+    if reply["tick"] != _State.tick:
+        _State.tick = reply["tick"]
+        _State.budget = STEP_BUDGET
+    if reply.get("ended"):
+        raise RunEnded()
+    if reply.get("error"):
+        raise GameError(reply["error"])
+    return reply.get("value")
+
+
+class Enemy:
+    """敵人。屬性每次讀取都是當下的最新狀態。"""
+
+    __slots__ = ("_id",)
+
+    def __init__(self, entity_id):
+        self._id = entity_id
+
+    def _get(self, key):
+        return _call("entity", self._id)[key]
+
+    x = property(lambda self: self._get("x"))
+    y = property(lambda self: self._get("y"))
+    health = property(lambda self: self._get("health"))
+    name = property(lambda self: self._get("name"))
+
+    def __repr__(self):
+        return f"<敵人 {self.name}>"
+
+
+class Hero:
+    """勇者。指令名稱為測試用，尚未定案。"""
+
+    def _move(self, direction, steps):
+        if not isinstance(steps, int) or isinstance(steps, bool) or steps < 0:
+            raise GameError(f"hero.{direction}() 的格數要是 0 以上的整數，你給的是 {steps!r}。")
+        for _ in range(steps):
+            _call("move", direction)
+
+    def right(self, steps=1): self._move("right", steps)
+    def left(self, steps=1): self._move("left", steps)
+    def up(self, steps=1): self._move("up", steps)
+    def down(self, steps=1): self._move("down", steps)
+
+    def say(self, text):
+        _call("say", str(text))
+
+    def attack(self, enemy):
+        if not isinstance(enemy, Enemy):
+            raise GameError("hero.attack() 的括號裡要放一個敵人，例如 hero.attack(enemy)。")
+        return _call("attack", enemy._id)
+
+    def find_enemy(self):
+        found = _call("findEnemy")
+        return Enemy(found["id"]) if found else None
+
+    def distance_to(self, target):
+        return _call("distance", target.x, target.y)
+
+    x = property(lambda self: _call("entity", "hero")["x"])
+    y = property(lambda self: _call("entity", "hero")["y"])
+    health = property(lambda self: _call("entity", "hero")["health"])
+
+
+class _Output:
+    def __init__(self):
+        self._buffer = ""
+
+    def write(self, text):
+        self._buffer += text
+        while "\n" in self._buffer:
+            line, self._buffer = self._buffer.split("\n", 1)
+            _call("print", line)
+        return len(text)
+
+    def flush(self):
+        if self._buffer:
+            _call("print", self._buffer)
+            self._buffer = ""
+
+
+# ── 錯誤訊息中文化 ──
+
+_FULLWIDTH = {"（": "(", "）": ")", "：": ":", "，": ",", "“": '"', "”": '"',
+              "‘": "'", "’": "'", "＝": "=", "＋": "+", "－": "-", "　": "空白鍵"}
+
+_SYNTAX_HINTS = (
+    ("expected ':'", "這一行的結尾少了冒號「:」。"),
+    ("was never closed", "有一個括號只有開頭，沒有關起來。"),
+    ("unterminated string literal", "文字的引號沒有成對，請檢查開頭和結尾的引號。"),
+    ("unmatched", "多了一個沒有配對的括號。"),
+    ("Maybe you meant '==' or ':='", "比較是否相等要用兩個等號「==」。"),
+    ("cannot assign to", "等號左邊必須是變數名稱。"),
+)
+
+
+def _syntax_message(error):
+    message = error.msg or ""
+    if isinstance(error, TabError):
+        return "縮排混用了 Tab 和空白，請統一使用空白。"
+    if isinstance(error, IndentationError):
+        if "expected an indented block" in message:
+            return "這一行應該要往右縮排（4 個空白），因為它屬於上面那個有冒號的區塊。"
+        if "unindent does not match" in message:
+            return "這一行的縮排和上面對不齊。"
+        return "這一行多了不需要的縮排。"
+    for wide, narrow in _FULLWIDTH.items():
+        if f"'{wide}'" in message or f"U+{ord(wide):04X}" in message:
+            return f"用到了全形符號「{wide}」，請切換成英文輸入法，改用半形「{narrow}」。"
+    for key, text in _SYNTAX_HINTS:
+        if key in message:
+            return text
+    return "Python 看不懂這一行的寫法，請檢查拼字、括號和標點。"
+
+
+def _suggest(name, options):
+    match = difflib.get_close_matches(name, list(options), 1)
+    return f"你是不是要寫「{match[0]}」？" if match else ""
+
+
+def _runtime_message(error, namespace):
+    if isinstance(error, GameError):
+        return str(error)
+    if isinstance(error, NameError):
+        names = [n for n in namespace if not n.startswith("_")] + ["print", "range", "len", "True", "False", "None"]
+        return f"找不到「{error.name}」這個名稱。" + (_suggest(error.name or "", names) or "請檢查拼字，或先建立這個變數。")
+    if isinstance(error, AttributeError):
+        if error.obj is None:
+            return f"這裡的值是 None（沒有東西），所以不能使用「.{error.name}」。使用前先用 if 檢查有沒有找到。"
+        options = [n for n in dir(error.obj) if not n.startswith("_")]
+        return f"沒有「{error.name}」這個指令。" + _suggest(error.name or "", options)
+    if isinstance(error, ZeroDivisionError):
+        return "不能除以 0。"
+    if isinstance(error, RecursionError):
+        return "函式一直呼叫自己，停不下來。"
+    if isinstance(error, IndexError):
+        return "清單裡沒有這個位置的資料，編號超出範圍了。"
+    if isinstance(error, KeyError):
+        return f"字典裡沒有 {error} 這個鍵。"
+    if isinstance(error, (ImportError,)):
+        return "這個模組不能在遊戲裡使用。"
+    if isinstance(error, TypeError):
+        return "資料的類型或參數數量不對，請檢查括號裡放的東西。"
+    if isinstance(error, ValueError):
+        return "資料的內容不適合這個用法。"
+    return "執行到這一行時發生錯誤。"
+
+
+def _describe(error, namespace):
+    raw = "".join(traceback.format_exception_only(error)).strip()
+    if isinstance(error, SyntaxError) and error.filename == FILENAME:
+        return {"type": type(error).__name__, "line": error.lineno or 1, "column": error.offset or 1,
+                "message": _syntax_message(error), "raw": raw}
+    line = 0
+    for frame, lineno in traceback.walk_tb(error.__traceback__):
+        if frame.f_code.co_filename == FILENAME:
+            line = lineno
+    return {"type": type(error).__name__, "line": line, "column": 1,
+            "message": _runtime_message(error, namespace), "raw": raw}
+
+
+def _watch(code):
+    _mon.set_local_events(_TOOL, code, _EVENTS)
+    for const in code.co_consts:
+        if hasattr(const, "co_code"):
+            _watch(const)
+
+
+def run(source, call_js, seed):
+    _State.line, _State.tick, _State.budget = 0, 0, STEP_BUDGET
+    _State.trace, _State.call_js = [], call_js
+    random.seed(seed)  # 相同程式每次執行結果一致
+    hero = Hero()
+    namespace = {"__name__": "__main__", "hero": hero}
+    result = {"status": "finished", "error": None}
+    stdout, output = sys.stdout, _Output()
+    try:
+        code = compile(source, FILENAME, "exec")
+        _watch(code)
+        sys.stdout = output
+        exec(code, namespace)
+        output.flush()
+    except RunEnded:
+        result["status"] = "ended"
+    except StepLimit:
+        result["status"] = "stepLimit"
+        result["error"] = {"type": "StepLimit", "line": _State.line, "column": 1, "raw": "",
+                           "message": "迴圈一直重複，卻沒有讓勇者做任何動作。請檢查迴圈的條件，或在迴圈裡加入動作。"}
+    except BaseException as error:  # 含學生程式呼叫 exit()
+        result["status"] = "error"
+        result["error"] = _describe(error, namespace)
+    finally:
+        sys.stdout = stdout
+    result["trace"] = _State.trace
+    return json.dumps(result, ensure_ascii=False)
+
+
+if _mon.get_tool(_TOOL) is None:
+    _mon.use_tool_id(_TOOL, "python-adventure")
+_mon.register_callback(_TOOL, _mon.events.LINE, _on_line)
+_mon.register_callback(_TOOL, _mon.events.JUMP, _on_jump)

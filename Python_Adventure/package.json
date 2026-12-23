@@ -1,0 +1,37 @@
+{
+  "name": "python-adventure",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Python 程式冒險遊戲（階段 0：技術可行性驗證）",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "runtime": "node tools/prepare-runtime.mjs",
+    "assets:test": "node tools/make-test-atlas.mjs",
+    "dev": "npm run runtime && vite",
+    "build": "npm run runtime && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test:engine": "node --test feasibility/tests/engine.test.ts",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.8",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "codemirror": "6.0.2",
+    "pyodide": "314.0.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

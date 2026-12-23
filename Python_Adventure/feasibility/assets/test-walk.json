@@ -1,0 +1,11 @@
+{
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "anchor": { "x": 0.5, "y": 0.92 },
+  "heightInTiles": 1.5,
+  "facing": "right",
+  "animations": {
+    "idle": { "row": 0, "frames": 1, "fps": 1 },
+    "walk": { "row": 0, "frames": 8, "fps": 10 }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "時間": "2026-12-22T06:47:19.818Z",
+  "環境": {
+    "瀏覽器": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "網址": "http://school.test:4173",
+    "安全內容環境": false,
+    "跨來源隔離": false,
+    "處理器執行緒": 20,
+    "螢幕": "1440×1000，像素比 1.0000000298023224",
+    "WebGL2": "ANGLE (Intel, Intel(R) UHD Graphics 770 (0x00004680) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "首次可執行毫秒": 2101,
+    "Python啟動毫秒": 1234
+  },
+  "結果": [
+    {
+      "id": "python",
+      "title": "載入 Python 執行環境",
+      "passed": true,
+      "detail": "Python 3.14.2，啟動 1234 毫秒"
+    },
+    {
+      "id": "syntax",
+      "title": "基本語法、變數、迴圈與條件判斷",
+      "passed": true,
+      "detail": "30|42 [0, 1, 4, 9]"
+    },
+    {
+      "id": "command",
+      "title": "呼叫自訂角色指令",
+      "passed": true,
+      "detail": "3 個動作，共 1.8 秒遊戲時間"
+    },
+    {
+      "id": "sensing",
+      "title": "動作後立即取得新狀態，供後續條件判斷",
+      "passed": true,
+      "detail": "新狀態 (1, 5) (2, 5.8)；範例程式依敵人位置與生命值判斷後過關"
+    },
+    {
+      "id": "deterministic",
+      "title": "相同程式結果一致，且可只憑指令紀錄重播",
+      "passed": true,
+      "detail": "49 筆畫面紀錄完全相同"
+    },
+    {
+      "id": "errors",
+      "title": "取得錯誤行號並轉成中文",
+      "passed": true,
+      "detail": "第 2 行：這一行的結尾少了冒號「:」。　第 2 行：用到了全形符號「（」，請切換成英文輸入法，改用半形「(」。　第 2 行：這一行應該要往右縮排（4 個空白），因為它屬於上面那個有冒號的區塊。　第 2 行：沒有「rigth」這個指令。你是不是要寫「right」？　第 3 行：找不到「c」這個名稱。請檢查拼字，或先建立這個變數。"
+    },
+    {
+      "id": "step-limit",
+      "title": "沒有動作的無窮迴圈可自行偵測並指出行號",
+      "passed": true,
+      "detail": "三種寫法都已停止，耗時 97、47、69 毫秒"
+    },
+    {
+      "id": "hard-stop",
+      "title": "無法自行偵測的卡死可強制終止，期間介面仍可操作",
+      "passed": true,
+      "detail": "1507 毫秒後終止，期間介面計時器回應 30 次"
+    },
+    {
+      "id": "recover",
+      "title": "強制終止後可重新執行正常程式",
+      "passed": true,
+      "detail": "重建執行環境 1093 毫秒，執行結果正確"
+    },
+    {
+      "id": "sandbox",
+      "title": "學生程式無法連網或讀取本站資料",
+      "passed": true,
+      "detail": "三種常見的取用 JavaScript 手法都失敗，之後仍可正常執行"
+    },
+    {
+      "id": "sprite",
+      "title": "透明 PNG 與圖集切格",
+      "passed": true,
+      "detail": "透明區域露出背景，8 格畫面各不相同"
+    },
+    {
+      "id": "editor",
+      "title": "編輯器可輸入 Python 並標示錯誤",
+      "passed": true,
+      "detail": "已標示：有一個括號只有開頭，沒有關起來。"
+    },
+    {
+      "id": "drawing-speed",
+      "title": "畫面流暢度（200 個角色同時播放 3 秒）",
+      "passed": true,
+      "detail": "平均每秒 60.0 格，95% 的間隔在 16.9 毫秒內，每格繪圖指令 0.3 毫秒"
+    },
+    {
+      "id": "offline",
+      "title": "沒有使用外部網站的資源",
+      "passed": true,
+      "detail": "全部來自本站，共 13.4 MB（未壓縮）"
+    }
+  ]
+}

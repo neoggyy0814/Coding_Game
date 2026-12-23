@@ -1,0 +1,58 @@
+# 環境與操作
+
+更新日期：2026-12-22。設備資訊只適用於這台開發電腦，換電腦須重新確認。
+
+## 1. 開發電腦
+
+| 項目 | 實測結果 |
+|---|---|
+| 系統 | Windows 11 企業版 26H2（26300.10251） |
+| 處理器、記憶體 | Intel Core i5-13500，15.6 GB |
+| 顯示 | Intel UHD Graphics 770（內建顯示），1920×1080、60 Hz |
+| 專案位置 | `C:\Users\user\Documents\Codex\Coding_Game\Python_Adventure` |
+| Node.js、npm | 24.16.0、11.13.0（沿用既有安裝） |
+| Git | 2.55.0（沿用；本專案使用本機版本庫，沒有遠端） |
+| 瀏覽器 | Chrome 159、Edge 159（沿用；測試直接使用，不另外下載） |
+
+- 本機沒有 `SHARED_ENVIRONMENT.md`。實際設備指南是 `C:\Users\user\Documents\Codex\MediaTools\影音與互動製作共用環境使用指南.md`（12/17 版）。
+- 系統的 `python` 指令是 Microsoft Store 捷徑，不能用。**本專案開發不需要本機 Python**；學生用的 Python 在瀏覽器裡，版本由套件鎖定，兩者無關。
+- 共用素材庫 `D:\AGENT影音工作區` 目前沒有可用的 2D 遊戲素材。`D:\遊戲設計` 有角色與背景圖，但來源與授權不明，未採用。
+
+## 2. 指令（在專案目錄執行）
+
+| 用途 | 指令 |
+|---|---|
+| 安裝相依（只在專案內） | `npm ci --ignore-scripts` |
+| 開發模式 | `npm run dev`，開啟 <http://localhost:5173> |
+| 建置 | `npm run build`，結果在 `dist/` |
+| 檢視建置結果 | 雙擊 `啟動測試頁.cmd`，或 `npm run preview` 後開啟 <http://localhost:4173> |
+| 型別檢查 | `npm run typecheck` |
+| 遊戲規則測試 | `npm run test:engine` |
+| 瀏覽器測試（先建置） | `npm run test:browser`；只測一種加 `-- --project=chrome` 或 `edge` |
+| 重做臨時測試圖 | `npm run assets:test` |
+
+`--ignore-scripts` 可避免套件在安裝時自動執行程式。本專案的套件都不需要安裝腳本。
+
+相依版本全部鎖定在 `package.json` 與 `package-lock.json`。學生端只用到 Pyodide 與 CodeMirror，其餘為開發工具。
+
+## 3. 放到靜態網站
+
+1. 將整個 `dist/` 的內容放到網站任一目錄，子目錄也可以。
+2. 一般 HTTP 即可，不需要特殊標頭或後端。
+3. 伺服器須允許 `.wasm`、`.zip`、`.json` 檔。若回報 404，請為這些副檔名加上 MIME 類型（IIS 可能需要）。
+4. 建議對 `.wasm` 與 `.js` 開啟壓縮，首次下載可由約 13.4 MB 降到約 6.5 MB，並允許瀏覽器快取。
+
+尚未授權部署，以上為準備資訊。已用一般靜態伺服器的子目錄測試可載入；校內伺服器未測。
+
+## 4. 故障排除
+
+| 現象 | 處理 |
+|---|---|
+| 顯示「Python 載入失敗：無法載入 …」 | 檢查 `dist/runtime/` 是否完整，或伺服器是否拒絕該副檔名 |
+| 雙擊 `index.html` 空白 | 瀏覽器限制，必須經由網站或 `啟動測試頁.cmd` 開啟 |
+| 測試出現 `ERR_CONNECTION_REFUSED` | 預覽伺服器須監聽 `127.0.0.1`（已設定於 `vite.config.ts`）；Windows 會把 localhost 先解析成 IPv6 |
+| 4173 埠已被使用 | 可能已開著一個測試頁視窗，先關閉它 |
+| 升級套件後異常 | 還原 `package.json` 與 `package-lock.json`，再執行 `npm ci --ignore-scripts` |
+| 建置結果異常 | 重新執行 `npm run build`，會自動重建 `dist/` 與 `feasibility/public/runtime/` |
+
+本專案沒有環境變數，也沒有任何金鑰。
