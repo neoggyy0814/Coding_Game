@@ -2,7 +2,7 @@
 
 國小六年級 Python 教學冒險遊戲，包含遊戲程式、美術與聲音素材。
 
-**直接試玩：<https://neoggyy0814.github.io/coding_game/>**（用電腦的 Chrome 或 Edge 開啟，不用安裝）
+**直接試玩：<https://neoggyy0814.github.io/Coding_Game/>**（用電腦的 Chrome 或 Edge 開啟，不用安裝）
 
 開發中的測試版：目前三關用來測試核心功能，不是正式課程。勇者的語音為 AI 合成。
 
@@ -14,10 +14,10 @@
    - [Git](https://git-scm.com/download/win)
    - [Node.js](https://nodejs.org/) 的 LTS 版（需 22.18 以上；製作電腦是 24.16.0）
    - Chrome 或 Edge（試玩用；完整測試需兩個都有）
-2. **下載專案**：在想存放的資料夾空白處按右鍵，選「在終端機中開啟」，輸入：
+2. **下載專案**：已經用 GitHub Desktop 開啟這個儲存庫的電腦，按「Fetch origin」再按「Pull origin」就好，資料夾是 GitHub Desktop 顯示的那一個（路徑可能是 `Coding_Game\Coding_Game`，外層只是存放用）。其他電腦在想存放的資料夾空白處按右鍵，選「在終端機中開啟」，輸入：
 
    ```
-   git clone https://github.com/neoggyy0814/coding_game.git Coding_Game
+   git clone https://github.com/neoggyy0814/Coding_Game.git
    ```
 
    下載不需要登入；要把修改存回 GitHub 時才會跳出登入視窗。
@@ -27,7 +27,7 @@
 
 | 時機 | 要做的事 | 指令（在 `Coding_Game` 資料夾） |
 |---|---|---|
-| 開始前 | 拿到最新版本 | `git pull` |
+| 開始前 | 拿到最新版本 | `git pull`，或在 GitHub Desktop 按「Pull origin」 |
 | 結束後 | 存回 GitHub | `git add -A`、`git commit -m "說明做了什麼"`、`git push` |
 
 存回 `main` 後，網頁版會自動更新，約需幾分鐘。這個儲存庫是公開的，不要放學生資料、密碼或來源不明的圖片。
