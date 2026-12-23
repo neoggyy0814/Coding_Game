@@ -1,0 +1,12 @@
+{"segments":[
+{"id":"hero_depart","voice":"男學生","text":"準備好了，出發吧！"},
+{"id":"hero_clear","voice":"男學生","text":"太好了，我們過關了！"},
+{"id":"hero_retry","voice":"男學生","text":"沒關係，我們再試一次。"},
+{"id":"hero_opening","voice":"男學生","text":"有破綻，就是現在！"},
+{"id":"hero_block","voice":"男學生","text":"呼，擋住了。"},
+{"id":"hero_error","voice":"男學生","text":"咦，好像有一行寫錯了。"},
+{"id":"guide_goal","voice":"女老師","text":"往右走，走到發光的出口。"},
+{"id":"guide_hint1","voice":"女老師","text":"出口在勇者的哪一邊？先看清楚方向。"},
+{"id":"guide_hint2","voice":"女老師","text":"數一數地上的淺色圓點，每走一步，會前進一格。"},
+{"id":"guide_warn","voice":"女老師","text":"敵人在預備了，想一想，現在該怎麼做呢？"}
+]}

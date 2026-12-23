@@ -1,0 +1,58 @@
+/** 由播放紀錄推得每個音效該在哪一刻響起；只供播放使用，不影響模擬結果。 */
+import type { StageEntity, Timeline } from '../render/stage.ts';
+
+export interface Cue { tick: number; sound: string }
+
+/** 每走半格一聲腳步 */
+const STEP_LENGTH = 0.5;
+/** 停頓聲比擋住的聲音稍晚，兩聲才聽得清楚 */
+const STAGGER_DELAY_TICKS = 3;
+/** 擋住後先聽到盾聲，勇者才說話 */
+const BLOCK_VOICE_TICKS = 10;
+const OPENING_VOICE_TICKS = 6;
+
+export function soundCues(timeline: Timeline): Cue[] {
+  const cues: Cue[] = [];
+  let before = new Map<string, StageEntity>();
+  for (let tick = 0; tick <= timeline.lastTick; tick++) {
+    const now = new Map(timeline.at(tick).map((e) => [e.id, e]));
+    const add = (sound: string, delay = 0) => cues.push({ tick: tick + delay, sound });
+    for (const e of now.values()) {
+      const old = before.get(e.id);
+      if (!old) continue;
+      const began = (action: string) => e.action === action && old.action !== action;
+      if (e.kind === 'hero') {
+        const steps = (distance: number) => Math.floor(distance / STEP_LENGTH + 1e-6);
+        if ((e.action === 'walk' || old.action === 'walk') && steps(e.travelled) > steps(old.travelled)) add('step');
+        if (e.height > 0 && old.height <= 0) add('jump');
+        if (e.height <= 0 && old.height > 0) add('land');
+        if (began('attack')) add('swing');
+        if (began('block')) add('shield_raise');
+        if (began('stagger')) add('stagger', STAGGER_DELAY_TICKS);
+        if (began('say')) add('say');
+        if (e.health < old.health) add('hurt');
+        if (e.note !== old.note) {
+          if (e.note === '擋下') {
+            add('block');
+            add('voice_block', BLOCK_VOICE_TICKS);
+          }
+          else if (e.note === 'MISS') add('miss');
+        }
+      } else {
+        // 揮砍與日後的魔法命中是不同的聲音，依勇者當下的動作區分
+        if (e.health < old.health && now.get('hero')!.action === 'attack') add(old.action === 'opening' ? 'slash_crit' : 'slash_hit');
+        if (e.health <= 0 && old.health > 0) add('defeat');
+        if (began('alert')) add('alert');
+        if (began('prepare')) add('warn');
+        // 瞬間攻擊被閃過時，同一刻就轉為破綻，因此以預備結束為準
+        if (old.action === 'prepare' && e.action !== 'prepare' && e.health > 0) add('enemy_attack');
+        if (began('opening')) {
+          add('opening');
+          add('voice_opening', OPENING_VOICE_TICKS);
+        }
+      }
+    }
+    before = now;
+  }
+  return cues.sort((a, b) => a.tick - b.tick);
+}

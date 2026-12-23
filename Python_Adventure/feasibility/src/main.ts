@@ -1,19 +1,36 @@
-import atlasInfo from '../assets/test-walk.json';
-import atlasUrl from '../assets/test-walk.png';
-import levelData from '../levels/test-01.json';
+import heroInfo from '../../assets/characters/hero/hero.json';
+import slimeInfo from '../../assets/characters/slime/slime.json';
+import equipmentInfo from '../../assets/equipment/equipment.json';
+import { soundCues } from './audio/cues.ts';
+import { AudioPlayer } from './audio/player.ts';
+import worldMap from '../map/world-map.json';
 import { runChecks, type CheckResult } from './checks.ts';
 import { CodeEditor } from './editor/editor.ts';
 import { TICKS_PER_SECOND, World, type LevelData } from './engine/world.ts';
-import { Sprite, type AtlasInfo } from './render/sprite.ts';
+import { WorldRoute, levelTitle } from './map/route.ts';
+import { BattleShow } from './render/battle.ts';
+import { Sprite, loadEquipment, loadImage, type CharacterInfo, type Equipment, type EquipmentInfo } from './render/sprite.ts';
 import { Stage, Timeline } from './render/stage.ts';
 import type { RunResult } from './runtime/protocol.ts';
 import { PythonRunner, RunStoppedError } from './runtime/runner.ts';
+import { EquipScreen } from './ui/equip-screen.ts';
+import { MapScreen } from './ui/map-screen.ts';
+import { Loadout } from './ui/loadout.ts';
+import { SidePanel } from './ui/side-panel.ts';
+import { SoundPanel } from './ui/sound-panel.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const level = levelData as unknown as LevelData;
+const route = new WorldRoute(worldMap.nodes);
+/** 所有關卡檔。地圖上的關卡排在前面，依編號稱為第幾關；測試場在後，用自己的名稱 */
+const levels = Object.values(import.meta.glob<LevelData>('../levels/*.json', { eager: true, import: 'default' }))
+  .map((data) => ({ data, order: route.ofLevel(data.id)?.order ?? Infinity }))
+  .sort((a, b) => (a.order === b.order ? a.data.id.localeCompare(b.data.id) : a.order - b.order))
+  .map(({ data, order }) => (order === Infinity ? data : { ...data, name: levelTitle(order) }));
+const testLevel = levels.find((l) => l.id === 'test-01')!;
+let level = levels[0]!;
 const buttons = {
   run: $<HTMLButtonElement>('run'), stop: $<HTMLButtonElement>('stop'), pause: $<HTMLButtonElement>('pause'),
-  replay: $<HTMLButtonElement>('replay'), check: $<HTMLButtonElement>('check'), save: $<HTMLButtonElement>('save'),
+  replay: $<HTMLButtonElement>('replay'), reset: $<HTMLButtonElement>('reset'), check: $<HTMLButtonElement>('check'), save: $<HTMLButtonElement>('save'),
 };
 const seek = $<HTMLInputElement>('seek');
 
@@ -24,15 +41,32 @@ const OUTCOMES: Record<RunResult['outcome'], string> = {
 function showMessage(text: string, good = false): void {
   $('message').textContent = text;
   $('message').classList.toggle('good', good);
+  $('to-map').hidden = true;
 }
 
 const editor = new CodeEditor($('editor'), level.starterCode);
-const sprite = await Sprite.load(atlasUrl, atlasInfo as AtlasInfo);
-const stage = new Stage($<HTMLCanvasElement>('stage'), sprite);
+// 檔名在 assets/ 內不重複，直接以檔名對應網址
+const imageUrls = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('../../assets/**/*.{png,webp}', { eager: true, query: '?url', import: 'default' }))
+    .map(([path, url]) => [path.split('/').pop()!, url]),
+);
+const [sprite, slime] = await Promise.all([heroInfo, slimeInfo].map((info) => Sprite.load(info as CharacterInfo, imageUrls))) as [Sprite, Sprite];
+const mapImages = Object.fromEntries(await Promise.all(
+  Object.entries(import.meta.glob<string>('../../assets/worldmap/*', { eager: true, query: '?url', import: 'default' }))
+    .map(async ([path, url]) => { const name = path.split('/').pop()!; return [name.split('.')[0]!, await loadImage(name, { [name]: url })] as const; }),
+));
+const stage = new Stage($<HTMLCanvasElement>('stage'), sprite, slime);
 const runner = new PythonRunner();
+const audio = new AudioPlayer();
+const soundPanel = new SoundPanel(audio);
+audio.music('world');
 
 let result: RunResult | null = null;
 let timeline = new Timeline(new World(level).frames);
+let show = new BattleShow(timeline);
+let cues = soundCues(timeline);
+/** 下一個還沒播的音效 */
+let nextCue = 0;
 let position = 0; // 播放位置，單位為遊戲刻
 let playing = false;
 let previousTime = 0;
@@ -41,20 +75,141 @@ let previousTime = 0;
 function render(now: number): void {
   if (playing) {
     position = Math.min(timeline.lastTick, position + ((now - previousTime) / 1000) * TICKS_PER_SECOND);
+    playCues();
     if (position >= timeline.lastTick) finishPlayback();
   }
   previousTime = now;
-  stage.draw(level, timeline.at(position), position);
+  if (!$('level-screen').hidden) drawLevel(now);
+  if (!$('map-screen').hidden) map.render(now);
+  requestAnimationFrame(render);
+}
+
+/** 只在正常播放時出聲；離開分頁再回來時，中間錯過的音效不補播 */
+const LATE_TICKS = 4;
+function playCues(): void {
+  for (; nextCue < cues.length && cues[nextCue]!.tick <= position; nextCue++) {
+    if (position - cues[nextCue]!.tick <= LATE_TICKS) audio.play(cues[nextCue]!.sound);
+  }
+}
+
+function drawLevel(now: number): void {
+  const entities = timeline.at(position);
+  stage.draw(level, entities, now / 1000, show.at(position), timeline.spentAt(position));
+  const { health, maxHealth } = entities.find((e) => e.id === 'hero')!;
+  $('health-fill').style.width = `${(health / maxHealth) * 100}%`;
+  $('health-value').textContent = String(health);
   seek.value = String(position);
   $('clock').textContent = `${(position / TICKS_PER_SECOND).toFixed(1)} 秒`;
   if (result) {
     let line = 0;
     for (const [tick, n] of result.trace) { if (tick > position) break; line = n; }
     editor.highlight(playing || position < timeline.lastTick ? line : 0);
-    $('output').textContent = result.prints.filter((p) => p.tick <= position).map((p) => p.text).join('\n');
+    const text = result.prints.filter((p) => p.tick <= position).map((p) => p.text).join('\n');
+    if ($('output').textContent !== text) {
+      $('output').textContent = text;
+      $('output').scrollTop = $('output').scrollHeight; // 輸出較多時，顯示最新的一行
+    }
   }
-  requestAnimationFrame(render);
 }
+
+// ── 世界地圖、裝備畫面與關卡畫面 ──
+
+const codes = new Map(levels.map((l) => [l.id, l.starterCode]));
+const backgrounds = new Map<string, ImageBitmap>();
+for (const l of levels) if (l.background) backgrounds.set(l.id, await loadImage(l.background, imageUrls));
+const levelSelect = $<HTMLSelectElement>('level');
+levelSelect.append(...levels.map((l) => new Option(l.name, l.id)));
+
+function openLevel(next: LevelData): void {
+  codes.set(level.id, editor.code);
+  level = next;
+  restart();
+  editor.code = codes.get(level.id)!;
+  panel.open(level);
+}
+
+/** 關卡回到一開始的狀態，不影響程式碼 */
+function restart(): void {
+  result = null;
+  timeline = new Timeline(new World(level).frames);
+  show = new BattleShow(timeline);
+  position = 0;
+  playing = false;
+  $('pause-label').textContent = '暫停';
+  seek.max = '0';
+  seek.disabled = buttons.replay.disabled = buttons.pause.disabled = true;
+  stage.background = backgrounds.get(level.id) ?? null;
+  editor.showError(null);
+  editor.highlight(0);
+  $('output').textContent = '';
+  showMessage('');
+}
+
+const equipment = new Map<string, Equipment>();
+for (const [id, info] of Object.entries(equipmentInfo.items)) equipment.set(id, await loadEquipment(info as EquipmentInfo, imageUrls));
+
+const map = new MapScreen(route, mapImages, sprite, levels, {
+  arrive: (next) => setDestination(next),
+  step: () => audio.play('step'),
+});
+const loadout = new Loadout();
+const panel = new SidePanel(loadout, imageUrls);
+const applyLoadout = () => {
+  const { main, off } = loadout.worn;
+  stage.equipped = map.equipped = { sword: equipment.get(main ?? ''), shield: equipment.get(off ?? '') };
+};
+new EquipScreen($('equip-screen'), loadout, imageUrls, applyLoadout);
+applyLoadout();
+
+/** 裝備只能在進入關卡前更換，因此進入關卡時才套用並清除上次的播放 */
+let destination = level;
+function setDestination(next: LevelData): void {
+  destination = next;
+  levelSelect.value = next.id;
+  $('destination').textContent = next.name.replace(/（.*）$/, '');
+  $('destination').classList.toggle('long', next.name.length > 7);
+}
+function showScreen(name: 'map' | 'equip' | 'level'): void {
+  $('map-screen').hidden = name !== 'map';
+  $('equip-screen').hidden = name !== 'equip';
+  $('level-screen').hidden = name !== 'level';
+  soundPanel.toggle(false);
+  audio.hush();
+  audio.duck(false);
+  audio.music(name === 'map' ? 'world' : name);
+}
+function showMap(): void {
+  playing = false;
+  map.returnFrom(destination.id);
+  showScreen('map');
+}
+function enterLevel(): void {
+  openLevel(destination);
+  showScreen('level');
+  audio.speak('voice_depart', 0.6);
+}
+$('depart').onclick = $('map-depart').onclick = enterLevel;
+$('map-equip').onclick = () => showScreen('equip');
+$('equip-back').onclick = $('back').onclick = $('to-map').onclick = showMap;
+$<HTMLButtonElement>('depart').disabled = false; // 圖片載入完才能出發
+levelSelect.onchange = () => {
+  setDestination(levels.find((l) => l.id === levelSelect.value)!);
+  playing = false;
+  showScreen('equip');
+};
+setDestination(level);
+
+for (const [id, name] of [['face', 'hero_face.png'], ['health-icon', 'icon_health.png'], ['magic-icon', 'icon_magic.png']] as const) {
+  $<HTMLImageElement>(id).src = imageUrls[name]!;
+}
+
+/** 依視窗等比縮放，下方留一列給測試工具 */
+function fit(): void {
+  const scale = Math.min(document.documentElement.clientWidth / 1440, (window.innerHeight - 36) / 720);
+  document.documentElement.style.setProperty('--scale', String(Math.max(0.5, scale)));
+}
+window.addEventListener('resize', fit);
+fit();
 
 function finishPlayback(): void {
   playing = false;
@@ -63,30 +218,60 @@ function finishPlayback(): void {
   editor.showError(result.error);
   if (result.error) showMessage(`第 ${result.error.line} 行：${result.error.message}`);
   else showMessage(OUTCOMES[result.outcome], result.outcome === 'won');
+  if (!result.error && result.outcome === 'won') {
+    map.markCleared(level.id);
+    $('to-map').hidden = false;
+  }
+  if (result.error) {
+    audio.play('error');
+    audio.speak('voice_error', 0.4);
+  }
+  if (result.error || result.outcome === 'running') audio.music('level');
+  else {
+    void audio.jingle(result.outcome === 'won' ? 'clear' : 'fail', 'level');
+    audio.speak(result.outcome === 'won' ? 'voice_clear' : 'voice_retry', 1.5);
+  }
+}
+
+/** 開始、暫停或繼續播放；音效從目前位置接續，暫停時降低音樂 */
+function setPlaying(on: boolean): void {
+  playing = on;
+  audio.duck(!on);
+  if (!on) return;
+  nextCue = cues.findIndex((c) => c.tick >= position);
+  if (nextCue < 0) nextCue = cues.length;
+  audio.music(level.enemies.length > 0 ? level.music ?? 'battle_light' : 'level');
 }
 
 function play(from: number): void {
+  audio.hush();
   position = from;
-  playing = true;
+  setPlaying(true);
   buttons.pause.disabled = false;
-  buttons.pause.textContent = '暫停';
+  $('pause-label').textContent = '暫停';
   showMessage('');
 }
 
 function setBusy(busy: boolean): void {
-  buttons.run.disabled = buttons.check.disabled = busy;
+  buttons.run.disabled = buttons.reset.disabled = buttons.check.disabled = levelSelect.disabled = $<HTMLButtonElement>('back').disabled = busy;
+  // 停止與執行共用同一個位置
+  buttons.run.hidden = busy;
+  buttons.stop.hidden = !busy;
   buttons.stop.disabled = !busy;
 }
 
 buttons.run.onclick = async () => {
   setBusy(true);
   playing = false;
+  audio.hush();
   editor.showError(null);
   editor.highlight(0);
   showMessage('');
   try {
-    result = await runner.run(editor.code, level);
-    timeline = new Timeline(result.frames);
+    result = await runner.run(editor.code, level, loadout.gear);
+    timeline = new Timeline(result.frames, result.totalTicks);
+    show = new BattleShow(timeline);
+    cues = soundCues(timeline);
     seek.max = String(timeline.lastTick);
     seek.disabled = buttons.replay.disabled = false;
     play(0);
@@ -98,16 +283,26 @@ buttons.run.onclick = async () => {
     setBusy(false);
   }
 };
-buttons.stop.onclick = () => runner.stop('user');
+buttons.stop.onclick = () => { audio.hush(); runner.stop('user'); };
+/** 程式碼與關卡都回到最初的樣子，不再詢問；接著按 Ctrl+Z 可以找回程式碼 */
+buttons.reset.onclick = () => {
+  audio.hush();
+  audio.duck(false);
+  audio.music('level');
+  restart();
+  editor.code = level.starterCode;
+  editor.view.focus();
+};
 buttons.replay.onclick = () => play(0);
 buttons.pause.onclick = () => {
-  playing = !playing;
-  buttons.pause.textContent = playing ? '暫停' : '繼續';
+  setPlaying(!playing);
+  $('pause-label').textContent = playing ? '暫停' : '繼續';
 };
 seek.oninput = () => {
+  audio.hush();
   playing = false;
   buttons.pause.disabled = false;
-  buttons.pause.textContent = '繼續';
+  $('pause-label').textContent = '繼續';
   position = Number(seek.value);
 };
 
@@ -127,6 +322,7 @@ function environment(): Record<string, unknown> {
 }
 
 buttons.check.onclick = async () => {
+  if ($('level-screen').hidden) enterLevel(); // 編輯器要在畫面上才能檢測
   setBusy(true);
   buttons.stop.disabled = true;
   playing = false;
@@ -138,7 +334,7 @@ buttons.check.onclick = async () => {
     row.className = r.passed ? 'passed' : 'failed';
     for (const text of [r.passed ? '通過' : '未通過', r.title, r.detail]) row.insertCell().textContent = text;
   };
-  const results = await runChecks({ runner, level, sprite, editor, bootMs, onResult: addRow });
+  const results = await runChecks({ runner, level: testLevel, sprite, editor, bootMs, onResult: addRow });
   const passed = results.filter((r) => r.passed).length;
   $('summary').textContent = `${results.length} 項中通過 ${passed} 項`;
   report = JSON.stringify({ 時間: new Date().toISOString(), 環境: environment(), 結果: results }, null, 2);
@@ -160,6 +356,7 @@ try {
   bootMs = boot.bootMs;
   loadMs = performance.now();
   $('status').textContent = `Python ${boot.pythonVersion} 已就緒`;
+  $('run-label').textContent = '執行';
   setBusy(false);
 } catch (e) {
   $('status').textContent = `Python 載入失敗：${(e as Error).message}`;

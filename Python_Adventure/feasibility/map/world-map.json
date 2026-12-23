@@ -1,0 +1,8 @@
+{
+  "nodes": [
+    { "id": "meadow", "name": "草原起點", "x": 0, "next": ["forest"], "levelId": "level-01" },
+    { "id": "forest", "name": "森林小徑", "x": 0, "next": ["castle", "spring"], "levelId": "level-02" },
+    { "id": "castle", "name": "古堡之路", "x": -430, "next": [], "levelId": "level-03", "landmark": { "kind": "castle", "x": -285 } },
+    { "id": "spring", "name": "精靈之泉", "x": 430, "next": [], "landmark": { "kind": "spring", "x": 240 } }
+  ]
+}

@@ -25,6 +25,10 @@
     "@codemirror/lint": "6.9.8",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.3",
+    "@fontsource-variable/noto-serif-tc": "5.3.2",
+    "@fontsource/huninn": "5.3.2",
+    "@fontsource/source-code-pro": "5.3.2",
+    "@lezer/highlight": "1.2.5",
     "codemirror": "6.0.2",
     "pyodide": "314.0.8"
   },

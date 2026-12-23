@@ -1,18 +1,12 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { enterLevel, typeCode } from './helpers.ts';
 
 async function open(page: Page): Promise<string[]> {
   const requests: string[] = [];
   page.on('request', (r) => requests.push(r.url()));
-  await page.goto('/');
-  await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
+  await enterLevel(page, 'test-01');
   return requests;
-}
-
-async function typeCode(page: Page, code: string): Promise<void> {
-  await page.locator('.cm-content').click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.insertText(code);
 }
 
 test('自動檢測全部通過（一般 HTTP 網站，無特殊標頭）', async ({ page }, info) => {
@@ -26,7 +20,7 @@ test('自動檢測全部通過（一般 HTTP 網站，無特殊標頭）', async
   console.log(report);
   expect(await page.locator('#results tr.failed').allTextContents()).toEqual([]);
   expect(await page.locator('#results tr').count()).toBeGreaterThanOrEqual(13);
-  expect(requests.filter((u) => /^https?:/.test(u) && !u.startsWith('http://school.test:4173/'))).toEqual([]);
+  expect(requests.filter((u) => /^https?:/.test(u) && !u.startsWith('http://school.test:4180/'))).toEqual([]);
 });
 
 test('實際操作：輸入程式、執行、標示行號、過關', async ({ page }, info) => {
@@ -38,9 +32,9 @@ test('實際操作：輸入程式、執行、標示行號、過關', async ({ pa
   await expect(page.locator('#message')).toHaveText('完成目標！', { timeout: 40_000 });
   await expect(page.locator('#output')).toContainText('打倒了 測試史萊姆');
 
-  await typeCode(page, 'hero.right()\nhero.rigth()');
+  await typeCode(page, 'hero.moveRight()\nhero.moveRigth()');
   await page.click('#run');
-  await expect(page.locator('#message')).toHaveText('第 2 行：沒有「rigth」這個指令。你是不是要寫「right」？');
+  await expect(page.locator('#message')).toHaveText('第 2 行：沒有「moveRigth」這個指令。你是不是要寫「moveRight」？');
   await expect(page.locator('.cm-lintRange-error')).toBeVisible();
 });
 
@@ -48,7 +42,57 @@ test('自動完成會列出角色指令', async ({ page }) => {
   await open(page);
   await typeCode(page, '');
   await page.keyboard.type('hero.at');
-  await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('attack');
+  await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('attackEnemy');
+});
+
+test('只用鍵盤：輸入代表字母，按 Enter 完成指令', async ({ page }, info) => {
+  await open(page);
+  await typeCode(page, '');
+  const popup = page.locator('.cm-tooltip-autocomplete');
+  const selected = popup.locator('li[aria-selected]');
+  /** 輸入、確認第一個候選、按鍵完成 */
+  const pick = async (typed: string, label: string, key = 'Enter') => {
+    await page.keyboard.type(typed);
+    await expect(selected).toContainText(label);
+    await page.waitForTimeout(120); // 候選剛出現時，編輯器會短暫忽略 Enter 以防誤按
+    await page.keyboard.press(key);
+    await expect(popup).toBeHidden();
+  };
+  await page.keyboard.type('r');
+  await expect(selected).toContainText('moveRight');
+  await page.screenshot({ path: info.outputPath('candidates.png') });
+  await page.waitForTimeout(120);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await pick('D', 'moveDown');
+  await page.keyboard.press('Enter');
+  await pick('w', 'sayWords');
+  await page.keyboard.type('hi r');
+  await page.waitForTimeout(300);
+  await expect(popup, '文字裡不應出現候選').toBeHidden();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('enemy = ');
+  await pick('hero.n', 'findNearest');
+  await page.keyboard.press('Enter');
+  await pick('at', 'attackEnemy', 'Tab');
+  await pick('e', 'enemy');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await pick('a', 'lookAt');
+  await pick('l', '"left"');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await pick('m', 'waitMoment');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('x = 1');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('x');
+  await page.waitForTimeout(300);
+  await expect(popup, '完整打完的名稱不應再跳出候選').toBeHidden();
+  await expect.poll(() => page.locator('.cm-line').allTextContents()).toEqual([
+    'hero.moveRight()', 'hero.moveDown()', 'hero.sayWords("hi r")', 'enemy = hero.findNearest()', 'hero.attackEnemy(enemy)', 'hero.lookAt("left")', 'hero.waitMoment()', 'x = 1', 'x',
+  ]);
 });
 
 test('卡死時按「停止」可中止，之後正常執行', async ({ page }) => {
@@ -83,10 +127,10 @@ test('隔離由瀏覽器執行：背景執行緒內的原生 JavaScript 也不�
     };
   };
   expect(page.workers()).toHaveLength(1);
-  const inside = await page.workers()[0]!.evaluate(probe, 'http://school.test:4173');
+  const inside = await page.workers()[0]!.evaluate(probe, 'http://school.test:4180');
   console.log(inside);
   expect(inside.來源).toBe('null');
   for (const key of ['同站連線', '載入程式', '資料庫', '動態程式碼'] as const) expect(inside[key], key).toMatch(/^擋下/);
   // 對照組：同一段檢查在主頁面可以連線，證明上面的失敗來自隔離
-  expect((await page.evaluate(probe, 'http://school.test:4173')).同站連線).toBe('可用：200');
+  expect((await page.evaluate(probe, 'http://school.test:4180')).同站連線).toBe('可用：200');
 });

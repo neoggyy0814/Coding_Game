@@ -9,11 +9,36 @@
     "#........#",
     "##########"
   ],
-  "hero": { "x": 1, "y": 2, "health": 100 },
+  "hero": {
+    "x": 1,
+    "y": 2,
+    "health": 100
+  },
   "enemies": [
-    { "id": "slime-1", "name": "測試史萊姆", "health": 20, "patrol": [[5, 2], [7, 2]] }
+    {
+      "id": "slime-1",
+      "name": "測試史萊姆",
+      "health": 20,
+      "patrol": [
+        [
+          5,
+          2
+        ],
+        [
+          7,
+          2
+        ]
+      ]
+    }
   ],
-  "goal": { "x": 8, "y": 4 },
+  "goal": {
+    "x": 8,
+    "y": 4
+  },
   "timeLimitSeconds": 60,
-  "starterCode": "hero.say(\"出發！\")\nhero.right(3)\n\nenemy = hero.find_enemy()\nwhile enemy and enemy.health > 0:\n    if hero.distance_to(enemy) <= 1.5:\n        hero.attack(enemy)\n    elif enemy.x > hero.x:\n        hero.right()\n    else:\n        hero.left()\n\nprint(\"打倒了\", enemy.name)\nwhile hero.x < 8:\n    hero.right()\nhero.down(2)\n"
+  "objective": "打倒史萊姆，再走到綠圈",
+  "hints": [
+    "先用 findNearest() 找到敵人，再用 distanceTo() 看它有多遠。"
+  ],
+  "starterCode": "hero.sayWords(\"出發！\")\nhero.moveRight(3)\n\nenemy = hero.findNearest()\nwhile enemy and enemy.health > 0:\n    if hero.distanceTo(enemy) <= 1:\n        hero.attackEnemy(enemy)\n    elif enemy.x > hero.x:\n        hero.moveRight()\n    else:\n        hero.moveLeft()\n\nprint(\"打倒了\", enemy.name)\nwhile hero.x < 8:\n    hero.moveRight()\nhero.moveDown(2)\n"
 }

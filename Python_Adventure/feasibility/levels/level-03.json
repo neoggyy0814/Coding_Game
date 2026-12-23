@@ -1,0 +1,24 @@
+{
+  "id": "level-03",
+  "name": "第三關",
+  "tiles": [
+    "##########",
+    "##########",
+    "#..*.^.~.#",
+    "########.#",
+    "#...o....#",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 2, "health": 100 },
+  "enemies": [],
+  "goal": { "x": 1, "y": 4 },
+  "timeLimitSeconds": 60,
+  "objective": "越過障礙走到綠圈（穿普通鞋或升級鞋）",
+  "hints": [
+    "出發前先到裝備畫面，確認腳上穿的是普通鞋或升級鞋。",
+    "荊棘和陷阱可以硬闖，但會受傷；水和牆走不過去。",
+    "掉進坑洞後，要往別的格子跳才能離開。",
+    "每一種障礙都跳得過去。你能一滴血都不扣就過關嗎？"
+  ],
+  "starterCode": "# 走過荊棘，扣 10\nhero.moveRight(2)\n\n# 踩到陷阱，扣 20\nhero.moveRight(2)\n\n# 前面是水，過不去\nhero.moveRight(2)\n\n# 下面是牆，也過不去\nhero.moveDown()\n\n# 面向右邊，跳過水面\nhero.lookAt(\"right\")\nhero.jumpForward()\n\n# 掉進坑洞，扣 20\nhero.moveDown(2)\nhero.moveLeft(4)\n\n# 在坑洞裡走不出來，要用跳的\nhero.moveLeft()\nhero.jumpForward()\n\n# 走到綠圈\nhero.moveLeft()\n"
+}

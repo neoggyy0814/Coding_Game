@@ -1,0 +1,233 @@
+{
+  "source": "Art_Assets/delivery：walk_right 身體圖為 hero_v01，jump 為 hero_v03，attack 為 hero_v04，其餘為 hero_v02",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "anchor": { "x": 0.5, "y": 0.92 },
+  "heightInTiles": 1.5,
+  "animations": {
+    "attack": {
+      "right": {
+        "image": "hero_attack_right_sheet_256.png", "hand": "hero_attack_right_hand_sheet_256.png", "frames": 6, "ticks": 10,
+        "mounts": {
+          "sword": [
+            {"x": 82, "y": 98.5, "angle": 20, "behind": false},
+            {"x": 74.5, "y": 96, "angle": -35, "behind": false},
+            {"x": 194, "y": 100, "angle": 35, "behind": false},
+            {"x": 212.5, "y": 119.5, "angle": 90, "behind": false},
+            {"x": 191, "y": 169.5, "angle": 125, "behind": false},
+            {"x": 119.5, "y": 170, "angle": 75, "behind": false}
+          ],
+          "shield": [
+            {"x": 158.5, "y": 142.5, "angle": 0, "behind": true},
+            {"x": 162, "y": 142, "angle": 0, "behind": true},
+            {"x": 171.5, "y": 147.5, "angle": 0, "behind": true},
+            {"x": 175, "y": 151, "angle": 0, "behind": true},
+            {"x": 187.5, "y": 137, "angle": 0, "behind": true},
+            {"x": 167, "y": 148, "angle": 0, "behind": true}
+          ]
+        }
+      }
+    },
+    "walk": {
+      "right": {
+        "image": "hero_walk_right_sheet_256.png", "hand": "hero_walk_right_hand_sheet_256.png", "frames": 8, "tilesPerCycle": 1,
+        "mounts": {
+          "sword": [
+            {"x": 97.5, "y": 177.5, "angle": 100, "behind": false},
+            {"x": 102.5, "y": 184, "angle": 96, "behind": false},
+            {"x": 117, "y": 178, "angle": 74, "behind": false},
+            {"x": 157.5, "y": 157.5, "angle": 49, "behind": false},
+            {"x": 162.5, "y": 159, "angle": 35, "behind": false},
+            {"x": 158, "y": 162, "angle": 49, "behind": false},
+            {"x": 116.5, "y": 178.5, "angle": 74, "behind": false},
+            {"x": 100, "y": 172, "angle": 96, "behind": false}
+          ],
+          "shield": [
+            {"x": 156, "y": 169, "angle": 0, "behind": true},
+            {"x": 154.5, "y": 171.5, "angle": 0, "behind": true},
+            {"x": 152.5, "y": 167.5, "angle": 0, "behind": true},
+            {"x": 101.5, "y": 172, "angle": 0, "behind": true},
+            {"x": 100, "y": 173, "angle": 0, "behind": true},
+            {"x": 101.5, "y": 178, "angle": 0, "behind": true},
+            {"x": 112.5, "y": 172.5, "angle": 0, "behind": true},
+            {"x": 155, "y": 160, "angle": 0, "behind": true}
+          ]
+        }
+      },
+      "down": {
+        "image": "hero_walk_down_sheet_256.png", "hand": "hero_walk_down_hand_sheet_256.png", "frames": 8, "tilesPerCycle": 1,
+        "mounts": {
+          "sword": [
+            {"x": 93, "y": 167.5, "angle": -57, "behind": false},
+            {"x": 94.5, "y": 170.5, "angle": -56, "behind": false},
+            {"x": 89, "y": 164, "angle": -52, "behind": false},
+            {"x": 91, "y": 141.5, "angle": -46, "behind": false},
+            {"x": 92, "y": 146, "angle": -45, "behind": false},
+            {"x": 95, "y": 148, "angle": -47, "behind": false},
+            {"x": 86.5, "y": 163.5, "angle": -52, "behind": false},
+            {"x": 91, "y": 160.5, "angle": -55, "behind": false}
+          ],
+          "shield": [
+            {"x": 158, "y": 153, "angle": 0, "behind": false},
+            {"x": 159, "y": 154, "angle": 0, "behind": false},
+            {"x": 165.5, "y": 164.5, "angle": 0, "behind": false},
+            {"x": 166, "y": 156.5, "angle": 0, "behind": false},
+            {"x": 164.5, "y": 166, "angle": 0, "behind": false},
+            {"x": 165, "y": 166, "angle": 0, "behind": false},
+            {"x": 166, "y": 163.5, "angle": 0, "behind": false},
+            {"x": 161.5, "y": 148.5, "angle": 0, "behind": false}
+          ]
+        }
+      },
+      "up": {
+        "image": "hero_walk_up_sheet_256.png", "hand": "hero_walk_up_hand_sheet_256.png", "frames": 8, "tilesPerCycle": 1, "scale": 0.95,
+        "mounts": {
+          "sword": [
+            {"x": 164, "y": 162, "angle": 54, "behind": false},
+            {"x": 164.5, "y": 172, "angle": 55, "behind": false},
+            {"x": 160, "y": 165.5, "angle": 53, "behind": false},
+            {"x": 159, "y": 151.5, "angle": 49, "behind": true},
+            {"x": 163, "y": 155.5, "angle": 47, "behind": true},
+            {"x": 164.5, "y": 163.5, "angle": 48, "behind": true},
+            {"x": 162, "y": 160, "angle": 51, "behind": true},
+            {"x": 164.5, "y": 152.5, "angle": 53, "behind": false}
+          ],
+          "shield": [
+            {"x": 94.5, "y": 155, "angle": 0, "behind": true},
+            {"x": 90, "y": 164, "angle": 0, "behind": true},
+            {"x": 92.5, "y": 162.5, "angle": 0, "behind": true},
+            {"x": 90, "y": 155, "angle": 0, "behind": true},
+            {"x": 90.5, "y": 160.5, "angle": 0, "behind": true},
+            {"x": 91, "y": 167, "angle": 0, "behind": true},
+            {"x": 93.5, "y": 162, "angle": 0, "behind": true},
+            {"x": 97, "y": 154.5, "angle": 0, "behind": true}
+          ]
+        }
+      }
+    },
+    "idle": {
+      "right": {
+        "image": "hero_idle_right_sheet_256.png", "hand": "hero_idle_right_hand_sheet_256.png", "frames": 4, "fps": 4, "scale": 0.96,
+        "mounts": {
+          "sword": [
+            {"x": 114.5, "y": 170, "angle": 75, "behind": false},
+            {"x": 115.5, "y": 169, "angle": 74, "behind": false},
+            {"x": 115, "y": 167.5, "angle": 73, "behind": false},
+            {"x": 114.5, "y": 168, "angle": 74, "behind": false}
+          ],
+          "shield": [
+            {"x": 163.5, "y": 148.5, "angle": 0, "behind": true},
+            {"x": 163, "y": 147, "angle": 0, "behind": true},
+            {"x": 163, "y": 146, "angle": 0, "behind": true},
+            {"x": 163, "y": 147.5, "angle": 0, "behind": true}
+          ]
+        }
+      },
+      "down": {
+        "image": "hero_idle_down_sheet_256.png", "hand": "hero_idle_down_hand_sheet_256.png", "frames": 4, "fps": 4,
+        "mounts": {
+          "sword": [
+            {"x": 89.5, "y": 167, "angle": -53, "behind": false},
+            {"x": 89.5, "y": 166.5, "angle": -52, "behind": false},
+            {"x": 87, "y": 165.5, "angle": -51, "behind": false},
+            {"x": 89.5, "y": 166.5, "angle": -52, "behind": false}
+          ],
+          "shield": [
+            {"x": 165.5, "y": 165, "angle": 0, "behind": false},
+            {"x": 166, "y": 164.5, "angle": 0, "behind": false},
+            {"x": 169.5, "y": 164, "angle": 0, "behind": false},
+            {"x": 166, "y": 165, "angle": 0, "behind": false}
+          ]
+        }
+      },
+      "up": {
+        "image": "hero_idle_up_sheet_256.png", "hand": "hero_idle_up_hand_sheet_256.png", "frames": 4, "fps": 4,
+        "mounts": {
+          "sword": [
+            {"x": 171, "y": 165, "angle": 53, "behind": false},
+            {"x": 171, "y": 164, "angle": 52, "behind": false},
+            {"x": 172, "y": 163.5, "angle": 51, "behind": false},
+            {"x": 172, "y": 163, "angle": 52, "behind": false}
+          ],
+          "shield": [
+            {"x": 85, "y": 163.5, "angle": 0, "behind": true},
+            {"x": 85, "y": 162.5, "angle": 0, "behind": true},
+            {"x": 84, "y": 161.5, "angle": 0, "behind": true},
+            {"x": 85, "y": 162.5, "angle": 0, "behind": true}
+          ]
+        }
+      }
+    },
+    "jump": {
+      "right": {
+        "image": "hero_jump_right_sheet_256.png", "hand": "hero_jump_right_hand_sheet_256.png", "frames": 7,
+        "mounts": {
+          "sword": [
+            {"x": 98, "y": 157.5, "angle": 103, "behind": false},
+            {"x": 166.5, "y": 110.5, "angle": 69, "behind": false},
+            {"x": 137, "y": 138.5, "angle": 79, "behind": false},
+            {"x": 83.5, "y": 132, "angle": 106, "behind": false},
+            {"x": 105.5, "y": 153.5, "angle": 96, "behind": false},
+            {"x": 149.5, "y": 180, "angle": 84, "behind": false},
+            {"x": 117.5, "y": 167, "angle": 75, "behind": false}
+          ],
+          "shield": [
+            {"x": 102.5, "y": 147.5, "angle": 0, "behind": true},
+            {"x": 178.5, "y": 99.5, "angle": 0, "behind": true},
+            {"x": 158.5, "y": 123, "angle": 0, "behind": true},
+            {"x": 173, "y": 132, "angle": 0, "behind": true},
+            {"x": 162, "y": 139.5, "angle": 0, "behind": true},
+            {"x": 174, "y": 168, "angle": 0, "behind": true},
+            {"x": 163, "y": 146.5, "angle": 0, "behind": true}
+          ]
+        }
+      },
+      "down": {
+        "image": "hero_jump_down_sheet_256.png", "hand": "hero_jump_down_hand_sheet_256.png", "frames": 7,
+        "mounts": {
+          "sword": [
+            {"x": 88, "y": 154, "angle": -53, "behind": false},
+            {"x": 80, "y": 131, "angle": -51, "behind": false},
+            {"x": 78.5, "y": 136.5, "angle": -47, "behind": false},
+            {"x": 68.5, "y": 138, "angle": -42, "behind": false},
+            {"x": 74, "y": 126, "angle": -46, "behind": false},
+            {"x": 73, "y": 168.5, "angle": -54, "behind": false},
+            {"x": 85, "y": 156, "angle": -53, "behind": false}
+          ],
+          "shield": [
+            {"x": 167.5, "y": 153.5, "angle": 0, "behind": false},
+            {"x": 175, "y": 130, "angle": 0, "behind": false},
+            {"x": 178.5, "y": 135.5, "angle": 0, "behind": false},
+            {"x": 186, "y": 137, "angle": 0, "behind": false},
+            {"x": 180, "y": 126, "angle": 0, "behind": false},
+            {"x": 181, "y": 169, "angle": 0, "behind": false},
+            {"x": 170.5, "y": 154.5, "angle": 0, "behind": false}
+          ]
+        }
+      },
+      "up": {
+        "image": "hero_jump_up_sheet_256.png", "hand": "hero_jump_up_hand_sheet_256.png", "frames": 7,
+        "mounts": {
+          "sword": [
+            {"x": 173.5, "y": 168.5, "angle": 53, "behind": false},
+            {"x": 173, "y": 115, "angle": 49, "behind": false},
+            {"x": 174, "y": 124.5, "angle": 48, "behind": false},
+            {"x": 184.5, "y": 122, "angle": 46, "behind": false},
+            {"x": 176, "y": 134, "angle": 50, "behind": false},
+            {"x": 179, "y": 162.5, "angle": 54, "behind": false},
+            {"x": 172, "y": 165, "angle": 53, "behind": false}
+          ],
+          "shield": [
+            {"x": 82.5, "y": 167.5, "angle": 0, "behind": true},
+            {"x": 80.5, "y": 115, "angle": 0, "behind": true},
+            {"x": 79.5, "y": 125, "angle": 0, "behind": true},
+            {"x": 72, "y": 122, "angle": 0, "behind": true},
+            {"x": 76.5, "y": 133, "angle": 0, "behind": true},
+            {"x": 78.5, "y": 160.5, "angle": 0, "behind": true},
+            {"x": 83.5, "y": 164.5, "angle": 0, "behind": true}
+          ]
+        }
+      }
+    }
+  }
+}

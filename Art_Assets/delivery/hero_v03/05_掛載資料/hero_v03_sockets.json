@@ -1,0 +1,314 @@
+{
+  "frameSize": 512,
+  "animations": {
+    "jump_right": {
+      "source": "hero_v03",
+      "frames": [
+        {
+          "sword": {
+            "x": 196,
+            "y": 315,
+            "angle": 103,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 205,
+            "y": 295,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 333,
+            "y": 221,
+            "angle": 69,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 357,
+            "y": 199,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 274,
+            "y": 277,
+            "angle": 79,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 317,
+            "y": 246,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 167,
+            "y": 264,
+            "angle": 106,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 346,
+            "y": 264,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 211,
+            "y": 307,
+            "angle": 96,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 324,
+            "y": 279,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 299,
+            "y": 360,
+            "angle": 84,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 348,
+            "y": 336,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 235,
+            "y": 334,
+            "angle": 75,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 326,
+            "y": 293,
+            "angle": 0,
+            "layer": "back"
+          }
+        }
+      ]
+    },
+    "jump_down": {
+      "source": "hero_v03",
+      "frames": [
+        {
+          "sword": {
+            "x": 176,
+            "y": 308,
+            "angle": -53,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 335,
+            "y": 307,
+            "angle": 0,
+            "layer": "front"
+          }
+        },
+        {
+          "sword": {
+            "x": 160,
+            "y": 262,
+            "angle": -51,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 350,
+            "y": 260,
+            "angle": 0,
+            "layer": "front"
+          }
+        },
+        {
+          "sword": {
+            "x": 157,
+            "y": 273,
+            "angle": -47,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 357,
+            "y": 271,
+            "angle": 0,
+            "layer": "front"
+          }
+        },
+        {
+          "sword": {
+            "x": 137,
+            "y": 276,
+            "angle": -42,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 372,
+            "y": 274,
+            "angle": 0,
+            "layer": "front"
+          }
+        },
+        {
+          "sword": {
+            "x": 148,
+            "y": 252,
+            "angle": -46,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 360,
+            "y": 252,
+            "angle": 0,
+            "layer": "front"
+          }
+        },
+        {
+          "sword": {
+            "x": 146,
+            "y": 337,
+            "angle": -54,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 362,
+            "y": 338,
+            "angle": 0,
+            "layer": "front"
+          }
+        },
+        {
+          "sword": {
+            "x": 170,
+            "y": 312,
+            "angle": -53,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 341,
+            "y": 309,
+            "angle": 0,
+            "layer": "front"
+          }
+        }
+      ]
+    },
+    "jump_up": {
+      "source": "hero_v03",
+      "frames": [
+        {
+          "sword": {
+            "x": 347,
+            "y": 337,
+            "angle": 53,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 165,
+            "y": 335,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 346,
+            "y": 230,
+            "angle": 49,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 161,
+            "y": 230,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 348,
+            "y": 249,
+            "angle": 48,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 159,
+            "y": 250,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 369,
+            "y": 244,
+            "angle": 46,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 144,
+            "y": 244,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 352,
+            "y": 268,
+            "angle": 50,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 153,
+            "y": 266,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 358,
+            "y": 325,
+            "angle": 54,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 157,
+            "y": 321,
+            "angle": 0,
+            "layer": "back"
+          }
+        },
+        {
+          "sword": {
+            "x": 344,
+            "y": 330,
+            "angle": 53,
+            "layer": "front"
+          },
+          "shield": {
+            "x": 167,
+            "y": 329,
+            "angle": 0,
+            "layer": "back"
+          }
+        }
+      ]
+    }
+  }
+}

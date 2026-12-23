@@ -6,7 +6,7 @@
  * 仍讀不到本站儲存資料、主頁面內容，也送不出資料。
  * 框架回傳的內容一律視為不可信資料：只能當文字顯示，不可當成 HTML。
  */
-import type { LevelData } from '../engine/world.ts';
+import type { Gear, LevelData } from '../engine/world.ts';
 import type { FromWorker, RunResult, RuntimeAssets, ToWorker } from './protocol.ts';
 
 const CSP = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src data:";
@@ -103,14 +103,14 @@ export class PythonRunner {
     return this.ready;
   }
 
-  async run(code: string, level: LevelData): Promise<RunResult> {
+  async run(code: string, level: LevelData, gear: Gear = { shoes: null, shield: false }): Promise<RunResult> {
     await this.ready;
     if (this.pending) throw new Error('上一個程式還在執行。');
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       const timer = window.setTimeout(() => this.stop('timeout'), this.timeoutMs);
       this.pending = { id, timer, resolve, reject };
-      this.post({ type: 'run', id, code, level });
+      this.post({ type: 'run', id, code, level, gear });
     });
   }
 

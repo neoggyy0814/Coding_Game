@@ -1,30 +1,14 @@
-import { autocompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
-import { indentWithTab } from '@codemirror/commands';
+import { acceptCompletion, autocompletion } from '@codemirror/autocomplete';
+import { indentWithTab, isolateHistory } from '@codemirror/commands';
 import { python } from '@codemirror/lang-python';
-import { indentUnit } from '@codemirror/language';
+import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
 import { StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, keymap, type DecorationSet } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
 import { basicSetup } from 'codemirror';
+import { complete, keyBadge } from './completion.ts';
 import type { RunError } from '../runtime/protocol.ts';
-
-const HERO_COMMANDS = [
-  ['right', '往右走，可填格數'], ['left', '往左走，可填格數'], ['up', '往上走，可填格數'], ['down', '往下走，可填格數'],
-  ['say', '說出一段文字'], ['attack', '攻擊指定的敵人'], ['find_enemy', '找最近的敵人，沒有則得到 None'],
-  ['distance_to', '與目標的距離'],
-] as const;
-
-function completeHero(context: CompletionContext): CompletionResult | null {
-  const word = context.matchBefore(/\bhero\.\w*/);
-  if (!word) return null;
-  return {
-    from: word.from + 'hero.'.length,
-    options: [
-      ...HERO_COMMANDS.map(([label, detail]) => ({ label, detail, type: 'method', apply: `${label}()` })),
-      ...['x', 'y', 'health'].map((label) => ({ label, detail: '目前的數值', type: 'property' })),
-    ],
-  };
-}
 
 const setLine = StateEffect.define<number>();
 const runningLine = StateField.define<DecorationSet>({
@@ -42,6 +26,16 @@ const runningLine = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
+/** 羊皮紙底色上的程式碼配色 */
+const colors = HighlightStyle.define([
+  { tag: tags.function(tags.propertyName), color: '#1f4c94', fontWeight: '700' },
+  { tag: tags.propertyName, color: '#1f4c94' },
+  { tag: [tags.keyword, tags.controlKeyword, tags.operatorKeyword], color: '#8a1826', fontWeight: '700' },
+  { tag: [tags.string, tags.special(tags.string)], color: '#175c37' },
+  { tag: [tags.number, tags.bool, tags.null], color: '#7a3b06' },
+  { tag: tags.comment, color: '#60502f' },
+]);
+
 export class CodeEditor {
   readonly view: EditorView;
   private line = 0;
@@ -51,8 +45,8 @@ export class CodeEditor {
       parent,
       doc: code,
       extensions: [
-        basicSetup, python(), indentUnit.of('    '), keymap.of([indentWithTab]), lintGutter(), runningLine,
-        autocompletion({ override: [completeHero] }),
+        basicSetup, syntaxHighlighting(colors), python(), indentUnit.of('    '), keymap.of([{ key: 'Tab', run: acceptCompletion }, indentWithTab]), lintGutter(), runningLine,
+        autocompletion({ override: [complete], icons: false, addToOptions: [keyBadge] }),
         EditorView.contentAttributes.of({ 'aria-label': 'Python 程式碼' }),
       ],
     });
@@ -60,7 +54,9 @@ export class CodeEditor {
 
   get code(): string { return this.view.state.doc.toString(); }
   set code(text: string) {
-    this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: text } });
+    if (text === this.code) return;
+    // 自成一步，按一次 Ctrl+Z 就能復原
+    this.view.dispatch({ annotations: isolateHistory.of('full'), changes: { from: 0, to: this.view.state.doc.length, insert: text } });
   }
 
   highlight(line: number): void {

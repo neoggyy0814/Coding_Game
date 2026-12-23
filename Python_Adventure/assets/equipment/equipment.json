@@ -1,0 +1,53 @@
+{
+  "source": "Art_Assets/delivery/hero_v02/04_劍盾",
+  "items": {
+    "sword_wood": {
+      "slot": "sword",
+      "name": "木劍",
+      "images": {
+        "right": "sword_wood_256.png"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "shield_wood": {
+      "slot": "shield",
+      "name": "木盾",
+      "images": {
+        "right": "shield_wood_right_256.png",
+        "down": "shield_wood_down_256.png",
+        "up": "shield_wood_up_256.png"
+      },
+      "grip": {
+        "x": 128,
+        "y": 128
+      }
+    },
+    "sword_iron": {
+      "slot": "sword",
+      "name": "鐵劍",
+      "images": {
+        "right": "sword_iron_256.png"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "shield_iron": {
+      "slot": "shield",
+      "name": "鐵盾",
+      "images": {
+        "right": "shield_iron_right_256.png",
+        "down": "shield_iron_down_256.png",
+        "up": "shield_iron_up_256.png"
+      },
+      "grip": {
+        "x": 128,
+        "y": 128
+      }
+    }
+  }
+}

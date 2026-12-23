@@ -1,0 +1,16 @@
+{
+  "source": "Art_Assets/delivery/slime_v01",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "anchor": { "x": 0.5, "y": 0.92 },
+  "heightInTiles": 1.5,
+  "animations": {
+    "idle": { "right": { "image": "slime_idle_right_sheet_256.png", "frames": 4, "fps": 4 } },
+    "alert": { "right": { "image": "slime_alert_right_sheet_256.png", "frames": 2, "ticks": 10 } },
+    "walk": { "right": { "image": "slime_move_right_sheet_256.png", "frames": 6, "tilesPerCycle": 1 } },
+    "prepare": { "right": { "image": "slime_prepare_right_sheet_256.png", "frames": 3, "ticks": 12 } },
+    "attack": { "right": { "image": "slime_attack_right_sheet_256.png", "frames": 3, "ticks": 5 } },
+    "hurt": { "right": { "image": "slime_hurt_right_sheet_256.png", "frames": 2, "ticks": 5 } },
+    "dead": { "right": { "image": "slime_defeat_right_sheet_256.png", "frames": 5, "ticks": 12 } }
+  }
+}

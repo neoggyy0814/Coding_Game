@@ -83,9 +83,13 @@ class Enemy:
     y = property(lambda self: self._get("y"))
     health = property(lambda self: self._get("health"))
     name = property(lambda self: self._get("name"))
+    preparing = property(lambda self: self._get("action") == "prepare")
 
     def __repr__(self):
         return f"<敵人 {self.name}>"
+
+
+_DIRECTIONS = ("right", "left", "up", "down")
 
 
 class Hero:
@@ -93,28 +97,57 @@ class Hero:
 
     def _move(self, direction, steps):
         if not isinstance(steps, int) or isinstance(steps, bool) or steps < 0:
-            raise GameError(f"hero.{direction}() 的格數要是 0 以上的整數，你給的是 {steps!r}。")
+            raise GameError(f"hero.move{direction.capitalize()}() 的格數要是 0 以上的整數，你給的是 {steps!r}。")
         for _ in range(steps):
             _call("move", direction)
 
-    def right(self, steps=1): self._move("right", steps)
-    def left(self, steps=1): self._move("left", steps)
-    def up(self, steps=1): self._move("up", steps)
-    def down(self, steps=1): self._move("down", steps)
+    def moveRight(self, steps=1): self._move("right", steps)
+    def moveLeft(self, steps=1): self._move("left", steps)
+    def moveUp(self, steps=1): self._move("up", steps)
+    def moveDown(self, steps=1): self._move("down", steps)
 
-    def say(self, text):
+    def lookAt(self, target):
+        if isinstance(target, Enemy):
+            _call("lookAt", target._id)
+        elif isinstance(target, str) and target in _DIRECTIONS:
+            _call("lookAt", target)
+        else:
+            raise GameError('hero.lookAt() 的括號裡要放方向 "right"、"left"、"up"、"down"，或是一個敵人。')
+
+    def jumpForward(self):
+        _call("jumpForward")
+
+    def jumpPosition(self, x, y):
+        if any(not isinstance(n, int) or isinstance(n, bool) for n in (x, y)):
+            raise GameError("hero.jumpPosition() 的括號裡要放兩個整數座標，例如 hero.jumpPosition(4, 2)。")
+        _call("jumpPosition", x, y)
+
+    def jumpHere(self):
+        _call("jumpHere")
+
+    def shieldBlock(self):
+        return _call("shieldBlock")
+
+    def waitMoment(self, turns=1):
+        if not isinstance(turns, (int, float)) or isinstance(turns, bool) or not 0 < turns < float("inf"):
+            raise GameError(f"hero.waitMoment() 的回合數要是大於 0 的數字，例如 1 或 0.5，你給的是 {turns!r}。")
+        _call("wait", turns)
+
+    def sayWords(self, text):
         _call("say", str(text))
 
-    def attack(self, enemy):
+    def attackEnemy(self, enemy):
+        if enemy is None:
+            raise GameError("沒有敵人可以攻擊。用 hero.findNearest() 找的時候還看不到敵人，請走到看得到的地方再找一次。")
         if not isinstance(enemy, Enemy):
-            raise GameError("hero.attack() 的括號裡要放一個敵人，例如 hero.attack(enemy)。")
+            raise GameError("hero.attackEnemy() 的括號裡要放一個敵人，例如 hero.attackEnemy(enemy)。")
         return _call("attack", enemy._id)
 
-    def find_enemy(self):
+    def findNearest(self):
         found = _call("findEnemy")
         return Enemy(found["id"]) if found else None
 
-    def distance_to(self, target):
+    def distanceTo(self, target):
         return _call("distance", target.x, target.y)
 
     x = property(lambda self: _call("entity", "hero")["x"])
@@ -174,6 +207,9 @@ def _syntax_message(error):
 
 
 def _suggest(name, options):
+    for option in options:
+        if option.lower() == name.lower():
+            return f"大小寫要完全相同，請改成「{option}」。"
     match = difflib.get_close_matches(name, list(options), 1)
     return f"你是不是要寫「{match[0]}」？" if match else ""
 

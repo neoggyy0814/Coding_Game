@@ -1,0 +1,100 @@
+{
+ "segments": [
+  {
+   "id": "depart_a_s1234",
+   "voice": "男學生",
+   "text": "準備好了，出發吧！",
+   "seed": 1234
+  },
+  {
+   "id": "depart_a_s42",
+   "voice": "男學生",
+   "text": "準備好了，出發吧！",
+   "seed": 42
+  },
+  {
+   "id": "depart_a_s7",
+   "voice": "男學生",
+   "text": "準備好了，出發吧！",
+   "seed": 7
+  },
+  {
+   "id": "depart_a_s2026",
+   "voice": "男學生",
+   "text": "準備好了，出發吧！",
+   "seed": 2026
+  },
+  {
+   "id": "depart_b_s1234",
+   "voice": "男學生",
+   "text": "準備好了，我們出發吧！",
+   "seed": 1234
+  },
+  {
+   "id": "depart_b_s42",
+   "voice": "男學生",
+   "text": "準備好了，我們出發吧！",
+   "seed": 42
+  },
+  {
+   "id": "depart_b_s7",
+   "voice": "男學生",
+   "text": "準備好了，我們出發吧！",
+   "seed": 7
+  },
+  {
+   "id": "depart_b_s2026",
+   "voice": "男學生",
+   "text": "準備好了，我們出發吧！",
+   "seed": 2026
+  },
+  {
+   "id": "opening_a_s1234",
+   "voice": "男學生",
+   "text": "有破綻，就是現在！",
+   "seed": 1234
+  },
+  {
+   "id": "opening_a_s42",
+   "voice": "男學生",
+   "text": "有破綻，就是現在！",
+   "seed": 42
+  },
+  {
+   "id": "opening_a_s7",
+   "voice": "男學生",
+   "text": "有破綻，就是現在！",
+   "seed": 7
+  },
+  {
+   "id": "opening_a_s2026",
+   "voice": "男學生",
+   "text": "有破綻，就是現在！",
+   "seed": 2026
+  },
+  {
+   "id": "opening_b_s1234",
+   "voice": "男學生",
+   "text": "有破綻！就是現在！",
+   "seed": 1234
+  },
+  {
+   "id": "opening_b_s42",
+   "voice": "男學生",
+   "text": "有破綻！就是現在！",
+   "seed": 42
+  },
+  {
+   "id": "opening_b_s7",
+   "voice": "男學生",
+   "text": "有破綻！就是現在！",
+   "seed": 7
+  },
+  {
+   "id": "opening_b_s2026",
+   "voice": "男學生",
+   "text": "有破綻！就是現在！",
+   "seed": 2026
+  }
+ ]
+}

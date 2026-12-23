@@ -1,0 +1,10 @@
+{"segments":[
+{"id":"hurt_a","voice":"男學生","text":"嗚！"},
+{"id":"hurt_b","voice":"男學生","text":"嗚，好痛！"},
+{"id":"hurt_c","description":"十歲左右的小男孩，被打到時短促地悶哼一聲，不是說話","text":"嗚……"},
+{"id":"defeat_a","voice":"動物男","text":"嗚啊……"},
+{"id":"defeat_b","description":"卡通小怪獸，聲音尖細滑稽，被打倒時發出逐漸變弱的哀號，不可怕","text":"嗚哇啊……"},
+{"id":"defeat_c","description":"卡通小怪獸，聲音低沉憨厚，被打倒時發出逐漸變弱的哀號，不可怕","text":"啊嗚嗚……"},
+{"id":"say_a","voice":"男學生","text":"嘿，你好！"},
+{"id":"say_b","voice":"男學生","text":"嗯，我知道了。"}
+]}

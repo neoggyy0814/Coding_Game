@@ -8,35 +8,122 @@
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-<header>
-  <h1>技術測試頁</h1>
-  <p>驗證執行環境用，方塊人物與場地都不是正式遊戲內容。</p>
-  <p id="status" role="status">正在載入 Python…</p>
-</header>
-<main>
-  <section aria-label="遊戲畫面">
-    <canvas id="stage" width="1280" height="768"></canvas>
-    <div class="controls">
-      <button id="run" class="primary" disabled>執行</button>
-      <button id="stop" disabled>停止</button>
-      <button id="pause" disabled>暫停</button>
-      <button id="replay" disabled>重播</button>
-      <input id="seek" type="range" min="0" max="0" value="0" aria-label="播放位置" disabled>
-      <output id="clock">0.0 秒</output>
+<div id="viewport"><main id="game">
+
+<section id="map-screen" class="screen" aria-label="冒險地圖">
+  <div class="frame map-view">
+    <div id="map-clip" tabindex="0" role="group" aria-label="地圖，可用上下方向鍵捲動">
+      <canvas id="map-canvas" width="2100" height="855" role="img" aria-label="草原上的石板路，往遠方延伸到後面的關卡"></canvas>
+      <div id="map-nodes"></div>
+      <canvas id="map-hero" width="450" height="450" aria-hidden="true"></canvas>
+      <p id="map-hint">按住地圖上下拖曳，可以看其他關卡</p>
     </div>
-  </section>
-  <section aria-label="程式碼">
-    <div id="editor"></div>
-    <div id="message" role="alert"></div>
-    <pre id="output" aria-label="程式輸出"></pre>
-  </section>
-</main>
-<section class="checks">
+  </div>
+  <div class="ribbon map-title"><h1 class="title">冒險地圖</h1></div>
+  <div class="navy bar" id="map-bar">
+    <div aria-live="polite"><strong id="map-name" class="title"></strong><span id="map-objective"></span></div>
+    <button id="map-recenter" class="blue" hidden>回到勇者</button>
+    <button id="map-return" class="blue" hidden>往回走</button>
+    <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
+    <button id="map-equip" class="blue" disabled>更換裝備</button>
+    <button id="map-depart" class="go title" disabled>出發</button>
+    <span id="map-missing" hidden>關卡尚未製作</span>
+  </div>
+</section>
+
+<section id="equip-screen" class="screen" aria-label="裝備畫面" hidden>
+  <button id="equip-back" class="blue"><svg aria-hidden="true" width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9H3M9 2L2 9l7 7"/></svg>回到地圖</button>
+  <div class="frame scene">
+    <div class="ground"></div>
+    <div id="portrait" role="img"></div>
+    <div id="slots-left" class="slots"></div>
+    <div id="slots-right" class="slots"></div>
+  </div>
+  <div class="ribbon equip-title"><h1 class="title">整裝出發</h1></div>
+  <div class="frame navy bag-panel">
+    <div class="crest"></div>
+    <h2 class="title">背包</h2>
+    <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
+    <div id="bag"></div>
+    <div id="item-detail" class="paper" aria-live="polite"></div>
+  </div>
+  <div class="destination">即將前往<strong id="destination" class="title"></strong></div>
+  <button id="depart" class="go title" disabled>出發</button>
+</section>
+
+<section id="level-screen" class="screen" aria-label="關卡畫面" hidden>
+  <button id="back" class="blue"><svg aria-hidden="true" width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9H3M9 2L2 9l7 7"/></svg>回到主畫面</button>
+  <div class="ribbon level-title"><h1 id="level-name" class="title"></h1></div>
+  <button id="to-hero" class="blue" aria-pressed="false">角色資料</button>
+  <button id="to-help" class="blue" aria-pressed="false">說明提示</button>
+
+  <div class="frame stage"><canvas id="stage" width="1280" height="768" role="img" aria-label="遊戲畫面"></canvas></div>
+  <div class="navy bar" id="status-bar" role="group" aria-label="勇者狀態">
+    <img id="health-icon" alt=""><span>生命</span><div class="gauge"><div id="health-fill" class="health"></div></div><output id="health-value"></output>
+    <img id="magic-icon" alt=""><span>魔力<small>（示意）</small></span><div class="gauge"><div class="magic"></div></div><output>30</output>
+  </div>
+  <div class="navy bar" id="player">
+    <button id="pause" class="blue" disabled><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1h4v14H3zM9 1h4v14H9z"/></svg><span id="pause-label">暫停</span></button>
+    <button id="replay" class="blue" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9a6 6 0 1 0 2-4.5"/><path d="M4.500 1v4h4"/></svg>重播</button>
+    <input id="seek" type="range" min="0" max="0" value="0" aria-label="播放位置" disabled>
+    <output id="clock">0.0 秒</output>
+    <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
+  </div>
+
+  <div class="frame navy side">
+    <div id="page-code" class="page">
+      <header><h2 class="title">目標</h2><p class="objective"></p></header>
+      <div id="editor" class="paper"></div>
+      <div class="paper bubble">
+        <img id="face" alt="">
+        <div><div id="message" role="alert"></div><p id="greeting">寫好程式後按「執行」，<br>我就會照著你的指令走！</p><pre id="output" aria-label="程式輸出" tabindex="0"></pre></div>
+        <button id="to-map" class="blue" hidden>回到地圖</button>
+      </div>
+      <div id="actions">
+        <button id="run" class="go title" disabled><svg aria-hidden="true" width="22" height="24" viewBox="0 0 22 24" fill="currentColor"><path d="M2 1L21 12L2 23Z"/></svg><span id="run-label">準備中…</span></button>
+        <button id="stop" class="go title" hidden><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="currentColor"><path d="M2 2h18v18H2z"/></svg>停止</button>
+        <button id="reset" class="blue" disabled title="程式碼和關卡都回到最初的樣子"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9a6 6 0 1 0 2-4.5"/><path d="M4.500 1v4h4"/></svg>重設</button>
+        <button id="skills-button" class="blue" aria-expanded="false" aria-controls="skills"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="#f0c667"><path d="M11 0L14 8L22 11L14 14L11 22L8 14L0 11L8 8Z"/></svg>技能</button>
+        <div id="skills" hidden><div class="paper"><h3 class="title">目前可用的技能</h3><ul id="skill-list"></ul></div></div>
+      </div>
+    </div>
+    <div id="page-hero" class="page" hidden>
+      <h2 class="title">角色資料</h2>
+      <div class="paper sheet" tabindex="0" role="region" aria-label="角色資料內容">
+        <h3 class="title">數值 <small>生命以外為示意，尚未決定</small></h3><div id="stats" class="four"></div>
+        <h3 class="title">身上的裝備</h3><div id="worn" class="four"></div>
+        <h3 class="title">可以使用的指令</h3><ul id="commands"></ul>
+      </div>
+      <button class="blue title to-code">回到程式碼</button>
+    </div>
+    <div id="page-help" class="page" hidden>
+      <h2 class="title">說明提示</h2>
+      <div class="paper sheet" tabindex="0" role="region" aria-label="說明提示內容">
+        <h3 class="title">關卡目標</h3><p class="objective"></p>
+        <h3 class="title">小提示</h3><ol id="hints" aria-live="polite"></ol>
+        <button id="next-hint" class="blue"></button>
+      </div>
+      <button class="blue title to-code">回到程式碼</button>
+    </div>
+  </div>
+</section>
+
+<div id="sound-panel" class="paper" role="group" aria-label="聲音設定" hidden>
+  <label>音樂<input id="music-volume" type="range" min="0" max="100" step="5"><output id="music-value"></output></label>
+  <label>音效<input id="effects-volume" type="range" min="0" max="100" step="5"><output id="effects-value"></output></label>
+  <button id="mute" class="blue"></button>
+</div>
+</main></div>
+
+<details id="tools">
+  <summary>測試工具 <span id="status" role="status">正在載入 Python…</span></summary>
+  <p>開發用，正式遊戲不會出現。職業技能圖示與測試場的場地是臨時圖。勇者的語音為 AI 合成。</p>
+  <label>關卡 <select id="level"></select></label>
   <button id="check" disabled>執行自動檢測</button>
   <button id="save" disabled>下載檢測結果</button>
   <span id="summary"></span>
   <table><tbody id="results"></tbody></table>
-</section>
+</details>
 <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

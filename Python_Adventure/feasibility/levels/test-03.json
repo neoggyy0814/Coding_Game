@@ -1,0 +1,55 @@
+{
+  "id": "test-03",
+  "name": "戰鬥比較測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": {
+    "x": 1,
+    "y": 2,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "small",
+      "name": "小怪",
+      "health": 30,
+      "damage": 5,
+      "patrol": [
+        [
+          4,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "strong",
+      "name": "強敵",
+      "health": 200,
+      "damage": 30,
+      "patrol": [
+        [
+          8,
+          2
+        ]
+      ]
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 2
+  },
+  "timeLimitSeconds": 90,
+  "objective": "比較拚血、格擋、閃避三種打法",
+  "music": "battle_heroic",
+  "hints": [
+    "格擋要拿盾，閃避要穿特殊鞋。",
+    "把第 2 行引號裡的字改成其他打法，再執行一次。"
+  ],
+  "starterCode": "# 打法可以改成 \"拚血\"、\"格擋\"（要拿盾）、\"閃避\"（要穿特殊鞋）\nstyle = \"拚血\"\n\nfor n in range(2):\n    enemy = hero.findNearest()\n    while hero.distanceTo(enemy) > 1:\n        hero.moveRight()\n    while enemy.health > 0:\n        if enemy.preparing and style == \"格擋\":\n            hero.shieldBlock()\n        elif enemy.preparing and style == \"閃避\":\n            hero.jumpHere()\n        else:\n            hero.attackEnemy(enemy)\n    print(\"打倒\", enemy.name, \"，剩下的生命\", hero.health)\n\nhero.moveRight()\n"
+}

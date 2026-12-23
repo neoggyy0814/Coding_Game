@@ -10,10 +10,11 @@ export default defineConfig({
   timeout: 90_000,
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: 'http://school.test:4173', viewport: { width: 1440, height: 1000 }, launchOptions },
+  use: { baseURL: 'http://school.test:4180', viewport: { width: 1440, height: 1000 }, launchOptions },
   projects: [
     { name: 'chrome', use: { channel: 'chrome' } },
     { name: 'edge', use: { channel: 'msedge' } },
   ],
-  webServer: { command: 'npm run preview', url: 'http://localhost:4173', reuseExistingServer: true },
+  // 使用獨立的埠，測試期間仍可開啟測試頁（4173）
+  webServer: { command: 'npm run preview -- --port 4180', url: 'http://127.0.0.1:4180', reuseExistingServer: false },
 });

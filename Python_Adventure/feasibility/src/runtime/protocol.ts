@@ -1,4 +1,4 @@
-import type { CommandRecord, Frame, LevelData, Outcome } from '../engine/world.ts';
+import type { CommandRecord, Frame, Gear, LevelData, Outcome } from '../engine/world.ts';
 
 export interface RuntimeAssets {
   /** 皆由父頁面從同一網站取得後傳入；隔離框架本身不能連網 */
@@ -27,7 +27,7 @@ export interface RunResult {
 
 export type ToWorker =
   | { type: 'init'; assets: Omit<RuntimeAssets, 'worker'> }
-  | { type: 'run'; id: number; code: string; level: LevelData };
+  | { type: 'run'; id: number; code: string; level: LevelData; gear: Gear };
 
 export type FromWorker =
   | { type: 'ready'; pythonVersion: string; bootMs: number }

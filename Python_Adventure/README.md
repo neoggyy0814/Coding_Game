@@ -11,7 +11,7 @@
 - 按「執行」：勇者依右側的 Python 程式行動，可以直接改程式再執行。
 - 按「執行自動檢測」：約 15 秒內逐項檢查這台電腦能否運作，可下載結果。
 
-需要 Node.js 22.18 以上；不能直接雙擊 `index.html` 開啟。畫面上的方塊人物是臨時測試圖。
+需要 Node.js 22.18 以上；不能直接雙擊 `index.html` 開啟。勇者是已驗收的素材，場地與敵人是臨時測試圖。
 
 ## 文件
 
@@ -21,6 +21,7 @@
 | 已確認與待決定的事項 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) |
 | 階段 0 的完整結果（可交給 ChatGPT 審查） | [docs/階段0_初始化報告.md](docs/階段0_初始化報告.md) |
 | 技術架構、選型理由與開源研究 | [docs/技術架構與選型.md](docs/技術架構與選型.md) |
+| 已裁決的玩法規則 | [docs/遊戲規則.md](docs/遊戲規則.md) |
 | 美術素材如何接入遊戲（素材規格與交付在 `Coding_Game\Art_Assets`） | [docs/素材接入規格.md](docs/素材接入規格.md) |
 | 安裝、啟動、測試、故障排除 | [ENVIRONMENT.md](ENVIRONMENT.md) |
 | 使用者需求原文 | [docs/需求原文_階段0.md](docs/需求原文_階段0.md) |

@@ -1,89 +1,285 @@
-import { TICKS_PER_SECOND, type EntityState, type Frame, type LevelData } from '../engine/world.ts';
-import type { Sprite } from './sprite.ts';
+import { type Cell, type EntityState, type Frame, type LevelData } from '../engine/world.ts';
+import type { Moment } from './battle.ts';
+import { drawEffect, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
+import type { Equipped, Mount, Sprite } from './sprite.ts';
+
+/**
+ * 畫面上的角色。
+ * travelled：累計移動的地圖格數，供腳步與位移同步。
+ * 陰影畫在地面位置 (x, y)，身體才依離地高度往上移。
+ */
+export type StageEntity = EntityState & { travelled: number };
 
 /** 將「只記變動」的紀錄還原成任一時刻的畫面狀態；兩刻之間以內插補足 */
 export class Timeline {
-  private readonly states: EntityState[][] = [];
+  private readonly states: StageEntity[][] = [];
+  /** 一次性陷阱失效的時間 */
+  private readonly spent: { tick: number; cell: Cell }[] = [];
 
-  constructor(frames: Frame[]) {
-    const current = new Map<string, EntityState>();
+  /** endTick：最後的等待沒有任何變動，不會出現在紀錄裡，需另外指定結束時間 */
+  constructor(frames: Frame[], endTick = 0) {
+    const current = new Map<string, StageEntity>();
     let tick = 0;
     for (const frame of frames) {
       for (; tick < frame.tick; tick++) this.states.push([...current.values()]);
-      for (const entity of frame.changed) current.set(entity.id, entity);
+      if (frame.spent) this.spent.push({ tick: frame.tick, cell: frame.spent });
+      for (const entity of frame.changed) {
+        const before = current.get(entity.id);
+        const step = before ? Math.hypot(entity.x - before.x, entity.y - before.y) : 0;
+        current.set(entity.id, { ...entity, travelled: (before?.travelled ?? 0) + step });
+      }
     }
-    this.states.push([...current.values()]);
+    for (; tick <= endTick || tick === frames.at(-1)!.tick; tick++) this.states.push([...current.values()]);
   }
 
   get lastTick(): number { return this.states.length - 1; }
 
-  at(time: number): EntityState[] {
+  /** 此時已失效的陷阱 */
+  spentAt(time: number): Cell[] {
+    return this.spent.filter((s) => s.tick <= time).map((s) => s.cell);
+  }
+
+  at(time: number): StageEntity[] {
     const tick = Math.max(0, Math.min(Math.floor(time), this.lastTick));
     const now = this.states[tick]!;
     const next = this.states[Math.min(tick + 1, this.lastTick)]!;
     const t = Math.min(1, Math.max(0, time - tick));
     return now.map((e, i) => ({
       ...e, x: e.x + (next[i]!.x - e.x) * t, y: e.y + (next[i]!.y - e.y) * t,
+      height: e.height + (next[i]!.height - e.height) * t,
+      travelled: e.travelled + (next[i]!.travelled - e.travelled) * t,
     }));
   }
 }
 
+/** 臨時舉盾姿勢：待機圖加上移到身前的盾，正式動作圖完成後移除 */
+const BLOCK_SHIELD: Record<'right' | 'up' | 'down', Mount> = {
+  right: { x: 178, y: 150, angle: 0, behind: false },
+  down: { x: 128, y: 165, angle: 0, behind: false },
+  up: { x: 128, y: 140, angle: 0, behind: true },
+};
 const VIEW_HEIGHT = 6;
+/** 腳底落在地圖格由上往下的比例 */
+const GROUND_LINE = 0.85;
+/** 血條與對話距離腳底的高度（地圖格） */
+const topOf = (e: EntityState) => (e.kind === 'hero' ? 1.45 : 1.05);
+/** 敵人移動時每格彈跳一次的高度（地圖格），以及動作圖中離地的起訖比例 */
+const HOP = { height: 0.25, from: 1 / 6, to: 5 / 6 };
+/** 受傷的圖顯示幾刻 */
+const HURT_TICKS = 5;
+/** 倒下的敵人停留幾刻後消失，最後幾刻逐漸變淡 */
+const DEFEAT = { stay: 20, fade: 7 };
+
+function hopHeight(e: StageEntity): number {
+  if (e.kind !== 'enemy' || e.action !== 'walk') return 0;
+  const t = ((e.travelled % 1) - HOP.from) / (HOP.to - HOP.from);
+  return t > 0 && t < 1 ? HOP.height * 4 * t * (1 - t) : 0;
+}
 
 export class Stage {
   readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly sprite: Sprite;
+  /** 目前所有敵人共用史萊姆的圖 */
+  private readonly enemySprite: Sprite;
+  /** 勇者目前穿戴的劍、盾 */
+  equipped: Equipped = {};
+  /** 目前關卡的背景圖；沒有時畫格子 */
+  background: ImageBitmap | null = null;
 
-  constructor(canvas: HTMLCanvasElement, sprite: Sprite) {
+  constructor(canvas: HTMLCanvasElement, sprite: Sprite, enemySprite: Sprite) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
     this.sprite = sprite;
+    this.enemySprite = enemySprite;
   }
 
   get tile(): number { return this.canvas.height / VIEW_HEIGHT; }
 
-  draw(level: LevelData, entities: EntityState[], tick: number): void {
+  private drawGrid(level: LevelData, spent: Cell[]): void {
     const { ctx, tile } = this;
-    const seconds = tick / TICKS_PER_SECOND;
     level.tiles.forEach((row, y) => [...row].forEach((cell, x) => {
       ctx.fillStyle = cell === '#' ? '#5d6b63' : (x + y) % 2 ? '#b9d8a0' : '#c4e0ad';
       ctx.fillRect(x * tile, y * tile, tile + 1, tile + 1);
+      const used = spent.some(([sx, sy]) => sx === x && sy === y);
+      this.drawObstacle(cell, (x + 0.5) * tile, (y + 0.6) * tile, used);
     }));
     ctx.strokeStyle = '#2f7d4f';
     ctx.lineWidth = tile / 14;
     ctx.beginPath();
     ctx.ellipse((level.goal.x + 0.5) * tile, (level.goal.y + 0.7) * tile, tile * 0.36, tile * 0.18, 0, 0, Math.PI * 2);
     ctx.stroke();
+  }
 
-    // 依腳底高度排序，較下方的角色蓋住較上方的角色
+  /** 坑洞、陷阱、荊棘、水面的臨時圖；失效的陷阱變平、變淡 */
+  private drawObstacle(cell: string, x: number, y: number, used: boolean): void {
+    const { ctx, tile } = this;
+    if (cell === '~') {
+      ctx.fillStyle = '#5aa9d6';
+      ctx.fillRect(x - tile / 2, y - tile * 0.6, tile + 1, tile + 1);
+      ctx.strokeStyle = '#d6eefa';
+      ctx.lineWidth = tile / 28;
+      for (const [dx, dy] of [[-0.16, -0.3], [0.14, 0], [-0.12, 0.26]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(x + (dx - 0.2) * tile, y + dy * tile);
+        ctx.quadraticCurveTo(x + (dx - 0.1) * tile, y + (dy - 0.09) * tile, x + dx * tile, y + dy * tile);
+        ctx.quadraticCurveTo(x + (dx + 0.1) * tile, y + (dy + 0.09) * tile, x + (dx + 0.2) * tile, y + dy * tile);
+        ctx.stroke();
+      }
+      return;
+    }
+    if (cell === 'o') {
+      ctx.fillStyle = '#2b2118';
+      ctx.beginPath();
+      ctx.ellipse(x, y, tile * 0.4, tile * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (cell === '^' || cell === '*') {
+      ctx.fillStyle = used ? '#a3b18a' : cell === '^' ? '#64748b' : '#3f6b2a';
+      const height = used ? 0.05 : 0.2;
+      for (const dx of [-0.26, 0, 0.26]) {
+        ctx.beginPath();
+        ctx.moveTo(x + (dx - 0.13) * tile, y + tile * 0.2);
+        ctx.lineTo(x + dx * tile, y + tile * (0.2 - height * 2));
+        ctx.lineTo(x + (dx + 0.13) * tile, y + tile * 0.2);
+        ctx.fill();
+      }
+    }
+  }
+
+  /** 掉在坑洞裡時，坑洞前緣遮住腳 */
+  private clipToPit(x: number, y: number): void {
+    const { ctx, tile } = this;
+    ctx.beginPath();
+    ctx.rect(x - tile * 2, y - tile * 4, tile * 4, tile * 4);
+    ctx.moveTo(x + tile * 0.4, y);
+    ctx.ellipse(x, y, tile * 0.4, tile * 0.28, 0, 0, Math.PI);
+    ctx.clip();
+  }
+
+  private drawHealth(e: StageEntity, x: number, y: number): void {
+    const { ctx, tile } = this;
+    const top = y - tile * topOf(e);
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(x - tile * 0.35, top, tile * 0.7, tile * 0.08);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(x - tile * 0.35, top, (tile * 0.7 * e.health) / e.maxHealth, tile * 0.08);
+  }
+
+  /** 角色離地越高，陰影越小、越淡，但位置不變 */
+  private drawShadow(e: StageEntity, remains: number): void {
+    if (e.height < 0) return; // 掉在坑洞裡
+    const { ctx, tile } = this;
+    const lift = Math.min(1, e.height / 2);
+    const size = (e.kind === 'hero' ? 1 : 1.2 - hopHeight(e)) * (1 - lift * 0.4);
+    ctx.fillStyle = `rgba(20, 30, 25, ${0.35 * remains * (1 - lift * 0.4)})`;
+    ctx.beginPath();
+    ctx.ellipse((e.x + 0.5) * tile, (e.y + GROUND_LINE) * tile, tile * 0.32 * size, tile * 0.11 * size, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /** 出招與受傷的圖依演出播放：瞬間攻擊被閃過時，敵人的狀態會立刻轉為破綻，仍要看得到撲擊 */
+  private drawEnemy(e: StageEntity, x: number, y: number, seconds: number, age: number, moment?: Moment): void {
+    const { ctx, enemySprite: sprite } = this;
+    let [action, elapsed]: [string, number] = [e.action, age];
+    for (const f of moment?.effects ?? []) {
+      if (f.id !== e.id || e.health <= 0) continue;
+      if (f.kind === 'strike') { [action, elapsed] = ['attack', f.age]; break; }
+      if (f.kind === 'hit' && f.age < HURT_TICKS) [action, elapsed] = ['hurt', f.age];
+    }
+    // 只有向右的圖；上下移動時面向右
+    const facing = e.facing === 'left' ? 'left' : 'right';
+    const clip = sprite.clip(action, facing);
+    sprite.draw(ctx, clip, sprite.frameAt(clip, seconds, e.travelled, elapsed), x, y, this.tile, facing);
+  }
+
+  /** 鏡頭拉近時不露出畫面以外的地方 */
+  private aim({ camera: { zoom, x, y }, shake }: Moment): void {
+    const { width, height } = this.canvas;
+    const clamp = (center: number, size: number) => Math.min(0, Math.max(size - size * zoom, size / 2 - center * zoom));
+    this.ctx.translate(
+      clamp((x + 0.5 + shake.x) * this.tile, width),
+      clamp((y + GROUND_LINE - 0.55 + shake.y) * this.tile, height),
+    );
+    this.ctx.scale(zoom, zoom);
+  }
+
+  /** seconds 只供待機等循環動作使用，與遊戲進度無關；moment 為戰鬥演出，沒有時畫平時的畫面 */
+  draw(level: LevelData, states: StageEntity[], seconds: number, moment?: Moment, spent: Cell[] = []): void {
+    const { ctx, tile } = this;
+    const entities = states.map((e) => {
+      const offset = moment?.offsets.get(e.id);
+      return offset ? { ...e, x: e.x + offset.x, y: e.y + offset.y } : e;
+    });
+    ctx.save();
+    if (moment) this.aim(moment);
+    if (this.background) ctx.drawImage(this.background, 0, 0, this.canvas.width, this.canvas.height);
+    else this.drawGrid(level, spent);
+
+    // 倒下的敵人逐漸消失
+    const ageOf = (e: StageEntity) => moment?.ages.get(e.id) ?? 0;
+    const remains = (e: StageEntity) => (e.kind === 'enemy' && e.health <= 0 ? Math.min(1, Math.max(0, (DEFEAT.stay - ageOf(e)) / DEFEAT.fade)) : 1);
+    // 陰影先畫，才不會蓋住其他角色
+    for (const e of entities) this.drawShadow(e, remains(e));
+
+    // 依地面位置排序，較下方的角色蓋住較上方的角色
     for (const e of [...entities].sort((a, b) => a.y - b.y)) {
       const x = (e.x + 0.5) * tile;
-      const y = (e.y + 0.85) * tile;
+      const y = (e.y + GROUND_LINE - e.height) * tile;
       if (e.kind === 'hero') {
-        const animation = e.action === 'walk' ? 'walk' : 'idle';
-        this.sprite.draw(ctx, animation, this.sprite.frameAt(animation, seconds), x, y, tile, e.facing === 'left' ? 'left' : 'right');
+        let clip = this.sprite.clip(e.action, e.facing);
+        if (e.action === 'block') {
+          const shield = BLOCK_SHIELD[e.facing === 'left' ? 'right' : e.facing];
+          clip = { ...clip, mounts: { ...clip.mounts, shield: Array.from({ length: clip.frames }, () => shield) } };
+        }
+        // 向上、向下還沒有揮劍圖，暫以轉動劍代替
+        const swing = e.action === 'attack' && !clip.ticks ? swordSwing(ageOf(e)) : 0;
+        if (swing) clip = { ...clip, mounts: { ...clip.mounts, sword: clip.mounts?.sword?.map((m) => ({ ...m, angle: m.angle + swing })) } };
+        ctx.save();
+        if (e.height < 0) this.clipToPit((e.x + 0.5) * tile, (e.y + 0.6) * tile);
+        this.sprite.draw(ctx, clip, e.action === 'jump' ? Math.floor(e.jumpPose) : this.sprite.frameAt(clip, seconds, e.travelled, ageOf(e)), x, y, tile, e.facing, this.equipped);
+        ctx.restore();
       } else {
-        ctx.globalAlpha = e.health > 0 ? 1 : 0.25;
-        ctx.fillStyle = e.action === 'attack' ? '#c2410c' : '#7c3aed';
-        ctx.beginPath();
-        ctx.ellipse(x, y - tile * 0.25, tile * 0.32, tile * 0.27, 0, 0, Math.PI * 2);
-        ctx.fill();
+        const age = ageOf(e);
+        ctx.globalAlpha = remains(e);
+        this.drawEnemy(e, x, y - hopHeight(e) * tile, seconds, age, moment);
         ctx.globalAlpha = 1;
+        if (moment && e.health > 0 && e.action === 'prepare') drawWarning(ctx, x + tile * 0.42, y - tile * 0.42, tile, age);
+        if (moment && e.action === 'alert') drawWarning(ctx, x, y - tile * (topOf(e) + 0.08), tile, age, '#fff');
+        if (moment && e.health > 0 && e.action === 'opening') drawStars(ctx, x, y - tile * 0.72, tile, age);
       }
-      const top = y - tile * (e.kind === 'hero' ? 1.45 : 0.72);
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(x - tile * 0.35, top, tile * 0.7, tile * 0.08);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(x - tile * 0.35, top, (tile * 0.7 * e.health) / e.maxHealth, tile * 0.08);
+      if (level.enemies.length > 0 && (e.health > 0 || !moment)) this.drawHealth(e, x, y);
+      const top = y - tile * topOf(e);
+      const note = (moment ? null : e.note) ?? (e.action === 'opening' ? '破綻' : null);
+      if (note) {
+        ctx.font = `bold ${tile * 0.26}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = tile * 0.05;
+        ctx.strokeStyle = '#fff';
+        ctx.strokeText(note, x, top - tile * 0.08);
+        ctx.fillStyle = note.startsWith('-') ? '#b91c1c' : '#1d4ed8';
+        ctx.fillText(note, x, top - tile * 0.08);
+        ctx.textAlign = 'start';
+      }
       if (e.say) {
         ctx.font = `${tile * 0.24}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
         const w = ctx.measureText(e.say).width + tile * 0.3;
+        const left = Math.min(x + tile * 0.35, this.canvas.width - w - tile * 0.1); // 靠右邊時不超出畫面
         ctx.fillStyle = '#fff';
-        ctx.fillRect(x + tile * 0.35, top - tile * 0.05, w, tile * 0.42);
+        ctx.fillRect(left, top - tile * 0.05, w, tile * 0.42);
         ctx.fillStyle = '#1f2937';
-        ctx.fillText(e.say, x + tile * 0.5, top + tile * 0.25);
+        ctx.fillText(e.say, left + tile * 0.15, top + tile * 0.25);
       }
     }
+    if (moment) {
+      for (const f of moment.effects) drawEffect(ctx, f, (f.x + 0.5) * tile, (f.y + GROUND_LINE) * tile, tile);
+      for (const p of moment.popups) {
+        const e = entities.find((n) => n.id === p.id)!;
+        const above = e.action === 'opening' ? 0.42 : 0.1; // 讓開「破綻」兩字
+        drawPopup(ctx, p, (e.x + 0.5) * tile, (e.y + GROUND_LINE - topOf(e) - above) * tile, tile);
+      }
+    }
+    ctx.restore();
+    if (moment) drawVignette(ctx, moment.closeness);
   }
 }
