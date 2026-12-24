@@ -120,6 +120,19 @@ export async function runChecks(
     return '射擊扣除防禦；冰凍扣魔力並開始冷卻，冷卻中不能再用；找得到隱藏的陷阱';
   });
 
+  await check('several', '用 while 迴圈逐一打倒兩三個敵人，全倒後繼續往下執行', async () => {
+    const places: [number, number][] = [[4, 1], [6, 3], [3, 4]];
+    const code = 'enemy = hero.findNearest()\ncount = 0\nwhile enemy:\n    hero.attackEnemy(enemy)\n    count += 1\n    enemy = hero.findNearest()\nprint(count, enemy)\nhero.moveRight()\nprint("繼續")\n';
+    for (const chase of [false, true]) for (const count of [2, 3]) {
+      const field = { ...level, tiles: ['########', ...Array<string>(4).fill('#......#'), '########'], hero: { x: 1, y: 2, health: 100 }, goal: { x: 0, y: 0 }, timeLimitSeconds: 120,
+        enemies: places.slice(0, count).map((at, i) => ({ id: `e${i}`, name: '敵人', health: 20, chase, patrol: [at] })) };
+      const r = await runner.run(code, field);
+      const out = r.error?.message ?? r.prints.map((p) => p.text).join('|');
+      expect(out === `${count * 2} None|繼續`, `${count} 個${chase ? '會追擊的' : '不動的'}敵人，結果不符：${out}`);
+    }
+    return '不動與會追擊的敵人，2 個與 3 個都全部打倒，迴圈結束後繼續執行';
+  });
+
   await check('deterministic', '相同程式結果一致，且可只憑指令紀錄重播', async () => {
     const code = 'import random\nfor _ in range(6):\n    random.choice([hero.moveRight, hero.moveLeft])()\n';
     const [a, b] = [await run(code), await run(code)];
