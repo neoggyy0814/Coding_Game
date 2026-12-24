@@ -71,10 +71,15 @@ test('聲音設定：調整音量、靜音，重新開啟後仍記得', async ({
   expect((await played()).filter((p) => !p.loop).length, '靜音時不播音效').toBe(count);
   await page.reload();
   await page.click('#map-depart');
-  await page.locator('#player .sound-button').click();
+  await page.click('#to-settings');
+  await page.click('#tab-sound');
+  await expect(page.locator('#mute')).toBeVisible();
   await expect(page.locator('#music-value')).toHaveText('20');
   await expect(page.locator('#mute')).toHaveText('打開聲音');
   await page.screenshot({ path: info.outputPath('sound-level.png') });
+  await page.click('#back');
+  await page.locator('#map-bar .sound-button').click();
+  await expect(page.locator('#sound-panel #mute')).toBeVisible();
 });
 
 test('勇者台詞：程式寫錯時說一句，重新執行時立即停止', async ({ page }) => {

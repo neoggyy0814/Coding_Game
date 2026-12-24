@@ -29,7 +29,7 @@ test('指令返回時位置已更新，敵人也在同一段時間內移動', ()
   const before = world.findEnemy()!;
   assert.equal(world.move('right'), true);
   assert.equal(world.hero.x, 2);
-  assert.equal(world.tick, 14);
+  assert.equal(world.tick, 10);
   assert.notEqual(world.findEnemy()!.x, before.x);
 });
 
@@ -37,7 +37,7 @@ test('撞牆會花時間但留在原地', () => {
   const world = new World(level);
   assert.equal(world.move('left'), false);
   assert.equal(world.hero.x, 1);
-  assert.equal(world.tick, 14);
+  assert.equal(world.tick, 10);
 });
 
 test('相同操作的完整紀錄逐刻相同，且可只憑指令重播', () => {
@@ -114,13 +114,13 @@ test('攻擊會先走到敵人旁邊：平原上斜著走，停在格子正中�
   const near = duel([6, 3]);
   assert.equal(near.attack('e'), true);
   assert.deepEqual(cellsOf(near), ['3,3', '4,3', '5,3']);
-  assert.equal(near.tick, 14 * 2 + 10);
+  assert.equal(near.tick, 10 * 2 + 10);
 
   const slant = duel([7, 5]);
   assert.equal(slant.attack('e'), true);
   assert.deepEqual(cellsOf(slant), ['3,3', '4,4', '5,5', '6,5']);
   assert.equal(slant.hero.facing, 'right');
-  assert.equal(slant.tick, 20 * 2 + 14 + 10); // 斜走一格 20 刻，直走 14 刻
+  assert.equal(slant.tick, 20 * 2 + 10 + 10); // 斜走一格 20 刻，直走 10 刻
   assert.deepEqual(replay(slant.level, slant.commands).frames, slant.frames);
 
   // 沿牆角不斜切，改走直角
@@ -162,7 +162,7 @@ test('追擊的敵人也會斜走；隨機混戰中角色不重疊、停下時�
   let seed = 5;
   const random = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
   const seen = new Set<string>();
-  for (let round = 0; round < 300; round++) {
+  for (let round = 0; round < 1000; round++) {
     const tiles = Array.from({ length: 8 }, (_, y) => Array.from({ length: 10 }, (_, x) =>
       (x === 0 || y === 0 || x === 9 || y === 7 ? '#' : x === 1 && y === 1 ? '.' : '.......#o*'[random(10)])).join(''));
     const free = tiles.flatMap((r, y) => [...r].flatMap((c, x) => (c === '.' && x + y > 2 ? [[x, y] as [number, number]] : [])));
@@ -182,6 +182,7 @@ test('追擊的敵人也會斜走；隨機混戰中角色不重疊、停下時�
           seen.add(e.message);
         }
         assert.ok(Number.isInteger(world.hero.x) && Number.isInteger(world.hero.y));
+        assert.equal(world.tick % 10, 0, '每個動作都對齊半回合');
       }
     } catch (e) {
       if (!(e instanceof WorldEndedError)) throw e;
@@ -203,7 +204,8 @@ test('原地轉向：方向或敵人；斜向取相差較多的一軸，相同�
   const facing = (target: string, at: [number, number] = [9, 3]) => {
     const world = duel(at);
     world.lookAt(target);
-    assert.deepEqual([world.hero.x, world.hero.y, world.tick], [3, 3, 4]);
+    assert.deepEqual([world.hero.x, world.hero.y, world.tick], [3, 3, 0]); // 轉向不花時間
+    assert.equal(world.frames.at(-1)!.changed[0]?.facing ?? 'right', world.hero.facing);
     assert.deepEqual(replay(world.level, world.commands).frames, world.frames);
     return world.hero.facing;
   };
@@ -260,12 +262,12 @@ test('荊棘每進一格扣 10；陷阱扣 20 後失效；水面與牆不能通�
   trap.move('right');
   assert.equal(trap.hero.health, 80);
   const timeline = new Timeline(trap.frames);
-  assert.deepEqual([timeline.spentAt(13), timeline.spentAt(14)], [[], [[4, 3]]]);
+  assert.deepEqual([timeline.spentAt(9), timeline.spentAt(10)], [[], [[4, 3]]]);
 
   for (const [tile, hint] of [['~', '前面是水，過不去'], ['#', '前面被擋住了']] as const) {
     const world = jumper(null, { '4,3': tile });
     assert.equal(world.move('right'), false);
-    assert.deepEqual([...spot(world), world.hero.health, world.tick, world.hero.say], [3, 3, 0, 'idle', 100, 14, null]);
+    assert.deepEqual([...spot(world), world.hero.health, world.tick, world.hero.say], [3, 3, 0, 'idle', 100, 10, null]);
     assert.deepEqual(says(world), [hint]);
   }
   for (const tile of ['*', '^']) {
@@ -354,7 +356,7 @@ test('升級鞋的範圍為水平加垂直 1～3 格；特殊鞋留在原地', (
     if (d >= 1 && d <= 3) {
       world.jumpPosition(x, y);
       assert.deepEqual(spot(world), [x, y, 0, 'idle']);
-      assert.equal(world.tick, 18);
+      assert.equal(world.tick, 20);
       assert.deepEqual(replay(world.level, world.commands, world.gear).frames, world.frames);
       reachable++;
     } else assert.throws(() => world.jumpPosition(x, y), d === 0 ? /你站的位置/ : /最遠/);
@@ -362,45 +364,44 @@ test('升級鞋的範圍為水平加垂直 1～3 格；特殊鞋留在原地', (
   assert.equal(reachable, 22); // 24 格中有 (3, 0) 與 (0, 3) 在邊界牆上
   const world = jumper('special');
   world.jumpHere();
-  assert.deepEqual([...spot(world), world.tick], [3, 3, 0, 'idle', 22]);
+  assert.deepEqual([...spot(world), world.tick], [3, 3, 0, 'idle', 30]);
 });
 
-/** 敵人開始預備後再等 delay 刻才跳，回傳損失的生命。跳完後停在敵人旁的不同格子（升級鞋）或原地（特殊鞋） */
+/** 敵人開始預備後再等 delay 刻（半回合為 10 刻）才跳，回傳損失的生命。跳完後停在敵人旁的不同格子（升級鞋）或原地（特殊鞋） */
 function dodge(shoes: 'upgraded' | 'special' | null, attack: 'instant' | 'lasting', delay: number): number {
   const world = jumper(shoes, {}, [{ id: 'e', name: '敵人', health: 20, patrol: [[4, 3]], attack }]);
-  const wait = (ticks: number) => { for (let i = 0; i < ticks; i++) (world as unknown as { advance(): void }).advance(); };
-  wait(1);
-  assert.equal(world.entity('e')!.action, 'prepare');
-  wait(delay);
+  if (delay) world.wait(delay / 20);
   if (shoes === 'upgraded') world.jumpPosition(4, 4);
   if (shoes === 'special') world.jumpHere();
-  while (world.entity('e')!.action !== 'idle') wait(1);
+  world.wait(0.5);
+  while (world.entity('e')!.action !== 'idle') world.wait(0.5);
   return 100 - world.hero.health;
 }
 
 test('閃避：瞬間攻擊兩種離地時間都能躲；持續攻擊留在旁邊時只有特殊鞋能躲', () => {
   const chances = (shoes: 'upgraded' | 'special', attack: 'instant' | 'lasting') =>
-    Array.from({ length: 24 }, (_, delay) => delay).filter((delay) => dodge(shoes, attack, delay) === 0);
+    [0, 10, 20].filter((delay) => dodge(shoes, attack, delay) === 0);
   assert.equal(dodge(null, 'instant', 0), 5);
   assert.equal(dodge(null, 'lasting', 0), 5); // 持續攻擊一次最多打中一次
   const windows = { 一般瞬間: chances('upgraded', 'instant'), 特殊瞬間: chances('special', 'instant'), 一般持續: chances('upgraded', 'lasting'), 特殊持續: chances('special', 'lasting') };
-  assert.deepEqual([windows.一般瞬間.length, windows.特殊瞬間.length], [10, 14]);
+  // 特殊鞋的時機較寬：馬上跳或等半回合都來得及
+  assert.deepEqual([windows.一般瞬間, windows.特殊瞬間], [[10], [0, 10]]);
   assert.deepEqual(windows.一般持續, []);
-  assert.deepEqual(windows.特殊持續, [4, 5, 6, 7]);
+  assert.deepEqual(windows.特殊持續, [10]);
 });
 
 test('普通鞋跳離相鄰格可躲過持續攻擊，但要走回來才能反擊；特殊鞋可立刻反擊', () => {
   const enemies: LevelData['enemies'] = [{ id: 'e', name: '敵人', health: 20, patrol: [[4, 3]], attack: 'lasting' }];
   const normal = jumper('normal', {}, enemies);
   normal.lookAt('down');
+  normal.wait(0.5);
   normal.jumpForward();
   assert.equal(normal.hero.health, 100);
   assert.equal(normal.distance(normal.entity('e')!), 3);
   assert.equal(normal.attack('e'), true);
   assert.notDeepEqual([normal.hero.x, normal.hero.y], [3, 5]);
   const special = jumper('special', {}, enemies);
-  special.lookAt('right');
-  special.lookAt('right');
+  special.wait(0.5);
   special.jumpHere();
   assert.equal(special.hero.health, 100);
   assert.equal(special.attack('e'), true);
@@ -412,8 +413,8 @@ test('敵人等勇者走到格子上站定才開始預備', () => {
   world.move('right');
   world.move('right');
   const first = world.frames.find((f) => f.changed.some((e) => e.action === 'prepare'))!;
-  assert.equal(first.tick, 28);
-  world.lookAt('right');
+  assert.equal(first.tick, 20);
+  world.wait(0.5);
   world.jumpHere();
   assert.equal(world.hero.health, 100);
 });
@@ -431,7 +432,7 @@ function fight(id: string, style: Style, attack: 'instant' | 'lasting' = 'instan
       if (world.entity(id)!.action !== 'prepare' || style === '拚血') world.attack(id);
       else if (style === '格擋') world.shieldBlock();
       else if (style === '閃避') world.jumpHere();
-      else { world.move('left'); world.move('right'); }
+      else { world.move('left'); world.wait(0.5); world.move('right'); }
     }
   } catch (e) {
     if (!(e instanceof WorldEndedError)) throw e;
@@ -449,9 +450,8 @@ test('等待：依回合數推進時間並留在原地，站在地面仍會被�
   world.wait(1);
   assert.deepEqual([world.tick, world.hero.x, world.hero.y, world.hero.action], [30, x, y, 'idle']);
   assert.ok(world.hero.health < 100);
-  world.wait(0.01);
-  assert.equal(world.tick, 31);
-  assert.throws(() => world.wait(0), /大於 0/);
+  for (const wrong of [0, -1, 0.2, 0.75, NaN, Infinity]) assert.throws(() => world.wait(wrong), /0\.5 的倍數/);
+  assert.equal(world.tick, 30);
   assert.deepEqual(replay(world.level, world.commands, world.gear).frames, world.frames);
 });
 
@@ -468,9 +468,9 @@ test('破綻：被跳起閃過才會出現，停頓 1 秒且傷害加倍；走�
   assert.equal(end - ticks[0]!, 20);
 
   const walker = jumper(null, {}, [{ id: 'e', name: '敵人', health: 100, patrol: [[4, 3]] }]);
-  walker.lookAt('right');
+  walker.wait(0.5);
   walker.move('left');
-  walker.move('left');
+  walker.wait(1);
   assert.ok(walker.frames.some((f) => f.changed.some((e) => e.action === 'attack')));
   assert.ok(!walker.frames.some((f) => f.changed.some((e) => e.action === 'opening')));
   assert.equal(walker.hero.health, 100);
@@ -488,11 +488,55 @@ test('格擋：需要盾；擋下不受傷並停頓 0.5 秒；沒有攻擊時舉
     const stagger = world.frames.find((f) => f.changed.some((e) => e.action === 'stagger'))!.tick;
     const blocked = world.frames.find((f) => f.changed.some((e) => e.note === '擋下'))!.tick;
     assert.deepEqual([stagger - blocked, world.tick - blocked], [1, 10]);
+    assert.equal(blocked, 20);
     assert.equal(world.entity('e')!.action === 'opening', false);
   }
   const alone = new World(jumper(null).level, { shoes: null, shield: true });
   assert.equal(alone.shieldBlock(), false);
-  assert.deepEqual([alone.tick, alone.hero.action], [22, 'idle']);
+  assert.deepEqual([alone.tick, alone.hero.action], [30, 'idle']);
+});
+
+/** 敵人每個動作開始的時間（刻） */
+function phases(world: World): [string, number][] {
+  const list: [string, number][] = [];
+  for (const f of world.frames) for (const e of f.changed) if (e.id === 'e' && e.action !== list.at(-1)?.[0]) list.push([e.action, f.tick]);
+  return list;
+}
+
+test('敵人四種攻擊速度：預備、出招、休息的時間', () => {
+  for (const [speed, prepare, rest] of [['normal', 20, 20], ['strong', 20, 10], ['boss', 10, 10], ['extreme', 10, 0]] as const) {
+    const world = jumper(null, {}, [{ id: 'e', name: '敵人', health: 100, patrol: [[4, 3]], speed, damage: 1 }]);
+    world.wait(6);
+    const list = phases(world).slice(2); // 第一次預備從開場就開始，紀錄在第 1 刻
+    const cycle = prepare + 10 + rest;
+    const expected = [0, 1].flatMap((n) => [['attack', n * cycle + prepare], ...(rest ? [['idle', n * cycle + prepare + 10]] : []), ['prepare', (n + 1) * cycle]]);
+    assert.deepEqual(list.slice(0, expected.length), expected, speed);
+  }
+});
+
+test('蓄力重擊：兩次快攻後蓄力 2 回合，扣 50，休息 1.5 回合；舉盾與跳躍都能化解', () => {
+  const boss: LevelData['enemies'] = [{ id: 'e', name: '敵人', health: 200, patrol: [[4, 3]], speed: 'boss', damage: 20, charge: { after: 2, damage: 50 } }];
+  const world = jumper(null, {}, boss, 300);
+  world.wait(8);
+  assert.deepEqual(phases(world).slice(2), [
+    ['attack', 10], ['idle', 20], ['prepare', 30], ['attack', 40], ['idle', 50],
+    ['charge', 60], ['attack', 100], ['idle', 110], ['prepare', 140], ['attack', 150], ['idle', 160],
+  ]);
+  assert.equal(world.hero.health, 300 - 20 - 20 - 50 - 20);
+
+  // 照預備動作舉盾：蓄力較久，第一次舉盾撲空，再舉一次才擋下
+  const guard = new World(jumper(null, {}, boss).level, { shoes: null, shield: true });
+  guard.wait(3);
+  assert.equal(guard.entity('e')!.action, 'charge');
+  assert.equal(guard.shieldBlock(), false);
+  assert.equal(guard.shieldBlock(), true);
+  assert.equal(guard.hero.health, 60);
+
+  const jumping = jumper('special', {}, boss);
+  jumping.wait(4);
+  jumping.jumpHere();
+  assert.deepEqual([jumping.hero.health, jumping.entity('e')!.action], [60, 'opening']);
+  assert.deepEqual(replay(jumping.level, jumping.commands, jumping.gear).frames, jumping.frames);
 });
 
 test('三種打法各有用處：小怪適合拚血，強敵適合閃避，格擋慢但安全', () => {
@@ -505,7 +549,7 @@ test('三種打法各有用處：小怪適合拚血，強敵適合閃避，格�
   assert.deepEqual([strong.格擋!.hero, strong.閃避!.hero, strong.格擋!.enemy, strong.閃避!.enemy], [100, 100, 0, 0]);
   assert.ok(strong.閃避!.seconds < strong.格擋!.seconds);
   assert.ok(strong.格擋!.seconds < strong.走開!.seconds);
-  // 預備時間長於攻擊一次，因此「預備就格擋，否則攻擊」一定來得及
+  // 預備至少和攻擊一次一樣長，因此「預備就格擋，否則攻擊」一定來得及
   assert.deepEqual([lasting.格擋!.hero, lasting.格擋!.enemy], [100, 0]);
 });
 
@@ -596,7 +640,7 @@ test('第二關：走到轉角攻擊一次就打倒史萊姆，沒有受傷，�
   assert.deepEqual(cellsOf(world).slice(2, 5), ['2,3', '3,3', '4,3']); // 往前迎擊，停在格子正中央
   for (const n of [2, 3]) assert.deepEqual(summary(ambush(0, n)), ['won', 100, 0]);
   // 站著等太久會先被打中
-  assert.deepEqual([ambush(2, 1), ambush(3, 1), ambush(5, 1)].map((w) => w.hero.health), [100, 90, 80]);
+  assert.deepEqual([ambush(2, 1), ambush(3, 1), ambush(6, 1)].map((w) => w.hero.health), [100, 90, 80]);
   // 不攻擊會被史萊姆擋住，走不到出口
   const rush = ambush(0, 0);
   assert.equal(rush.outcome, 'running');
@@ -624,8 +668,8 @@ test('敵人的視線會被牆遮住；發現勇者後先愣住再追，追丟�
     enemies: [{ ...second.enemies[0]!, patrol: [[6, 3]] }], goal: { x: 0, y: 0 },
   };
   const lost = new World(open);
-  lost.wait(0.3);
-  assert.equal(lost.entity('slime-1')!.action, 'alert');
+  lost.wait(0.5);
+  assert.ok(lost.frames.some((f) => f.changed.some((e) => e.action === 'alert')));
   for (const d of ['up', 'up', 'right', 'right', 'right'] as const) lost.move(d);
   lost.wait(8);
   const cells = lost.frames.flatMap((f) => f.changed).filter((e) => e.id === 'slime-1').map((e) => e.x);
@@ -649,7 +693,7 @@ test('活著的敵人會擋路，兩個敵人也不會走進同一格', () => {
     assert.equal(new Set(all).size, 4, all.join(' '));
   };
   for (const d of ['right', 'up', 'left', 'down', 'right', 'down', 'left', 'up'] as const) { pack.move(d); check(); }
-  for (let i = 0; i < 100; i++) { pack.wait(0.05); check(); }
+  for (let i = 0; i < 10; i++) { pack.wait(0.5); check(); }
 });
 
 const mapNodes: MapNodeData[] = JSON.parse(readFileSync(new URL('../map/world-map.json', import.meta.url), 'utf8')).nodes;

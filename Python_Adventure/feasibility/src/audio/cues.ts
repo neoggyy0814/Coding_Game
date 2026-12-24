@@ -1,4 +1,5 @@
 /** 由播放紀錄推得每個音效該在哪一刻響起；只供播放使用，不影響模擬結果。 */
+import { PREPARING } from '../render/battle.ts';
 import type { StageEntity, Timeline } from '../render/stage.ts';
 
 export interface Cue { tick: number; sound: string }
@@ -10,6 +11,7 @@ const STAGGER_DELAY_TICKS = 3;
 /** 擋住後先聽到盾聲，勇者才說話 */
 const BLOCK_VOICE_TICKS = 10;
 const OPENING_VOICE_TICKS = 6;
+const CHARGE_WARN_TICKS = 20;
 
 export function soundCues(timeline: Timeline): Cue[] {
   const cues: Cue[] = [];
@@ -43,9 +45,9 @@ export function soundCues(timeline: Timeline): Cue[] {
         if (e.health < old.health && now.get('hero')!.action === 'attack') add(old.action === 'opening' ? 'slash_crit' : 'slash_hit');
         if (e.health <= 0 && old.health > 0) add('defeat');
         if (began('alert')) add('alert');
-        if (began('prepare')) add('warn');
-        // 瞬間攻擊被閃過時，同一刻就轉為破綻，因此以預備結束為準
-        if (old.action === 'prepare' && e.action !== 'prepare' && e.health > 0) add('enemy_attack');
+        if (began('prepare') || began('charge')) add('warn');
+        if (began('charge')) add('warn', CHARGE_WARN_TICKS); // 蓄力另做聲音前，先多響一次
+        if (PREPARING.includes(old.action) && !PREPARING.includes(e.action) && e.health > 0) add('enemy_attack');
         if (began('opening')) {
           add('opening');
           add('voice_opening', OPENING_VOICE_TICKS);

@@ -1,10 +1,10 @@
-/** 聲音設定：兩個畫面各有一個喇叭按鈕，共用同一個面板。 */
+/** 聲音設定：地圖與裝備畫面由喇叭按鈕打開；關卡畫面放在「遊戲設置」的音量音效分頁。三處共用同一組控制項。 */
 import type { AudioPlayer } from '../audio/player.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** 按下按鈕時的音效；其他按鈕一律用一般按鈕聲 */
 const BUTTON_SOUNDS: [string, string][] = [
-  ['#depart, #map-depart', 'depart'], ['#run', 'run'], ['#to-hero, #to-help, .to-code', 'page'], ['#next-hint', 'hint'],
+  ['#depart, #map-depart', 'depart'], ['#run', 'run'], ['#to-hero, #to-settings, #tabs button, .to-code', 'page'], ['#next-hint', 'hint'],
   ['[data-act=wear]', 'equip'], ['[data-act=takeOff]', 'unequip'],
 ];
 
@@ -41,6 +41,11 @@ export class SoundPanel {
     this.render();
   }
 
+  /** 關卡畫面顯示在分頁裡，其他畫面顯示在彈出的面板 */
+  place(inLevel: boolean): void {
+    $(inLevel ? 'panel-sound' : 'sound-panel').append($('sound-controls'));
+  }
+
   toggle(open: boolean): void {
     $('sound-panel').hidden = !open;
     for (const button of this.buttons) button.setAttribute('aria-expanded', String(open));
@@ -51,7 +56,7 @@ export class SoundPanel {
     $('music-value').textContent = `${Math.round(music * 100)}`;
     $('effects-value').textContent = `${Math.round(effects * 100)}`;
     $('mute').textContent = muted ? '打開聲音' : '全部靜音';
-    $('sound-panel').classList.toggle('muted', muted);
+    $('sound-controls').classList.toggle('muted', muted);
     for (const button of this.buttons) button.classList.toggle('muted', muted);
   }
 }

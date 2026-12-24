@@ -51,7 +51,7 @@ export async function runChecks(
   await check('command', '呼叫自訂角色指令', async () => {
     const r = await run('hero.moveRight(2)\nhero.sayWords("Hello")\n');
     expect(r.commands.map((c) => c.name).join() === 'move,move,say', '指令紀錄不符');
-    expect(r.totalTicks === 48, `遊戲時間不符：${r.totalTicks}`);
+    expect(r.totalTicks === 40, `遊戲時間不符：${r.totalTicks}`);
     return `3 個動作，共 ${r.totalTicks / TICKS_PER_SECOND} 秒遊戲時間`;
   });
 
@@ -84,11 +84,11 @@ export async function runChecks(
       const { totalTicks } = await run(`${code}\n`);
       expect(totalTicks === ticks, `${code} 花了 ${totalTicks} 刻，預期 ${ticks} 刻`);
     }
-    for (const wrong of ['0', '-1', '"2"', 'True', 'float("nan")', 'float("inf")']) {
+    for (const wrong of ['0', '-1', '"2"', 'True', 'float("nan")', 'float("inf")', '0.2']) {
       const { error, totalTicks } = await run(`hero.waitMoment(${wrong})\n`);
-      expect(error?.message.includes('大於 0 的數字') && totalTicks === 0, `填 ${wrong} 時的結果不符：${error?.message}`);
+      expect(/大於 0 的數字|0\.5 的倍數/.test(error?.message ?? '') && totalTicks === 0, `填 ${wrong} 時的結果不符：${error?.message}`);
     }
-    return '不填為 1 回合（1 秒），可填 2 或 0.5；填 0、負數或文字時提示正確寫法';
+    return '不填為 1 回合（1 秒），可填 0.5 的倍數；填 0、負數、文字或 0.2 時提示正確寫法';
   });
 
   await check('jump', '三種跳躍、格擋、裝備限制，以及依敵人預備動作閃避', async () => {
@@ -98,11 +98,11 @@ export async function runChecks(
     expect((await where('hero.jumpForward()', 'normal')) === '3 1', '普通鞋落點不符');
     expect((await where('hero.jumpPosition(2, 2)', 'upgraded')) === '2 2', '升級鞋落點不符');
     const fight = await runner.run(
-      'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nfor n in range(3):\n    while not enemy.preparing:\n        hero.lookAt(enemy)\n    hero.lookAt(enemy)\n    hero.jumpHere()\nprint(hero.health)\n', field, { shoes: 'special', shield: false });
+      'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nfor n in range(3):\n    while not enemy.preparing:\n        hero.waitMoment(0.5)\n    hero.waitMoment(0.5)\n    hero.jumpHere()\nprint(hero.health)\n', field, { shoes: 'special', shield: false });
     expect(fight.prints[0]?.text === '100', `閃避後的生命不符：${fight.prints[0]?.text ?? fight.error?.message}`);
     const wrong = (await runner.run('hero.moveDown()\nhero.jumpForward()\n', field, { shoes: 'special', shield: false })).error;
     expect(wrong?.line === 2 && wrong.message.includes('普通鞋'), `提示不符：${wrong?.message}`);
-    const block = 'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nwhile not enemy.preparing:\n    hero.lookAt(enemy)\nprint(hero.shieldBlock(), hero.health)\n';
+    const block = 'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nwhile not enemy.preparing:\n    hero.waitMoment(0.5)\nprint(hero.shieldBlock(), hero.health)\n';
     expect((await runner.run(block, field, { shoes: null, shield: true })).prints[0]?.text === 'True 100', '格擋結果不符');
     expect((await runner.run(block, field)).error?.message.includes('要拿著盾'), '沒有盾時應提示錯誤');
     return '落點正確；連續三次躲過持續攻擊，生命未減少；格擋不受傷；裝備不對時提示錯誤行號';

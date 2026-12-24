@@ -55,7 +55,7 @@
   <button id="back" class="blue"><svg aria-hidden="true" width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9H3M9 2L2 9l7 7"/></svg>回到主畫面</button>
   <div class="ribbon level-title"><h1 id="level-name" class="title"></h1></div>
   <button id="to-hero" class="blue" aria-pressed="false">角色資料</button>
-  <button id="to-help" class="blue" aria-pressed="false">說明提示</button>
+  <button id="to-settings" class="blue" aria-pressed="false">遊戲設置</button>
 
   <div class="frame stage"><canvas id="stage" width="1280" height="768" role="img" aria-label="遊戲畫面"></canvas></div>
   <div class="navy bar" id="status-bar" role="group" aria-label="勇者狀態">
@@ -67,7 +67,6 @@
     <button id="replay" class="blue" disabled><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 9a6 6 0 1 0 2-4.5"/><path d="M4.500 1v4h4"/></svg>重播</button>
     <input id="seek" type="range" min="0" max="0" value="0" aria-label="播放位置" disabled>
     <output id="clock">0.0 秒</output>
-    <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
   </div>
 
   <div class="frame navy side">
@@ -96,23 +95,36 @@
       </div>
       <button class="blue title to-code">回到程式碼</button>
     </div>
-    <div id="page-help" class="page" hidden>
-      <h2 class="title">說明提示</h2>
-      <div class="paper sheet" tabindex="0" role="region" aria-label="說明提示內容">
-        <h3 class="title">關卡目標</h3><p class="objective"></p>
-        <h3 class="title">小提示</h3><ol id="hints" aria-live="polite"></ol>
-        <button id="next-hint" class="blue"></button>
+    <div id="page-settings" class="page" hidden>
+      <h2 class="title">遊戲設置</h2>
+      <div id="tabs" role="tablist" aria-label="遊戲設置">
+        <button id="tab-goal" class="blue" role="tab" aria-controls="panel-goal">關卡目標</button>
+        <button id="tab-hints" class="blue blessed" role="tab" aria-controls="panel-hints">女神提示</button>
+        <button id="tab-sound" class="blue" role="tab" aria-controls="panel-sound">音量音效</button>
       </div>
+      <div id="panel-goal" class="paper sheet" tabindex="0" role="tabpanel" aria-labelledby="tab-goal">
+        <h3 class="title">這一關的目標</h3><p class="objective"></p>
+      </div>
+      <div id="panel-hints" class="blessed" role="tabpanel" aria-labelledby="tab-hints" hidden>
+        <div class="paper sheet" tabindex="0" role="region" aria-label="女神提示內容">
+          <h3 class="title">女神的提示</h3><p>勇者的技能「祝福」正在發動，女神會指引你。</p>
+          <ol id="hints" aria-live="polite"></ol>
+          <button id="next-hint" class="blue"></button>
+        </div>
+      </div>
+      <div id="panel-sound" class="paper sheet" role="tabpanel" aria-labelledby="tab-sound" hidden></div>
       <button class="blue title to-code">回到程式碼</button>
     </div>
   </div>
 </section>
 
 <div id="sound-panel" class="paper" role="group" aria-label="聲音設定" hidden>
-  <label>音樂<input id="music-volume" type="range" min="0" max="100" step="5"><output id="music-value"></output></label>
-  <label>音效<input id="effects-volume" type="range" min="0" max="100" step="5"><output id="effects-value"></output></label>
-  <button id="mute" class="blue"></button>
-  <p class="credits">勇者的語音為 AI 合成。<a href="./runtime/licenses.txt" target="_blank" rel="noopener">授權與來源</a></p>
+  <div id="sound-controls">
+    <label>音樂<input id="music-volume" type="range" min="0" max="100" step="5"><output id="music-value"></output></label>
+    <label>音效<input id="effects-volume" type="range" min="0" max="100" step="5"><output id="effects-value"></output></label>
+    <button id="mute" class="blue"></button>
+    <p class="credits">勇者的語音為 AI 合成。<a href="./runtime/licenses.txt" target="_blank" rel="noopener">授權與來源</a></p>
+  </div>
 </div>
 </main></div>
 

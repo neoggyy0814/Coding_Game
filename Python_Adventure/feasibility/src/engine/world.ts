@@ -8,26 +8,25 @@
  */
 export const TICKS_PER_SECOND = 20; // 候選值，尚未定案
 
-const MOVE_TICKS = 14; // 候選值：0.7 秒走一格，8 格走路動畫約為每秒 11 格
-/** 斜走一格的距離與時間都是直走的幾倍 */
-const DIAGONAL = Math.SQRT2;
-const LOOK_TICKS = 4; // 候選值：0.2 秒
-const ATTACK_TICKS = 10;
+// ── 時間：1 回合為 1 秒，每個動作都是半回合的倍數（使用者 2026-12-24 裁決） ──
+const TURN_TICKS = TICKS_PER_SECOND;
+const HALF_TURN = TURN_TICKS / 2;
+/** 直走一格；斜走一格為兩倍。勇者與敵人相同 */
+const STEP_TICKS = HALF_TURN;
+const ATTACK_TICKS = HALF_TURN;
 const ATTACK_HIT_TICK = 5;
-const SAY_TICKS = 20;
+const SAY_TICKS = TURN_TICKS;
 const ATTACK_DAMAGE = 10;
-const ENEMY_STEP_TICKS = 10;
-/** 發現勇者後先愣住多久才追；候選值 */
-const ALERT_TICKS = 10;
-const ENEMY_REST_TICKS = 20; // 出招後的休息；有破綻時接在破綻之後
+/** 發現勇者後先愣住多久才追 */
+const ALERT_TICKS = HALF_TURN;
 const ENEMY_DAMAGE = 5;
 /** 可視距離與近戰距離，皆為水平格數加垂直格數；可視距離為候選值 */
 const SIGHT_RANGE = 6;
 const MELEE_RANGE = 1;
 
-// ── 跳躍（各數值皆為候選值）：蹲低 → 離地 → 落地，只有離地期間能閃避 ──
-const JUMP_CROUCH_TICKS = 4;
-const JUMP_LAND_TICKS = 4;
+// ── 跳躍：蹲低 → 離地 → 落地，只有離地期間能閃避 ──
+const JUMP_CROUCH_TICKS = 5;
+const JUMP_LAND_TICKS = 5;
 const JUMP_HEIGHT = 0.7; // 地圖格，只影響畫面
 const JUMP_RANGE = 3;
 
@@ -35,32 +34,36 @@ const JUMP_RANGE = 3;
 const SHOES = {
   normal: { name: '普通鞋', command: 'jumpForward', airTicks: 10 },
   upgraded: { name: '升級鞋', command: 'jumpPosition', airTicks: 10 },
-  special: { name: '特殊鞋', command: 'jumpHere', airTicks: 14 },
+  special: { name: '特殊鞋', command: 'jumpHere', airTicks: 20 },
 } as const;
 export type Shoes = keyof typeof SHOES;
 
 /**
- * 敵人的攻擊方式，只打得到相鄰的勇者。先預備 prepareTicks，再於 activeTicks 期間有效（刻數為候選值）。
- * 預備時間必須長於勇者攻擊一次（ATTACK_TICKS），程式才一定有機會看到預備。
- * instant：瞬間攻擊，抓準時機即可躲過；預備時間夠長，離地較久的特殊鞋可起跳的時機較寬。
- * lasting：持續攻擊，時間介於兩種離地時間之間；留在相鄰格時只有特殊鞋能躲過，其他鞋要離開相鄰格。
+ * 敵人的攻擊方式，只打得到相鄰的勇者；activeTicks 為出招後幾刻內有效。
+ * instant：瞬間攻擊，抓準時機即可躲過。
+ * lasting：持續攻擊；留在相鄰格時只有離地較久的特殊鞋能躲過，其他鞋要離開相鄰格。
  */
-const ENEMY_ATTACKS = {
-  instant: { prepareTicks: 18, activeTicks: 1 },
-  lasting: { prepareTicks: 12, activeTicks: 11 },
+const ENEMY_ATTACKS = { instant: 1, lasting: HALF_TURN };
+const STRIKE_TICKS = HALF_TURN;
+/** 敵人的攻擊速度只有這四種（使用者 2026-12-24 裁決）：出招前預備多久、出招後休息多久。有破綻時，休息接在破綻之後 */
+export const ENEMY_SPEEDS = {
+  normal: { prepareTicks: TURN_TICKS, restTicks: TURN_TICKS },
+  strong: { prepareTicks: TURN_TICKS, restTicks: HALF_TURN },
+  boss: { prepareTicks: HALF_TURN, restTicks: HALF_TURN },
+  extreme: { prepareTicks: HALF_TURN, restTicks: 0 },
 };
-const STRIKE_SHOW_TICKS = 5; // 瞬間攻擊的出招畫面至少停留多久
+/** 蓄力重擊的預備與休息（暫定） */
+export const CHARGE = { prepareTicks: TURN_TICKS * 2, restTicks: TURN_TICKS * 1.5 };
 const NOTE_TICKS = 14;
 
-// ── 破綻與格擋；1 回合為 1 秒 ──
-const TURN_TICKS = TICKS_PER_SECOND;
+// ── 破綻與格擋 ──
 /** 攻擊被跳起閃過時露出破綻，期間不能行動，受到的傷害加倍 */
 const OPENING_TICKS = TURN_TICKS;
 const OPENING_DAMAGE_RATE = 2;
 /** 格擋成功後停頓，期間受到正常傷害 */
-const BLOCK_STAGGER_TICKS = TURN_TICKS / 2;
+const BLOCK_STAGGER_TICKS = HALF_TURN;
 const BLOCK_RAISE_TICKS = 2; // 候選值：舉盾 0.1 秒後才擋得住
-const BLOCK_HOLD_TICKS = 20; // 候選值：沒有攻擊時最多舉盾 1 秒
+const BLOCK_HOLD_TICKS = 28; // 沒有攻擊時，連同舉起共 1.5 回合
 
 /** 影響指令的裝備；劍目前只影響外觀 */
 export interface Gear { shoes: Shoes | null; shield: boolean }
@@ -91,7 +94,7 @@ const OBSTACLES: Record<Obstacle, TerrainRule> = {
   '*': { enter: 'pass', damage: 10 },
   '~': { enter: 'block', damage: 0, hint: '前面是水，過不去' },
 };
-/** 掉進坑洞的深度（地圖格）與時間 */
+/** 掉進坑洞的深度（地圖格）；走進坑洞的最後幾刻往下掉，不另外花時間 */
 const PIT_DEPTH = 0.35;
 const FALL_TICKS = 4;
 
@@ -112,6 +115,10 @@ export interface LevelData {
     /** 看到勇者就追上去攻擊，追丟後走回原位 */
     chase?: boolean;
     attack?: keyof typeof ENEMY_ATTACKS; damage?: number;
+    /** 攻擊速度，不填為一般 */
+    speed?: keyof typeof ENEMY_SPEEDS;
+    /** 蓄力重擊：每幾次一般攻擊後使出一次，以及造成的傷害 */
+    charge?: { after: number; damage: number };
   }[];
   goal: { x: number; y: number };
   timeLimitSeconds: number;
@@ -123,7 +130,7 @@ export interface LevelData {
   starterCode: string;
 }
 
-export type Action = 'idle' | 'walk' | 'jump' | 'block' | 'stagger' | 'alert' | 'prepare' | 'attack' | 'opening' | 'say' | 'dead';
+export type Action = 'idle' | 'walk' | 'jump' | 'block' | 'stagger' | 'alert' | 'prepare' | 'charge' | 'attack' | 'opening' | 'say' | 'dead';
 
 /** 畫面播放所需的角色狀態；x、y 可為小數（移動途中） */
 export interface EntityState {
@@ -163,7 +170,7 @@ interface Hunt {
   mode: 'guard' | 'chase' | 'return';
   home: Cell;
   lastSeen: Cell;
-  /** 發現勇者後還要愣住幾刻 */
+  /** 發現勇者後還要愣住幾個半回合 */
   alert: number;
 }
 
@@ -175,8 +182,12 @@ interface Enemy {
   patrol: Cell[]; next: number;
   step: Step | null;
   hunt: Hunt | null;
-  attack: (typeof ENEMY_ATTACKS)[keyof typeof ENEMY_ATTACKS];
+  activeTicks: number;
   damage: number;
+  speed: (typeof ENEMY_SPEEDS)[keyof typeof ENEMY_SPEEDS];
+  charge: { after: number; damage: number } | null;
+  /** 上次重擊後已出招幾次 */
+  strikes: number;
   /** 從開始預備或露出破綻起經過的刻數 */
   elapsed: number;
   cooldown: number;
@@ -192,7 +203,7 @@ const sameCell = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 const occupies = (at: { x: number; y: number }, [x, y]: Cell) => Math.abs(at.x - x) < 1 && Math.abs(at.y - y) < 1;
 /** 走這一步會用到的格子；斜走時包含旁邊兩格，避免穿過牆角或其他角色 */
 const cellsOfStep = ([x, y]: Cell, to: Cell): Cell[] => (x !== to[0] && y !== to[1] ? [to, [to[0], y], [x, to[1]]] : [to]);
-const stepTicks = (from: Cell, to: Cell, straight: number) => Math.round(straight * (gridDistance(from, to) === 2 ? DIAGONAL : 1));
+const stepTicks = (from: Cell, to: Cell) => STEP_TICKS * gridDistance(from, to);
 
 export class World {
   readonly level: LevelData;
@@ -227,7 +238,8 @@ export class World {
       },
       patrol: e.patrol, next: 1 % e.patrol.length, step: null,
       hunt: e.chase ? { mode: 'guard', home: e.patrol[0]!, lastSeen: e.patrol[0]!, alert: 0 } : null,
-      attack: ENEMY_ATTACKS[e.attack ?? 'instant'], damage: e.damage ?? ENEMY_DAMAGE, elapsed: 0, cooldown: 0, resolved: false, dodged: false,
+      activeTicks: ENEMY_ATTACKS[e.attack ?? 'instant'], damage: e.damage ?? ENEMY_DAMAGE,
+      speed: ENEMY_SPEEDS[e.speed ?? 'normal'], charge: e.charge ?? null, strikes: 0, elapsed: 0, cooldown: 0, resolved: false, dodged: false,
     }));
     this.record();
   }
@@ -258,7 +270,12 @@ export class World {
   private get trapped(): boolean { return this.hero.height < 0; }
 
   private hasEnemy(x: number, y: number): boolean {
-    return this.enemies.some(({ state }) => state.health > 0 && occupies(state, [x, y]));
+    return this.enemies.some((e) => this.holds(e, [x, y]));
+  }
+
+  /** 活著的敵人站在這一格，或正要走過這一格 */
+  private holds({ state, step }: Enemy, cell: Cell): boolean {
+    return state.health > 0 && (occupies(state, cell) || (step !== null && cellsOfStep(step.from, step.to).some((c) => sameCell(c, cell))));
   }
 
   // ── 查詢：不花遊戲時間，永遠讀取當下狀態 ──
@@ -332,23 +349,14 @@ export class World {
       this.hero.action = 'idle';
       if (obstacle?.enter === 'block') this.suffer(obstacle.damage);
       this.hero.say = obstacle?.hint ?? null;
-      for (let i = 1; i <= MOVE_TICKS; i++) {
-        if (i === MOVE_TICKS) this.hero.say = null;
+      for (let i = 1; i <= STEP_TICKS; i++) {
+        if (i === STEP_TICKS) this.hero.say = null;
         this.advance();
       }
     } else {
       this.walkTo([x + dx, y + dy], 'idle');
-      if (ahead.enter === 'hold') this.fall();
     }
     return !blocked;
-  }
-
-  /** 走進坑洞後往下掉 */
-  private fall(): void {
-    for (let i = 1; i <= FALL_TICKS; i++) {
-      this.hero.height = round((-PIT_DEPTH * i) / FALL_TICKS);
-      this.advance();
-    }
   }
 
   /** 踏進一格時，依地形扣生命；一次性的陷阱隨即失效 */
@@ -365,9 +373,11 @@ export class World {
   /** 走到隔壁或斜對角的一格中央；finish 為走到時的動作，接著繼續走就維持 walk */
   private walkTo(to: Cell, finish: Action): void {
     const from = cellOf(this.hero);
-    const ticks = stepTicks(from, to, MOVE_TICKS);
+    const ticks = stepTicks(from, to);
+    const intoPit = this.terrainAt(...to).enter === 'hold';
     this.hero.action = 'walk';
     for (let i = 1; i <= ticks; i++) {
+      if (intoPit) this.hero.height = round(-PIT_DEPTH * Math.max(0, 1 - (ticks - i) / FALL_TICKS)) + 0;
       this.hero.x = round(from[0] + ((to[0] - from[0]) * i) / ticks);
       this.hero.y = round(from[1] + ((to[1] - from[1]) * i) / ticks);
       if (i === ticks) { this.hero.action = finish; this.enter(...to); }
@@ -375,13 +385,13 @@ export class World {
     }
   }
 
-  /** 原地轉向；target 為方向或敵人編號 */
+  /** 原地轉向，不花時間；target 為方向或敵人編號 */
   lookAt(target: string, line = 0): void {
     const enemy = this.enemies.find((e) => e.state.id === target);
     if (!enemy && !Object.hasOwn(DELTA, target)) throw new CommandError('找不到要面向的目標。');
     this.begin(line, 'lookAt', [target]);
     this.hero.facing = enemy ? this.directionTo(enemy.state) : (target as Direction);
-    for (let i = 0; i < LOOK_TICKS; i++) this.advance();
+    this.record();
   }
 
   /**
@@ -413,7 +423,8 @@ export class World {
   /** 走到敵人旁邊。敵人會移動，因此每走完一格就重新判斷；走不到時停下並提示原因 */
   private approach(target: Enemy): void {
     const { hero } = this;
-    const pause = () => { hero.action = 'idle'; this.advance(); };
+    /** 等到下一個半回合 */
+    const pause = () => { hero.action = 'idle'; do this.advance(); while (this.tick % HALF_TURN); };
     const stop = (message: string): never => { pause(); throw new CommandError(message); };
     let goal = cellOf(target.state);
     for (;;) {
@@ -425,8 +436,8 @@ export class World {
       else if (this.canSee(target.state)) goal = cellOf(target.state);
 
       if (seen && gridDistance(here, next) <= MELEE_RANGE) {
-        // 敵人正走過來：等到劍落下時它剛好站定
-        if (!target.step || target.step.total - target.step.ticks < ATTACK_HIT_TICK) return;
+        // 敵人正走過來：等它站定
+        if (!target.step) return;
         pause();
         continue;
       }
@@ -435,14 +446,14 @@ export class World {
 
       const others = this.enemies.filter((e) => e !== target && e.state.health > 0);
       const route = (enemies: Enemy[]) =>
-        this.nextStep(here, goal, (cell) => !this.isSafe(...cell) || enemies.some((e) => occupies(e.state, cell)), { beside: seen });
+        this.nextStep(here, goal, (cell) => !this.isSafe(...cell) || enemies.some((e) => this.holds(e, cell)), { beside: seen });
       const to = route(others);
       if (!to) {
         if (!route([])) stop('前面有障礙，走不過去。');
         if (!route(others.filter((e) => !e.step))) stop('前面有其他敵人擋住，走不過去。');
       }
       // 路上的敵人正在移動，等它走完再判斷
-      if (!to || cellsOfStep(here, to).some((cell) => occupies(target.state, cell))) { pause(); continue; }
+      if (!to || cellsOfStep(here, to).some((cell) => this.holds(target, cell))) { pause(); continue; }
       // 斜走沿用側面的圖
       if (to[0] !== here[0]) hero.facing = to[0] > here[0] ? 'right' : 'left';
       else hero.facing = to[1] > here[1] ? 'down' : 'up';
@@ -538,12 +549,11 @@ export class World {
     return false;
   }
 
-  /** 原地等待指定的回合數，可填小數；等待時站在地面，仍會被打中 */
+  /** 原地等待指定的回合數，須為 0.5 的倍數；等待時站在地面，仍會被打中 */
   wait(turns: number, line = 0): void {
-    if (!(turns > 0)) throw new CommandError('等待的回合數要大於 0。');
+    if (!(turns > 0) || !Number.isInteger(turns * 2)) throw new CommandError('等待的回合數要大於 0，而且是 0.5 的倍數，例如 0.5、1、1.5。');
     this.begin(line, 'wait', [turns]);
-    const ticks = Math.max(1, Math.round(turns * TURN_TICKS));
-    for (let i = 0; i < ticks; i++) this.advance();
+    for (let i = 0; i < turns * TURN_TICKS; i++) this.advance();
   }
 
   say(text: string, line = 0): void {
@@ -562,6 +572,8 @@ export class World {
   }
 
   private advance(): void {
+    // 敵人的第一個決定；之後都在半回合的整點決定
+    if (this.tick === 0) for (const enemy of this.enemies) this.decide(enemy);
     this.tick++;
     for (const [state, until] of this.noteUntil) if (this.tick >= until) state.note = null;
     for (const enemy of this.enemies) this.updateEnemy(enemy);
@@ -580,27 +592,44 @@ export class World {
     if (this.outcome !== 'running') throw new WorldEndedError(this.outcome);
   }
 
-  /** 敵人：巡邏或追擊 → 勇者相鄰時預備 → 出招 →（被閃過則露出破綻）→ 休息。一旦開始預備就會打完，途中不移動。 */
+  /** 這一次出招是蓄力重擊 */
+  private isCharged({ charge, strikes }: Enemy): boolean {
+    return charge !== null && strikes >= charge.after;
+  }
+
+  /**
+   * 敵人：巡邏或追擊 → 勇者相鄰時預備 → 出招 →（被閃過則露出破綻）→ 休息。一旦開始預備就會打完，途中不移動。
+   * 只在半回合的整點決定下一步，因此敵人的每個動作都對齊半回合。
+   */
   private updateEnemy(enemy: Enemy): void {
-    const { state, patrol, attack } = enemy;
+    const { state } = enemy;
     if (state.health <= 0) return;
+    enemy.elapsed++;
     if (enemy.cooldown > 0) enemy.cooldown--;
-    if (state.action === 'prepare' || state.action === 'attack') {
-      enemy.elapsed++;
-      if (enemy.elapsed >= attack.prepareTicks) this.strike(enemy, enemy.elapsed - attack.prepareTicks);
-      return;
+    if (state.action === 'prepare' || state.action === 'charge') {
+      if (enemy.elapsed < (this.isCharged(enemy) ? CHARGE : enemy.speed).prepareTicks) return;
+      state.action = 'attack';
+      enemy.elapsed = 0;
+      enemy.resolved = enemy.dodged = false;
     }
+    if (state.action === 'attack' && this.strike(enemy)) return;
     if (state.action === 'opening') {
-      if (++enemy.elapsed >= OPENING_TICKS) this.rest(enemy);
-      return;
+      if (enemy.elapsed < OPENING_TICKS) return;
+      this.rest(enemy);
     }
-    if (enemy.step) { this.walkStep(enemy); return; }
+    if (enemy.step) this.walkStep(enemy);
+    if (this.tick % HALF_TURN === 0 && !enemy.step) this.decide(enemy);
+  }
+
+  /** 沒有在出招或走路時，決定接下來做什麼 */
+  private decide(enemy: Enemy): void {
+    const { state, patrol } = enemy;
     if (this.distance(state) <= MELEE_RANGE) {
       if (enemy.hunt) { enemy.hunt.mode = 'chase'; enemy.hunt.lastSeen = cellOf(this.hero); }
       this.faceTo(state, cellOf(this.hero));
       // 等勇者站定才開始預備，走到敵人旁邊的程式才來得及看到並反應
       const settled = Number.isInteger(this.hero.x) && Number.isInteger(this.hero.y) && this.hero.height <= 0;
-      state.action = enemy.cooldown === 0 && settled ? 'prepare' : 'idle';
+      state.action = enemy.cooldown > 0 || !settled ? 'idle' : this.isCharged(enemy) ? 'charge' : 'prepare';
       enemy.elapsed = 0;
       return; // 貼近勇者時停下來
     }
@@ -616,7 +645,7 @@ export class World {
     const { state } = enemy;
     const seen = this.canSee(state);
     if (seen) {
-      if (hunt.mode !== 'chase') { hunt.mode = 'chase'; hunt.alert = ALERT_TICKS; }
+      if (hunt.mode !== 'chase') { hunt.mode = 'chase'; hunt.alert = ALERT_TICKS / HALF_TURN; }
       hunt.lastSeen = cellOf(this.hero);
       this.faceTo(state, hunt.lastSeen);
     }
@@ -644,10 +673,9 @@ export class World {
     const to = this.nextStep(from, goal, (cell) => !this.isSafe(...cell) || this.hasEnemy(...cell) ||
       occupies(this.hero, cell) || (this.landing !== null && sameCell(this.landing, cell)), options);
     if (!to) return false;
-    enemy.step = { from, to, ticks: 0, total: stepTicks(from, to, ENEMY_STEP_TICKS) };
+    enemy.step = { from, to, ticks: 0, total: stepTicks(from, to) };
     enemy.state.action = 'walk';
     this.faceTo(enemy.state, to);
-    this.walkStep(enemy);
     return true;
   }
 
@@ -680,17 +708,16 @@ export class World {
         if (!detour && !(closer(dx, 0) && closer(dy, 1))) continue;
         const next: Cell = [cell[0] + dx, cell[1] + dy];
         if (cellsOfStep(cell, next).some(blocked)) continue;
-        queue.push({ cell: next, cost: cost + stepTicks(cell, next, ENEMY_STEP_TICKS), first: first ?? next });
+        queue.push({ cell: next, cost: cost + stepTicks(cell, next), first: first ?? next });
       }
     }
     return null;
   }
 
-  /** 出招的第 step 刻（從 0 起）。有效期間勇者在相鄰格的地面上就會被打中，一次出招最多打中一次。 */
-  private strike(enemy: Enemy, step: number): void {
-    const { state, attack } = enemy;
-    if (step === 0) { state.action = 'attack'; enemy.resolved = enemy.dodged = false; }
-    if (step < attack.activeTicks && !enemy.resolved && this.distance(state) <= MELEE_RANGE) {
+  /** 出招後的一刻，回傳是否還在出招。有效期間勇者在相鄰格的地面上就會被打中，一次出招最多打中一次。 */
+  private strike(enemy: Enemy): boolean {
+    const { state, activeTicks, elapsed } = enemy;
+    if (elapsed < activeTicks && !enemy.resolved && this.distance(state) <= MELEE_RANGE) {
       if (this.hero.height > 0) enemy.dodged = true;
       else {
         enemy.resolved = true;
@@ -698,20 +725,26 @@ export class World {
           this.guarding = false;
           this.hero.facing = this.directionTo(state);
           this.showNote(this.hero, '擋下');
-        } else this.hurt(this.hero, enemy.damage);
+        } else this.hurt(this.hero, this.isCharged(enemy) ? enemy.charge!.damage : enemy.damage);
       }
     }
-    // 只有被跳起閃過才露出破綻；勇者走開而打空不算
-    if (step === attack.activeTicks - 1 && enemy.dodged && !enemy.resolved) {
+    // 只有被跳起閃過才露出破綻；勇者走開而打空不算。瞬間攻擊當場露出破綻，持續攻擊則等打完
+    if (enemy.dodged && !enemy.resolved && (activeTicks === 1 || elapsed >= activeTicks)) {
       this.showNote(this.hero, 'MISS');
       state.action = 'opening';
       enemy.elapsed = 0;
-    } else if (step >= Math.max(attack.activeTicks, STRIKE_SHOW_TICKS)) this.rest(enemy);
+      return true;
+    }
+    if (elapsed < STRIKE_TICKS) return true;
+    this.rest(enemy);
+    return false;
   }
 
   private rest(enemy: Enemy): void {
+    const charged = this.isCharged(enemy);
     enemy.state.action = 'idle';
-    enemy.cooldown = ENEMY_REST_TICKS;
+    enemy.cooldown = (charged ? CHARGE : enemy.speed).restTicks;
+    enemy.strikes = charged ? 0 : enemy.strikes + 1;
   }
 
   private hurt(state: EntityState, damage: number): void {

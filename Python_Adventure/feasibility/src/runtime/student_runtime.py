@@ -83,7 +83,7 @@ class Enemy:
     y = property(lambda self: self._get("y"))
     health = property(lambda self: self._get("health"))
     name = property(lambda self: self._get("name"))
-    preparing = property(lambda self: self._get("action") == "prepare")
+    preparing = property(lambda self: self._get("action") in ("prepare", "charge"))
 
     def __repr__(self):
         return f"<敵人 {self.name}>"
@@ -131,6 +131,8 @@ class Hero:
     def waitMoment(self, turns=1):
         if not isinstance(turns, (int, float)) or isinstance(turns, bool) or not 0 < turns < float("inf"):
             raise GameError(f"hero.waitMoment() 的回合數要是大於 0 的數字，例如 1 或 0.5，你給的是 {turns!r}。")
+        if turns * 2 != int(turns * 2):
+            raise GameError(f"hero.waitMoment() 以半回合為單位，請填 0.5 的倍數，例如 0.5、1、1.5，你給的是 {turns!r}。")
         _call("wait", turns)
 
     def sayWords(self, text):

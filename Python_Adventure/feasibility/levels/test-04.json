@@ -1,0 +1,49 @@
+{
+  "id": "test-04",
+  "name": "頭目蓄力測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": {
+    "x": 1,
+    "y": 2,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "boss",
+      "name": "頭目",
+      "health": 120,
+      "damage": 20,
+      "patrol": [
+        [
+          5,
+          2
+        ]
+      ],
+      "speed": "boss",
+      "charge": {
+        "after": 2,
+        "damage": 50
+      }
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 2
+  },
+  "timeLimitSeconds": 60,
+  "objective": "看懂頭目的招式順序，並打倒它",
+  "music": "battle_heroic",
+  "hints": [
+    "頭目每次都照同樣的順序出招：快攻、快攻、蓄力，再使出重擊。",
+    "蓄力要 2 回合，舉盾一次只能撐 1.5 回合。太早舉盾會怎麼樣？",
+    "蓄力的時候，先攻擊幾次再舉盾？數一數：攻擊一次是半回合。"
+  ],
+  "starterCode": "# 出發前拿好盾\nhero.moveRight(3)\nenemy = hero.findNearest()\n\nwhile enemy.health > 0:\n    # 兩次快攻\n    hero.shieldBlock()\n    hero.attackEnemy(enemy)\n    hero.shieldBlock()\n    hero.attackEnemy(enemy)\n    # 頭目蓄力時，照原本的節奏舉盾會怎麼樣？\n    hero.shieldBlock()\n    hero.attackEnemy(enemy)\n\nhero.moveRight(4)\n"
+}

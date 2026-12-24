@@ -1,9 +1,11 @@
-/** 關卡畫面右側：程式碼、角色資料、說明提示三頁，以及技能清單。切換頁面不影響學生的程式。 */
+/** 關卡畫面右側：程式碼、角色資料、遊戲設置三頁，以及技能清單。切換頁面不影響學生的程式。 */
 import { HERO_COMMANDS, keyIndex, type Command } from '../editor/commands.ts';
 import type { LevelData } from '../engine/world.ts';
 import type { Loadout } from './loadout.ts';
 
-type Page = 'code' | 'hero' | 'help';
+type Page = 'code' | 'hero' | 'settings';
+const TABS = ['goal', 'hints', 'sound'] as const;
+type Tab = (typeof TABS)[number];
 const SKILL_IMAGES: Record<string, string> = {
   jumpForward: 'skill_jump_forward.png', jumpPosition: 'skill_jump_position.png', jumpHere: 'skill_jump_here.png', shieldBlock: 'skill_block.png',
 };
@@ -26,8 +28,10 @@ export class SidePanel {
   constructor(loadout: Loadout, urls: Record<string, string>) {
     this.loadout = loadout;
     this.urls = urls;
-    for (const page of ['hero', 'help'] as const) $(`to-${page}`).onclick = () => this.show($(`page-${page}`).hidden ? page : 'code');
+    for (const page of ['hero', 'settings'] as const) $(`to-${page}`).onclick = () => this.show($(`page-${page}`).hidden ? page : 'code');
     for (const button of document.querySelectorAll<HTMLElement>('.to-code')) button.onclick = () => this.show('code');
+    for (const tab of TABS) $(`tab-${tab}`).onclick = () => this.showTab(tab);
+    $('tabs').onkeydown = (e) => this.moveTab(e);
     $('next-hint').onclick = () => {
       this.opened.set(this.level.id, (this.opened.get(this.level.id) ?? 0) + 1);
       this.renderHints();
@@ -51,13 +55,36 @@ export class SidePanel {
     this.renderHints();
     this.renderHero();
     this.renderSkills();
+    // 提示是勇者的職業技能，其他職業沒有這個分頁
+    $('tab-hints').hidden = this.loadout.job !== 'hero';
+    this.showTab('goal');
     this.show('code');
   }
 
   show(page: Page): void {
-    for (const id of ['code', 'hero', 'help']) $(`page-${id}`).hidden = id !== page;
-    for (const id of ['hero', 'help']) $(`to-${id}`).setAttribute('aria-pressed', String(id === page));
+    for (const id of ['code', 'hero', 'settings']) $(`page-${id}`).hidden = id !== page;
+    for (const id of ['hero', 'settings']) $(`to-${id}`).setAttribute('aria-pressed', String(id === page));
     this.setSkills(false, false);
+  }
+
+  private showTab(name: Tab): void {
+    for (const tab of TABS) {
+      const selected = tab === name;
+      $(`panel-${tab}`).hidden = !selected;
+      $(`tab-${tab}`).setAttribute('aria-selected', String(selected));
+      $(`tab-${tab}`).tabIndex = selected ? 0 : -1;
+    }
+  }
+
+  /** 左右方向鍵切換分頁 */
+  private moveTab(e: KeyboardEvent): void {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const shown = TABS.filter((tab) => !$(`tab-${tab}`).hidden);
+    const now = shown.findIndex((tab) => $(`tab-${tab}`).getAttribute('aria-selected') === 'true');
+    const next = shown[(now + step + shown.length) % shown.length]!;
+    this.showTab(next);
+    $(`tab-${next}`).focus();
   }
 
   private setSkills(hovering: boolean, pinned: boolean): void {
@@ -98,7 +125,9 @@ export class SidePanel {
       const call = i.command === 'jumpPosition' ? '(x, y)' : '()';
       return row(keyOf(i.command!), SKILL_NAMES[i.command!]!, `${i.name}的技能`, i.text, `hero.${i.command}${call}`, this.image(SKILL_IMAGES[i.command!]!) + this.image('skill_frame.png'));
     });
-    skills.push(row('S', '職業技能', '示意，尚未決定', '勇者職業的專屬招式，目前還不能使用。', 'hero.castSkill("技能名稱", 目標)', this.image('skill_class.png')));
+    if (this.loadout.job === 'hero') {
+      skills.push(`<li><span class="medal">${this.image('skill_class.png')}</span><div><strong class="title">祝福</strong><small>勇者的職業技能</small><p>女神會給你提示，不用寫指令。在「遊戲設置」的「女神提示」查看。</p></div></li>`);
+    }
     $('skill-list').innerHTML = skills.join('');
   }
 }

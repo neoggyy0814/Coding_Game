@@ -15,8 +15,10 @@ const HOLD_TICKS = 24;
 /** 鏡頭跟上目標的速度，越大越快 */
 const FOLLOW = 0.22;
 
-const LENGTHS = { slash: 6, strike: 5, hit: 10, hurt: 10, block: 12, dodge: 12 };
+const LENGTHS = { slash: 6, strike: 10, hit: 10, hurt: 10, block: 12, dodge: 12 };
 const SHAKES: Partial<Record<EffectKind, number>> = { hit: 0.03, hurt: 0.06, block: 0.04 };
+/** 重擊撲出時，不論有沒有打中，畫面都會震動 */
+const HEAVY_SHAKE = 0.05;
 /** 角色往演出方向移動多遠再回來；負值為後退 */
 const PUSHES: Partial<Record<EffectKind, number>> = { slash: 0.14, strike: 0.32, hit: 0.08, hurt: 0.12, block: -0.06 };
 const SHAKE_TICKS = 6;
@@ -43,7 +45,9 @@ export interface Moment {
 }
 
 export const VECTORS: Record<Direction, readonly [number, number]> = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] };
-const FIGHTING = { hero: ['attack', 'block', 'stagger', 'jump'], enemy: ['prepare', 'attack', 'opening'] };
+const FIGHTING = { hero: ['attack', 'block', 'stagger', 'jump'], enemy: ['prepare', 'charge', 'attack', 'opening'] };
+/** 出招前的動作；瞬間攻擊被閃過時，同一刻就轉為破綻，因此以這些動作結束為出招的時刻 */
+export const PREPARING = ['prepare', 'charge'];
 
 const gridDistance = (a: StageEntity, b: StageEntity) =>
   Math.abs(Math.round(a.x) - Math.round(b.x)) + Math.abs(Math.round(a.y) - Math.round(b.y));
@@ -90,8 +94,7 @@ export class BattleShow {
     for (const enemy of now.values()) {
       const old = before.get(enemy.id);
       if (enemy.kind !== 'enemy' || !old) continue;
-      // 瞬間攻擊被閃過時，同一刻就轉為破綻，因此以預備結束為準
-      if (old.action === 'prepare' && enemy.action !== 'prepare' && enemy.health > 0) add('strike', enemy, directionBetween(enemy, hero));
+      if (PREPARING.includes(old.action) && !PREPARING.includes(enemy.action) && enemy.health > 0) add('strike', enemy, directionBetween(enemy, hero), old.action === 'charge');
       if (enemy.health < old.health) {
         const strong = old.action === 'opening';
         add('hit', enemy, directionBetween(hero, enemy), strong);
@@ -100,8 +103,9 @@ export class BattleShow {
     }
     if (hero.health < heroBefore.health) {
       const attacker = [...now.values()].find((e) => e.kind === 'enemy' && e.action === 'attack' && gridDistance(e, hero) <= 1);
-      add('hurt', hero, attacker ? directionBetween(attacker, hero) : 'up');
-      popup('hero', `-${heroBefore.health - hero.health}`);
+      const heavy = attacker !== undefined && before.get(attacker.id)?.action === 'charge';
+      add('hurt', hero, attacker ? directionBetween(attacker, hero) : 'up', heavy);
+      popup('hero', `-${heroBefore.health - hero.health}`, heavy);
     }
     if (hero.note !== heroBefore.note && hero.note && !hero.note.startsWith('-')) {
       add(hero.note === 'MISS' ? 'dodge' : 'block', hero, hero.facing);
@@ -153,7 +157,7 @@ export class BattleShow {
     const effects = running(this.effects, (e) => LENGTHS[e.kind]);
     for (const e of effects) {
       const { age } = e;
-      const strength = (SHAKES[e.kind] ?? 0) * (e.strong ? 2 : 1) * Math.max(0, 1 - age / SHAKE_TICKS);
+      const strength = (e.kind === 'strike' && e.strong ? HEAVY_SHAKE : SHAKES[e.kind] ?? 0) * (e.strong ? 2 : 1) * Math.max(0, 1 - age / SHAKE_TICKS);
       shake.x += Math.sin(age * 2.6) * strength;
       shake.y += Math.cos(age * 3.4) * strength * 0.6;
       // 敵人出招的第一格就是撲到最前面

@@ -158,6 +158,31 @@ export function drawWarning(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.restore();
 }
 
+/** 蓄力時身後越來越大、越來越紅的光；progress 為 0～1 */
+export function drawChargeGlow(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number, progress: number): void {
+  const radius = tile * (0.6 + 0.6 * progress);
+  const glow = ctx.createRadialGradient(x, y, tile * 0.05, x, y, radius);
+  glow.addColorStop(0, `rgba(255, 60, 20, ${0.2 + 0.6 * progress})`);
+  glow.addColorStop(1, 'rgba(255, 60, 20, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+/** 頭上的短字，例如「蓄力！」 */
+export function drawCaption(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, tile: number, age: number): void {
+  const size = tile * 0.3 * Math.min(1, 0.5 + age * 0.1);
+  ctx.save();
+  ctx.font = `900 ${size}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = tile * 0.06;
+  ctx.strokeStyle = '#451a03';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#ffb347';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
 /** 露出破綻時繞著頭轉的星星 */
 export function drawStars(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number, age: number): void {
   ctx.save();

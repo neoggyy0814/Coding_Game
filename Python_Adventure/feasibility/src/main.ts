@@ -174,6 +174,7 @@ function showScreen(name: 'map' | 'equip' | 'level'): void {
   $('equip-screen').hidden = name !== 'equip';
   $('level-screen').hidden = name !== 'level';
   soundPanel.toggle(false);
+  soundPanel.place(name === 'level');
   audio.hush();
   audio.duck(false);
   audio.music(name === 'map' ? 'world' : name);

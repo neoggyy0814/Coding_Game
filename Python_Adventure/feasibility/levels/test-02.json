@@ -48,7 +48,7 @@
   "objective": "穿特殊鞋閃避攻擊，並打倒敵人",
   "hints": [
     "敵人變成黃色時是在預備，enemy.preparing 會是 True。",
-    "太早跳會提早落地。看到預備後，先用 hero.waitMoment(0.2) 等一下再跳。"
+    "太早跳會提早落地。看到預備後，先用 hero.waitMoment(0.5) 等半回合再跳。"
   ],
-  "starterCode": "# 請先在裝備畫面換上「特殊鞋」\nhero.moveDown(2)\nhero.moveRight(6)\nenemy = hero.findNearest()\n\n# 看到敵人預備，再等一下才跳；太早跳會提早落地\nfor n in range(3):\n    while not enemy.preparing:\n        hero.waitMoment(0.2)\n    hero.waitMoment(0.2)\n    hero.jumpHere()\n\nprint(\"剩下的生命\", hero.health)\nwhile enemy.health > 0:\n    hero.attackEnemy(enemy)\n"
+  "starterCode": "# 請先在裝備畫面換上「特殊鞋」\nhero.moveDown(2)\nhero.moveRight(6)\nenemy = hero.findNearest()\n\n# 看到敵人預備，再等一下才跳；太早跳會提早落地\nfor n in range(3):\n    while not enemy.preparing:\n        hero.waitMoment(0.5)\n    hero.waitMoment(0.5)\n    hero.jumpHere()\n\nprint(\"剩下的生命\", hero.health)\nwhile enemy.health > 0:\n    hero.attackEnemy(enemy)\n"
 }

@@ -1,11 +1,11 @@
-import { type Cell, type EntityState, type Frame, type LevelData } from '../engine/world.ts';
+import { CHARGE, ENEMY_SPEEDS, type Cell, type EntityState, type Frame, type LevelData } from '../engine/world.ts';
 import type { Moment } from './battle.ts';
-import { drawEffect, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
+import { drawCaption, drawChargeGlow, drawEffect, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
 import type { Equipped, Mount, Sprite } from './sprite.ts';
 
 /**
  * 畫面上的角色。
- * travelled：累計移動的地圖格數，供腳步與位移同步。
+ * travelled：累計走了幾格（斜走一格也算 1），供腳步與位移同步。
  * 陰影畫在地面位置 (x, y)，身體才依離地高度往上移。
  */
 export type StageEntity = EntityState & { travelled: number };
@@ -25,7 +25,7 @@ export class Timeline {
       if (frame.spent) this.spent.push({ tick: frame.tick, cell: frame.spent });
       for (const entity of frame.changed) {
         const before = current.get(entity.id);
-        const step = before ? Math.hypot(entity.x - before.x, entity.y - before.y) : 0;
+        const step = before ? Math.max(Math.abs(entity.x - before.x), Math.abs(entity.y - before.y)) : 0;
         current.set(entity.id, { ...entity, travelled: (before?.travelled ?? 0) + step });
       }
     }
@@ -67,6 +67,12 @@ const topOf = (e: EntityState) => (e.kind === 'hero' ? 1.45 : 1.05);
 const HOP = { height: 0.25, from: 1 / 6, to: 5 / 6 };
 /** 受傷的圖顯示幾刻 */
 const HURT_TICKS = 5;
+/** 撲出去的圖顯示幾刻，之後退回原位 */
+const LUNGE_TICKS = 5;
+/** 預備動作到這個比例時停住不動，表示即將出招 */
+const PREPARED = 0.6;
+/** 蓄力到最滿時放大幾倍，以及左右抖動的幅度（地圖格） */
+const CHARGED = { scale: 1.45, shake: 0.05 };
 /** 倒下的敵人停留幾刻後消失，最後幾刻逐漸變淡 */
 const DEFEAT = { stay: 20, fade: 7 };
 
@@ -178,18 +184,34 @@ export class Stage {
   }
 
   /** 出招與受傷的圖依演出播放：瞬間攻擊被閃過時，敵人的狀態會立刻轉為破綻，仍要看得到撲擊 */
-  private drawEnemy(e: StageEntity, x: number, y: number, seconds: number, age: number, moment?: Moment): void {
+  private drawEnemy(level: LevelData, e: StageEntity, x: number, y: number, seconds: number, age: number, moment?: Moment): void {
     const { ctx, enemySprite: sprite } = this;
     let [action, elapsed]: [string, number] = [e.action, age];
-    for (const f of moment?.effects ?? []) {
-      if (f.id !== e.id || e.health <= 0) continue;
-      if (f.kind === 'strike') { [action, elapsed] = ['attack', f.age]; break; }
-      if (f.kind === 'hit' && f.age < HURT_TICKS) [action, elapsed] = ['hurt', f.age];
-    }
+    let size = 1;
     // 只有向右的圖；上下移動時面向右
     const facing = e.facing === 'left' ? 'left' : 'right';
+    if (e.health > 0 && (action === 'prepare' || action === 'charge')) {
+      const speed = ENEMY_SPEEDS[level.enemies.find((n) => n.id === e.id)?.speed ?? 'normal'];
+      const progress = Math.min(1, age / (action === 'charge' ? CHARGE : speed).prepareTicks);
+      // 攻擊越快，預備動作也播得越快
+      elapsed = Math.min(1, progress / PREPARED) * (sprite.clip('prepare', facing).ticks ?? 0);
+      if (action === 'charge') {
+        action = 'prepare';
+        size += (CHARGED.scale - 1) * progress;
+        x += Math.sin(age * 4) * CHARGED.shake * progress * this.tile;
+        drawChargeGlow(ctx, x, y - this.tile * 0.5, this.tile, progress);
+      }
+    }
+    for (const f of moment?.effects ?? []) {
+      if (f.id !== e.id || e.health <= 0) continue;
+      if (f.kind === 'strike') {
+        if (f.strong) size = CHARGED.scale - (CHARGED.scale - 1) * f.progress;
+        if (f.age < LUNGE_TICKS) { [action, elapsed] = ['attack', f.age]; break; }
+      }
+      if (f.kind === 'hit' && f.age < HURT_TICKS) [action, elapsed] = ['hurt', f.age];
+    }
     const clip = sprite.clip(action, facing);
-    sprite.draw(ctx, clip, sprite.frameAt(clip, seconds, e.travelled, elapsed), x, y, this.tile, facing);
+    sprite.draw(ctx, clip, sprite.frameAt(clip, seconds, e.travelled, elapsed), x, y, this.tile * size, facing);
   }
 
   /** 鏡頭拉近時不露出畫面以外的地方 */
@@ -241,9 +263,10 @@ export class Stage {
       } else {
         const age = ageOf(e);
         ctx.globalAlpha = remains(e);
-        this.drawEnemy(e, x, y - hopHeight(e) * tile, seconds, age, moment);
+        this.drawEnemy(level, e, x, y - hopHeight(e) * tile, seconds, age, moment);
         ctx.globalAlpha = 1;
         if (moment && e.health > 0 && e.action === 'prepare') drawWarning(ctx, x + tile * 0.42, y - tile * 0.42, tile, age);
+        if (moment && e.health > 0 && e.action === 'charge') drawCaption(ctx, '蓄力！', x, y - tile * 1.85, tile, age);
         if (moment && e.action === 'alert') drawWarning(ctx, x, y - tile * (topOf(e) + 0.08), tile, age, '#fff');
         if (moment && e.health > 0 && e.action === 'opening') drawStars(ctx, x, y - tile * 0.72, tile, age);
       }
@@ -280,6 +303,12 @@ export class Stage {
       }
     }
     ctx.restore();
-    if (moment) drawVignette(ctx, moment.closeness);
+    if (!moment) return;
+    drawVignette(ctx, moment.closeness);
+    const heavy = moment.effects.find((f) => f.kind === 'hurt' && f.strong);
+    if (heavy) {
+      ctx.fillStyle = `rgba(230, 30, 20, ${0.45 * (1 - heavy.progress)})`;
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
   }
 }

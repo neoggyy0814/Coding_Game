@@ -1,0 +1,45 @@
+{
+  "id": "test-05",
+  "name": "極速敵人測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": {
+    "x": 1,
+    "y": 2,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "fast",
+      "name": "極速敵人",
+      "health": 100,
+      "damage": 20,
+      "patrol": [
+        [
+          5,
+          2
+        ]
+      ],
+      "speed": "extreme"
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 2
+  },
+  "timeLimitSeconds": 60,
+  "objective": "打倒完全不休息的敵人",
+  "music": "battle_heroic",
+  "hints": [
+    "敵人打完馬上又預備，只靠盾牌就沒有時間攻擊。",
+    "和它硬拚，看看誰先倒下。",
+    "穿升級鞋跳到它的另一邊，閃過後會露出破綻，傷害加倍。"
+  ],
+  "starterCode": "hero.moveRight(3)\nenemy = hero.findNearest()\n\nwhile enemy.health > 0:\n    hero.attackEnemy(enemy)\n\nhero.moveRight(4)\n"
+}

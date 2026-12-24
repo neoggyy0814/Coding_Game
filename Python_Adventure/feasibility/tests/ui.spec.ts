@@ -52,6 +52,7 @@ test('關卡畫面：切換頁面、技能清單與回到裝備畫面都保留�
   const skills = page.locator('#skills');
   await page.hover('#skills-button');
   await expect(skills).toBeVisible();
+  await expect(skills).toContainText('祝福');
   await page.screenshot({ path: info.outputPath('skills.png') });
   await page.hover('#skill-list'); // 移進清單仍保持展開
   await expect(skills).toBeVisible();
@@ -63,13 +64,19 @@ test('關卡畫面：切換頁面、技能清單與回到裝備畫面都保留�
   await page.keyboard.press('Escape');
   await expect(skills).toBeHidden();
 
-  await page.click('#to-help');
+  await page.click('#to-settings');
+  await expect(page.locator('#panel-goal')).toContainText('往右走到發光的出口');
+  await page.screenshot({ path: info.outputPath('goal.png') });
+  await page.keyboard.press('Tab');
+  await page.locator('#tab-goal').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#panel-goal')).toBeHidden();
   await expect(page.locator('#hints .open')).toHaveCount(0);
   await page.click('#next-hint');
   await page.click('#next-hint');
   await expect(page.locator('#hints .open')).toHaveCount(2);
-  await page.screenshot({ path: info.outputPath('help.png') });
-  await page.click('#to-help');
+  await page.screenshot({ path: info.outputPath('hints.png') });
+  await page.click('#to-settings');
   expect(await page.locator('.cm-content').innerText()).toBe(code);
 
   await page.click('#back');

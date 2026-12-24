@@ -14,9 +14,9 @@ test('勇者畫面：四方向站立與行走', async ({ page }, info) => {
     el.value = String(t);
     el.dispatchEvent(new Event('input'));
   }, tick);
-  // 每格 14 刻：下 0～28、右 28～56、左 56～70、上 70～84
+  // 每格 10 刻：下 0～20、右 20～40、左 40～50、上 50～60
   const shots: [string, number][] = [
-    ['down', 7], ['right-1', 29], ['right-2', 32], ['right-3', 36], ['right-4', 40], ['left', 60], ['up', 77], ['end', 84],
+    ['down', 5], ['right-1', 21], ['right-2', 23], ['right-3', 26], ['right-4', 28], ['left', 43], ['up', 55], ['end', 60],
   ];
   const images = new Set<string>();
   for (const [name, tick] of shots) {
@@ -40,9 +40,9 @@ test('第一關：往右走兩步到出口就過關', async ({ page }, info) => 
   await solve('hero.moveRight()\nhero.moveRight()');
   await expect(page.locator('#message')).toHaveText('完成目標！', { timeout: 20_000 });
   await page.screenshot({ path: info.outputPath('level-01.png') });
-  // 每格 14 刻；第 17 刻在第二格途中
-  await page.locator('#seek').evaluate((el: HTMLInputElement) => { el.value = '17'; el.dispatchEvent(new Event('input')); });
-  await expect(page.locator('#clock')).toHaveText(/^0\.[89] 秒$/);
+  // 每格 10 刻；第 13 刻在第二格途中
+  await page.locator('#seek').evaluate((el: HTMLInputElement) => { el.value = '13'; el.dispatchEvent(new Event('input')); });
+  await expect(page.locator('#clock')).toHaveText(/^0\.[67] 秒$/);
   await page.locator('#stage').screenshot({ path: info.outputPath('level-01-walking.png') });
 });
 
@@ -57,7 +57,7 @@ hero.attackEnemy(enemy)
 hero.moveRight(5)`);
   await page.click('#run');
   await expect(page.locator('#message')).toContainText('完成目標', { timeout: 30_000 });
-  for (const [name, tick] of [['alert', 26], ['chase', 48], ['fight', 61]] as const) {
+  for (const [name, tick] of [['alert', 25], ['chase', 35], ['fight', 45]] as const) {
     await page.locator('#seek').evaluate((el: HTMLInputElement, value) => { el.value = String(value); el.dispatchEvent(new Event('input')); }, tick);
     await page.waitForTimeout(200);
     await page.screenshot({ path: info.outputPath(`level-02-${name}.png`) });
@@ -74,8 +74,8 @@ test('跳躍與閃避：切換特殊鞋，躲過持續攻擊', async ({ page }, 
   await page.click('#depart');
   await page.click('#run');
   await expect(page.locator('#output')).toContainText('剩下的生命 100', { timeout: 40_000 });
-  // 走 8 格共 112 刻，之後開始閃避；逐刻截圖觀察預備、離地與 MISS
-  for (const tick of [114, 122, 126, 132, 138, 142]) {
+  // 走 8 格共 80 刻，之後開始閃避；逐刻截圖觀察預備、離地與 MISS
+  for (const tick of [82, 92, 98, 104, 110, 115]) {
     await page.locator('#seek').evaluate((el: HTMLInputElement, t) => { el.value = String(t); el.dispatchEvent(new Event('input')); }, tick);
     await page.waitForTimeout(100);
     await page.locator('#stage').screenshot({ path: info.outputPath(`dodge-${tick}.png`) });
@@ -85,7 +85,7 @@ test('跳躍與閃避：切換特殊鞋，躲過持續攻擊', async ({ page }, 
 test('戰鬥比較：格擋與閃避都能無傷打倒小怪和強敵', async ({ page }, info) => {
   await enterLevel(page, 'test-03', ['鐵劍', '鐵盾', '特殊鞋']);
   const code = await page.evaluate(() => [...document.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\n'));
-  for (const [style, name, ticks] of [['格擋', 'block', [32, 46, 52]], ['閃避', 'dodge', [32, 50, 62, 72]]] as const) {
+  for (const [style, name, ticks] of [['格擋', 'block', [22, 38, 42]], ['閃避', 'dodge', [22, 32, 41, 46]]] as const) {
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText(code.replace('style = "拚血"', `style = "${style}"`));
@@ -121,9 +121,41 @@ test('第三關：荊棘、陷阱、水面、牆、坑洞依序觸發，跳出�
   await page.click('#run');
   await expect(page.locator('#message')).toContainText('完成目標', { timeout: 40_000 });
   await expect(page.locator('#health-value')).toHaveText('50');
-  for (const [name, tick] of [['start', 0], ['thorn', 30], ['trap', 58], ['water', 76], ['wall', 90], ['pit', 202], ['stuck', 212], ['jump', 228]] as const) {
+  for (const [name, tick] of [['start', 0], ['thorn', 21], ['trap', 41], ['water', 55], ['wall', 65], ['pit', 141], ['stuck', 148], ['jump', 160]] as const) {
     await page.locator('#seek').evaluate((el: HTMLInputElement, t) => { el.value = String(t); el.dispatchEvent(new Event('input')); }, tick);
     await page.waitForTimeout(100);
     await page.screenshot({ path: info.outputPath(`obstacle-${name}.png`) });
   }
+});
+
+test('頭目蓄力：照快攻的節奏舉盾會被重擊打中；看懂順序後不受傷', async ({ page }, info) => {
+  await enterLevel(page, 'test-04');
+  await page.click('#run');
+  await expect(page.locator('#seek')).toBeEnabled({ timeout: 30_000 });
+  await expect(page.locator('#run')).toBeEnabled({ timeout: 30_000 });
+  const seek = (tick: number) => page.locator('#seek').evaluate((el: HTMLInputElement, t) => { el.value = String(t); el.dispatchEvent(new Event('input')); }, tick);
+  // 第 30 刻走到頭目旁；第 90 刻開始蓄力，第 130 刻重擊
+  for (const [name, tick] of [['quick', 36], ['charge-1', 95], ['charge-2', 115], ['charge-3', 128], ['heavy-1', 131], ['heavy-2', 134], ['rest', 145]] as const) {
+    await seek(tick);
+    await page.waitForTimeout(100);
+    await page.locator('#stage').screenshot({ path: info.outputPath(`boss-${name}.png`) });
+  }
+  await seek(131);
+  await expect(page.locator('#health-value')).toHaveText('50');
+
+  await typeCode(page, `hero.moveRight(3)
+enemy = hero.findNearest()
+while enemy.health > 0:
+    for n in range(2):
+        hero.shieldBlock()
+        hero.attackEnemy(enemy)
+    for n in range(3):
+        hero.attackEnemy(enemy)
+    hero.shieldBlock()
+    for n in range(3):
+        hero.attackEnemy(enemy)
+hero.moveRight(4)`);
+  await page.click('#run');
+  await expect(page.locator('#message')).toHaveText('完成目標！', { timeout: 60_000 });
+  await expect(page.locator('#health-value')).toHaveText('100');
 });

@@ -38,8 +38,12 @@ export const ITEMS: Record<string, Item> = {
   shoes_special: { name: '特殊鞋', part: '鞋子', icon: 'icon_shoes_special.png', text: '原地跳起，閃避攻擊。', command: 'jumpHere', shoes: 'special' },
 };
 
+/** 目前只有勇者可以選，其他職業尚未製作 */
+export type Job = 'hero' | 'warrior' | 'mage' | 'archer' | 'thief' | 'monk';
+
 /** 身上與背包的道具；每件道具只會在其中一處 */
 export class Loadout {
+  readonly job: Job = 'hero';
   readonly worn: Partial<Record<SlotId, string>> = { main: 'sword_wood', off: 'shield_wood', shoes: 'shoes_normal' };
   readonly bag: string[] = ['sword_iron', 'shield_iron', 'shoes_upgraded', 'shoes_special'];
 

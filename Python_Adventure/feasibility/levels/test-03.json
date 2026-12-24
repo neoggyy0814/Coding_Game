@@ -32,6 +32,7 @@
       "name": "強敵",
       "health": 200,
       "damage": 30,
+      "speed": "strong",
       "patrol": [
         [
           8,
