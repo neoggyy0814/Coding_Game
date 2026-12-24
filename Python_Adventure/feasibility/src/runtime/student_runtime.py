@@ -82,6 +82,8 @@ class Enemy:
     x = property(lambda self: self._get("x"))
     y = property(lambda self: self._get("y"))
     health = property(lambda self: self._get("health"))
+    attack = property(lambda self: self._get("attack"))
+    defense = property(lambda self: self._get("defense"))
     name = property(lambda self: self._get("name"))
     preparing = property(lambda self: self._get("action") in ("prepare", "charge"))
 
@@ -99,6 +101,18 @@ class Trap:
 
     def __repr__(self):
         return f"<陷阱 ({self.x}, {self.y})>"
+
+
+class Chest:
+    """看到的寶箱。"""
+
+    __slots__ = ("_id", "x", "y")
+
+    def __init__(self, chest_id, x, y):
+        self._id, self.x, self.y = chest_id, x, y
+
+    def __repr__(self):
+        return f"<寶箱 ({self.x}, {self.y})>"
 
 
 def _is_whole(value):
@@ -170,12 +184,12 @@ class Hero:
         name = self._skill("castSkill", skill)
         if not target or (len(target) == 1 and isinstance(target[0], Hero)):
             return _call("castSkill", name, None)
-        if len(target) == 1 and isinstance(target[0], Enemy):
+        if len(target) == 1 and isinstance(target[0], (Enemy, Chest)):
             return _call("castSkill", name, target[0]._id)
         if len(target) == 2 and all(_is_whole(n) for n in target):
             return _call("castSkill", name, list(target))
         if target == (None,):
-            raise GameError("沒有目標可以施放。用 hero.findNearest() 找的時候還看不到敵人。")
+            raise GameError("沒有目標可以施放。用 hero.findNearest() 或 hero.findItem() 找的時候，還沒看到東西。")
         raise GameError(f'技能名稱後面要放一個敵人，或兩個整數座標，例如 hero.castSkill("{name}", enemy)。')
 
     def canCast(self, skill):
@@ -196,9 +210,23 @@ class Hero:
     def searchGround(self):
         return [Trap(x, y) for x, y in _call("findTraps")]
 
+    def findItem(self):
+        found = _call("findItem")
+        return Chest(found["id"], found["x"], found["y"]) if found else None
+
+    def openChest(self, chest):
+        if chest is None:
+            raise GameError("沒有寶箱可以打開。用 hero.findItem() 找的時候還看不到寶箱，請走到看得到的地方再找一次。")
+        if not isinstance(chest, Chest):
+            raise GameError("hero.openChest() 的括號裡要放一個寶箱，例如 hero.openChest(chest)。")
+        return _call("openChest", chest._id)
+
+    def countKeys(self):
+        return _call("keys")
+
     def distanceTo(self, target):
         if target is None:
-            raise GameError("沒有目標可以量距離。要先找到敵人或陷阱。")
+            raise GameError("沒有目標可以量距離。要先找到敵人、寶箱或陷阱。")
         return _call("distance", target.x, target.y)
 
     x = property(lambda self: _call("entity", "hero")["x"])

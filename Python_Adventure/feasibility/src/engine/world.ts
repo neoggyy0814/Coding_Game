@@ -18,6 +18,8 @@ const STEP_TICKS = HALF_TURN;
 const ATTACK_TICKS = HALF_TURN;
 const ATTACK_HIT_TICK = 5;
 const SAY_TICKS = TURN_TICKS;
+/** 用鑰匙打開寶箱（暫定） */
+const OPEN_TICKS = TURN_TICKS;
 /** 射箭：拉弓後放箭，之後收弓 */
 const SHOOT_TICKS = TURN_TICKS;
 const RELEASE_TICK = HALF_TURN;
@@ -92,8 +94,10 @@ export interface Gear {
   skills: SkillId[];
   /** 看得見對方設置的陷阱（盜賊） */
   trapSense: boolean;
+  /** 帶了幾把鑰匙 */
+  keys: number;
 }
-const BASE_GEAR: Gear = { mana: 20, attack: 10, defense: 0, arrow: null, sight: SIGHT_RANGE, shoes: null, shield: false, skills: [], trapSense: false };
+const BASE_GEAR: Gear = { mana: 20, attack: 10, defense: 0, arrow: null, sight: SIGHT_RANGE, shoes: null, shield: false, skills: [], trapSense: false, keys: 0 };
 
 export type Direction = 'right' | 'left' | 'up' | 'down';
 const DELTA: Record<Direction, readonly [number, number]> = {
@@ -120,9 +124,17 @@ const OBSTACLES: Record<Obstacle, TerrainRule> = {
   '*': { enter: 'pass', damage: 10 },
   '~': { enter: 'block', damage: 0, hint: '前面是水，過不去' },
 };
+/** 寶箱不論有沒有打開都擋路，但不遮住視線，也可以跳過去 */
+const CHEST: TerrainRule = { enter: 'block', damage: 0, hint: '寶箱擋在前面' };
 /** 掉進坑洞的深度（地圖格）；走進坑洞的最後幾刻往下掉，不另外花時間 */
 const PIT_DEPTH = 0.35;
 const FALL_TICKS = 4;
+
+export interface ChestData {
+  id: string; x: number; y: number;
+  /** 裡面有多少金幣；不填為一般寶箱的數量 */
+  gold?: number;
+}
 
 export interface LevelData {
   id: string;
@@ -135,6 +147,10 @@ export interface LevelData {
   hiddenTraps?: [number, number][];
   /** 上次執行時踩過的隱藏陷阱，這次先標示出來 */
   knownTraps?: [number, number][];
+  /** 寶箱：額外獎勵，過關時才得到，每個只能得到一次 */
+  chests?: ChestData[];
+  /** 以前過關時打開過的寶箱 */
+  openedChests?: string[];
   /** 整關有迷霧 */
   fog?: boolean;
   /** 這一關的障礙效果，只寫要改的項目，其餘用預設值 */
@@ -179,9 +195,15 @@ export interface EntityState {
   action: Action;
   health: number;
   maxHealth: number;
-  /** 只有勇者有魔力 */
+  /** 近戰攻擊力與防禦；戰吼時攻擊力會變 */
+  attack: number;
+  defense: number;
+  /** 只有勇者有魔力與鑰匙 */
   mana?: number;
   maxMana?: number;
+  keys?: number;
+  /** 觀察過的敵人，畫面上會列出它的資料 */
+  inspected?: boolean;
   /** 戰吼生效中 */
   boosted?: boolean;
   say: string | null;
@@ -189,8 +211,8 @@ export interface EntityState {
   note: string | null;
 }
 
-/** 畫面要演出、但看不出角色狀態變化的事。reveal 為找到陷阱，sprung 為敵人踩到勇者放的陷阱，ticks 為箭與火球飛行的刻數 */
-export interface WorldEvent { kind: 'arrow' | 'reveal' | 'sprung' | Exclude<SkillId, 'shield'>; from: Cell; to: Cell; ticks?: number }
+/** 畫面要演出、但看不出角色狀態變化的事。reveal 為找到陷阱，sprung 為敵人踩到勇者放的陷阱，chest 為打開寶箱，ticks 為箭與火球飛行的刻數 */
+export interface WorldEvent { kind: 'arrow' | 'chest' | 'reveal' | 'sprung' | Exclude<SkillId, 'shield'>; from: Cell; to: Cell; ticks?: number }
 /** spent：這一刻失效的陷阱 */
 export interface Frame { tick: number; changed: EntityState[]; spent?: Cell; events?: WorldEvent[] }
 export type Outcome = 'running' | 'won' | 'lost' | 'timeUp';
@@ -224,8 +246,6 @@ interface Enemy {
   step: Step | null;
   hunt: Hunt | null;
   activeTicks: number;
-  damage: number;
-  defense: number;
   /** 冰凍到第幾刻 */
   frozenUntil: number;
   speed: (typeof ENEMY_SPEEDS)[keyof typeof ENEMY_SPEEDS];
@@ -270,6 +290,8 @@ export class World {
   /** 勇者放的陷阱，敵人看不到 */
   private readonly traps = new Set<string>();
   private boostUntil = 0;
+  /** 這次打開的寶箱，以及有沒有用掉鑰匙 */
+  readonly opened: { id: string; usedKey: boolean }[] = [];
   /** 照明放置的位置 */
   private readonly lights: Cell[] = [];
   private events: WorldEvent[] = [];
@@ -286,16 +308,16 @@ export class World {
     const health = this.gear.health ?? level.hero.health;
     this.hero = {
       id: 'hero', kind: 'hero', name: '勇者', x: level.hero.x, y: level.hero.y, height: 0, jumpPose: 0, facing: 'right',
-      action: 'idle', health, maxHealth: health, mana: this.gear.mana, maxMana: this.gear.mana, say: null, note: null,
+      action: 'idle', health, maxHealth: health, attack: this.gear.attack, defense: this.gear.defense, mana: this.gear.mana, maxMana: this.gear.mana, keys: this.gear.keys, say: null, note: null,
     };
     this.enemies = level.enemies.map((e) => ({
       state: {
         id: e.id, kind: 'enemy', name: e.name, x: e.patrol[0]![0], y: e.patrol[0]![1], height: 0, jumpPose: 0, facing: 'left',
-        action: 'idle', health: e.health, maxHealth: e.health, say: null, note: null,
+        action: 'idle', health: e.health, maxHealth: e.health, attack: e.damage ?? ENEMY_DAMAGE, defense: e.defense ?? 0, say: null, note: null,
       },
       patrol: e.patrol, next: 1 % e.patrol.length, step: null,
       hunt: e.chase ? { mode: 'guard', home: e.patrol[0]!, lastSeen: e.patrol[0]!, alert: 0 } : null,
-      activeTicks: ENEMY_ATTACKS[e.attack ?? 'instant'], damage: e.damage ?? ENEMY_DAMAGE, defense: e.defense ?? 0, frozenUntil: 0,
+      activeTicks: ENEMY_ATTACKS[e.attack ?? 'instant'], frozenUntil: 0,
       speed: ENEMY_SPEEDS[e.speed ?? 'normal'], charge: e.charge ?? null, strikes: 0, elapsed: 0, cooldown: 0, resolved: false, dodged: false,
     }));
     for (const cell of this.gear.trapSense ? level.hiddenTraps ?? [] : level.knownTraps ?? []) this.markTrap(...cell);
@@ -312,6 +334,7 @@ export class World {
   }
 
   private terrainAt(x: number, y: number): TerrainRule {
+    if (this.level.chests?.some((c) => c.x === x && c.y === y)) return CHEST;
     const hidden = this.level.hiddenTraps?.some((cell) => sameCell(cell, [x, y]));
     const tile = hidden ? '^' : this.tileAt(x, y);
     if (tile === '.' || this.spent.has([x, y].join())) return GROUND;
@@ -389,6 +412,22 @@ export class World {
   private isFoggy(other: { x: number; y: number }): boolean {
     return this.level.fog === true && this.distance(other) > FOG_SIGHT &&
       !this.lights.some((light) => gridDistance(light, cellOf(other)) <= LIGHT_RANGE);
+  }
+
+  /** 看得到、還沒打開的寶箱中最近的一個 */
+  findItem(): ChestData | null {
+    const seen = (this.level.chests ?? []).filter((c) => !this.isOpened(c) && this.canSee(c));
+    return seen.toSorted((a, b) => this.distance(a) - this.distance(b))[0] ?? null;
+  }
+
+  private isOpened({ id }: ChestData): boolean {
+    return (this.level.openedChests?.includes(id) ?? false) || this.opened.some((o) => o.id === id);
+  }
+
+  private chestOf(id: string): ChestData {
+    const chest = this.level.chests?.find((c) => c.id === id);
+    if (!chest) throw new CommandError('找不到這個寶箱。');
+    return chest;
   }
 
   /** 找出範圍內還有效的陷阱，由近到遠；隱藏的陷阱從此看得到。不受牆與迷霧影響 */
@@ -523,7 +562,7 @@ export class World {
     for (let i = 1; i <= ATTACK_TICKS; i++) {
       if (i === ATTACK_HIT_TICK && target.state.health > 0 && this.distance(target.state) <= MELEE_RANGE) {
         hit = true;
-        this.hitEnemy(target, Math.max(1, this.attackPower - target.defense));
+        this.hitEnemy(target, Math.max(1, this.hero.attack - target.state.defense));
       }
       if (i === ATTACK_TICKS) this.hero.action = 'idle';
       this.advance();
@@ -531,9 +570,10 @@ export class World {
     return hit;
   }
 
-  /** 近戰攻擊力；戰吼時加一半，小數捨去 */
-  private get attackPower(): number {
-    return Math.floor(this.gear.attack * (this.hero.boosted ? WARCRY.rate : 1));
+  /** 戰吼時近戰攻擊力加一半，小數捨去 */
+  private boost(on: boolean): void {
+    this.hero.boosted = on;
+    this.hero.attack = Math.floor(this.gear.attack * (on ? WARCRY.rate : 1));
   }
 
   /** 露出破綻時傷害加倍 */
@@ -566,12 +606,42 @@ export class World {
       }
       if (i === landing && target.state.health > 0) {
         hit = true;
-        this.hitEnemy(target, Math.max(1, arrow.damage - target.defense));
+        this.hitEnemy(target, Math.max(1, arrow.damage - target.state.defense));
       }
       if (i === SHOOT_TICKS) this.hero.action = 'idle';
       this.advance();
     }
     return hit;
+  }
+
+  /** 走到寶箱旁邊，用一把鑰匙打開，回傳是否打開 */
+  openChest(id: string, line = 0): boolean {
+    const chest = this.chestOf(id);
+    this.begin(line, 'openChest', [id]);
+    if (this.isOpened(chest)) return this.fizzle('這個寶箱已經打開了');
+    if (this.hero.keys === 0) return this.fizzle('沒有鑰匙，打不開');
+    this.walkBeside(chest);
+    for (let i = 1; i <= OPEN_TICKS; i++) {
+      if (i === OPEN_TICKS) this.unlock(chest, true);
+      this.advance();
+    }
+    return true;
+  }
+
+  /** 走到寶箱旁邊，面向寶箱 */
+  private walkBeside(chest: ChestData): void {
+    const goal: Cell = [chest.x, chest.y];
+    while (gridDistance(cellOf(this.hero), goal) > 1) this.stepToward(goal, this.enemies.filter((e) => e.state.health > 0), true);
+    if (this.trapped) this.giveUp('掉進坑洞了，要跳躍才能離開。');
+    this.hero.action = 'idle';
+    this.hero.facing = this.directionTo(chest);
+  }
+
+  private unlock(chest: ChestData, usedKey: boolean): void {
+    this.opened.push({ id: chest.id, usedKey });
+    if (usedKey) this.hero.keys!--;
+    this.events.push({ kind: 'chest', from: cellOf(this.hero), to: [chest.x, chest.y] });
+    this.showNote(this.hero, '打開了');
   }
 
   /** 還要幾回合才能再用這個技能，以半回合為單位 */
@@ -598,12 +668,20 @@ export class World {
   castSkill(skill: string, aim: string | Cell | null = null, line = 0): boolean {
     const id = this.ownSkill(skill);
     const rule: SkillRule = SKILLS[id];
-    const target = this.aimAt(rule, aim);
+    /** 盜賊解除寶箱的鎖，不用鑰匙 */
+    let chest = id === 'disarm' && typeof aim === 'string' ? this.chestOf(aim) : null;
+    const target = chest ? null : this.aimAt(rule, aim);
     this.begin(line, 'castSkill', [id, aim]);
     const wait = this.cooldownOf(id);
     if (wait > 0) return this.fizzle(`${rule.name}還要等 ${wait} 回合`);
     if (this.hero.mana! < rule.mana) return this.fizzle(`魔力不夠，${rule.name}要 ${rule.mana}`);
-    if (id === 'disarm' && !this.trapAhead()) return this.fizzle('面前沒有陷阱');
+    if (chest && this.isOpened(chest)) return this.fizzle('這個寶箱已經打開了');
+    if (chest) this.walkBeside(chest);
+    else if (id === 'disarm' && !this.trapAhead()) {
+      const [x, y] = this.cellAhead;
+      chest = this.level.chests?.find((c) => c.x === x && c.y === y && !this.isOpened(c)) ?? null;
+      if (!chest) return this.fizzle('面前沒有陷阱或寶箱');
+    }
 
     if (id === 'shield') {
       this.hero.mana! -= rule.mana;
@@ -634,7 +712,8 @@ export class World {
           const [x, y] = flight.to;
           const hit = this.enemies.find((e) => e.state.health > 0 && occupies(e.state, [x, y]));
           if (hit) this.hitEnemy(hit, rule.damage!);
-        } else this.release(id as InstantSkill, rule, target);
+        } else if (chest) this.unlock(chest, false);
+        else this.release(id as InstantSkill, rule, target);
       }
       this.advance();
       if (this.wounded && i < total && !flight && !rule.steady) return this.fizzle('施法被打斷了');
@@ -653,10 +732,14 @@ export class World {
     return end;
   }
 
+  private get cellAhead(): Cell {
+    const [dx, dy] = DELTA[this.hero.facing];
+    return [Math.round(this.hero.x) + dx, Math.round(this.hero.y) + dy];
+  }
+
   /** 面前一格還有效、而且已經看得見的陷阱 */
   private trapAhead(): Cell | null {
-    const [dx, dy] = DELTA[this.hero.facing];
-    const cell: Cell = [Math.round(this.hero.x) + dx, Math.round(this.hero.y) + dy];
+    const cell = this.cellAhead;
     const seen = this.tileAt(...cell) === '^' || (this.isHiddenTrap(...cell) && this.revealed.has(cell.join()));
     return seen && !this.spent.has(cell.join()) ? cell : null;
   }
@@ -693,13 +776,14 @@ export class World {
     if (id === 'light') this.lights.push(here);
     else if (id === 'heal') this.hero.health = Math.min(this.hero.maxHealth, this.hero.health + HEAL);
     else if (id === 'warcry') {
-      this.hero.boosted = true;
+      this.boost(true);
       this.boostUntil = this.tick + 1 + WARCRY.turns * TURN_TICKS;
     } else if (id === 'trap') this.traps.add(here.join());
     else if (id === 'disarm') {
       const cell = this.trapAhead();
       if (cell) { this.spent.add(cell.join()); this.justSpent = cell; }
     }
+    else if (id === 'inspect') target!.enemy!.state.inspected = true;
     else if (id === 'detect') this.findTraps(Infinity);
     else if (id === 'teleport') {
       // 要去的格子在施法時被敵人占住，就留在原地
@@ -732,13 +816,9 @@ export class World {
 
   /** 走到敵人旁邊。敵人會移動，因此每走完一格就重新判斷；走不到時停下並提示原因 */
   private approach(target: Enemy): void {
-    const { hero } = this;
-    /** 等到下一個半回合 */
-    const pause = () => { hero.action = 'idle'; do this.advance(); while (this.tick % HALF_TURN); };
-    const stop = (message: string): never => { pause(); throw new CommandError(message); };
     let goal = cellOf(target.state);
     for (;;) {
-      const here = cellOf(hero);
+      const here = cellOf(this.hero);
       // 敵人正在走時，以它要走到的格子為準
       const next = target.step?.to ?? cellOf(target.state);
       const seen = this.canSee({ x: next[0], y: next[1] });
@@ -748,27 +828,44 @@ export class World {
       if (seen && gridDistance(here, next) <= MELEE_RANGE) {
         // 敵人正走過來：等它站定
         if (!target.step) return;
-        pause();
+        this.pause();
         continue;
       }
-      if (this.trapped) stop('掉進坑洞了，要跳躍才能離開。');
-      if (!seen && sameCell(here, goal)) stop('走到最後看見敵人的地方，還是找不到它。');
+      if (!seen && !this.trapped && sameCell(here, goal)) this.giveUp('走到最後看見敵人的地方，還是找不到它。');
 
-      const others = this.enemies.filter((e) => e !== target && e.state.health > 0);
-      const route = (enemies: Enemy[]) =>
-        this.nextStep(here, goal, (cell) => !this.looksSafe(...cell) || enemies.some((e) => this.holds(e, cell)), { beside: seen });
-      const to = route(others);
-      if (!to) {
-        if (!route([])) stop('前面有障礙，走不過去。');
-        if (!route(others.filter((e) => !e.step))) stop('前面有其他敵人擋住，走不過去。');
-      }
-      // 路上的敵人正在移動，等它走完再判斷
-      if (!to || cellsOfStep(here, to).some((cell) => this.holds(target, cell))) { pause(); continue; }
-      // 斜走沿用側面的圖
-      if (to[0] !== here[0]) hero.facing = to[0] > here[0] ? 'right' : 'left';
-      else hero.facing = to[1] > here[1] ? 'down' : 'up';
-      this.walkTo(to, 'walk');
+      this.stepToward(goal, this.enemies.filter((e) => e !== target && e.state.health > 0), seen, target);
     }
+  }
+
+  /** 等到下一個半回合 */
+  private pause(): void {
+    this.hero.action = 'idle';
+    do this.advance(); while (this.tick % HALF_TURN);
+  }
+
+  private giveUp(message: string): never {
+    this.pause();
+    throw new CommandError(message);
+  }
+
+  /** 往目標走一格；路上的敵人正在移動時先等待，走不到時提示原因。others 為要避開的敵人，target 為正要接近的敵人 */
+  private stepToward(goal: Cell, others: Enemy[], beside: boolean, target?: Enemy): void {
+    const { hero } = this;
+    const here = cellOf(hero);
+    if (this.trapped) this.giveUp('掉進坑洞了，要跳躍才能離開。');
+    const route = (enemies: Enemy[]) =>
+      this.nextStep(here, goal, (cell) => !this.looksSafe(...cell) || enemies.some((e) => this.holds(e, cell)), { beside });
+    const to = route(others);
+    if (!to) {
+      if (!route([])) this.giveUp('前面有障礙，走不過去。');
+      if (!route(others.filter((e) => !e.step))) this.giveUp('前面有其他敵人擋住，走不過去。');
+    }
+    // 路上的敵人正在移動，等它走完再判斷
+    if (!to || (target && cellsOfStep(here, to).some((cell) => this.holds(target, cell)))) { this.pause(); return; }
+    // 斜走沿用側面的圖
+    if (to[0] !== here[0]) hero.facing = to[0] > here[0] ? 'right' : 'left';
+    else hero.facing = to[1] > here[1] ? 'down' : 'up';
+    this.walkTo(to, 'walk');
   }
 
   /** 依面向往前跳兩格 */
@@ -891,7 +988,7 @@ export class World {
     if (this.tick === 0) for (const enemy of this.enemies) this.decide(enemy);
     this.tick++;
     for (const [state, until] of this.noteUntil) if (this.tick >= until) state.note = null;
-    if (this.hero.boosted && this.tick >= this.boostUntil) this.hero.boosted = false;
+    if (this.hero.boosted && this.tick >= this.boostUntil) this.boost(false);
     for (const enemy of this.enemies) this.updateEnemy(enemy);
     if (this.hero.health <= 0) {
       this.hero.action = 'dead';
@@ -1059,7 +1156,7 @@ export class World {
           this.guarding = false;
           this.hero.facing = this.directionTo(state);
           this.showNote(this.hero, '擋下');
-        } else this.hurt(this.hero, this.isCharged(enemy) ? enemy.charge!.damage : Math.max(1, enemy.damage - this.gear.defense));
+        } else this.hurt(this.hero, this.isCharged(enemy) ? enemy.charge!.damage : Math.max(1, state.attack - this.hero.defense));
       }
     }
     // 只有被跳起閃過才露出破綻；勇者走開而打空不算。瞬間攻擊當場露出破綻，持續攻擊則等打完
@@ -1118,6 +1215,7 @@ export function replay(level: LevelData, commands: CommandRecord[], gear: Partia
       else if (c.name === 'lookAt') world.lookAt(c.args[0] as string, c.line);
       else if (c.name === 'attack') world.attack(c.args[0] as string, c.line);
       else if (c.name === 'shootArrow') world.shootArrow(c.args[0] as string, c.line);
+      else if (c.name === 'openChest') world.openChest(c.args[0] as string, c.line);
       else if (c.name === 'castSkill') world.castSkill(c.args[0] as string, c.args[1] as string | Cell | null, c.line);
       else if (c.name === 'jumpForward') world.jumpForward(c.line);
       else if (c.name === 'jumpPosition') world.jumpPosition(c.args[0] as number, c.args[1] as number, c.line);

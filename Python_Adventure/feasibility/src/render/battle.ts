@@ -115,7 +115,7 @@ export class BattleShow {
     }
     if (hero.health > heroBefore.health) popup('hero', `+${hero.health - heroBefore.health}`);
     if (hero.note !== heroBefore.note && hero.note && !hero.note.startsWith('-')) {
-      add(hero.note === 'MISS' ? 'dodge' : 'block', hero, hero.facing);
+      if (['MISS', '擋下'].includes(hero.note)) add(hero.note === 'MISS' ? 'dodge' : 'block', hero, hero.facing);
       popup('hero', hero.note);
     }
   }

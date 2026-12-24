@@ -6,6 +6,7 @@ import { WorldRoute, levelTitle, type MapNodeData } from '../src/map/route.ts';
 import { BattleShow } from '../src/render/battle.ts';
 import { Timeline } from '../src/render/stage.ts';
 import { ITEMS, JOBS, Loadout } from '../src/ui/loadout.ts';
+import { parseSave, serialize, settleChests } from '../src/ui/save.ts';
 import { CommandError, World, WorldEndedError, replay, type Cell, type Gear, type LevelData, type Shoes } from '../src/engine/world.ts';
 
 const level: LevelData = JSON.parse(readFileSync(new URL('../levels/test-01.json', import.meta.url), 'utf8'));
@@ -867,7 +868,7 @@ test('迷霧：只看得到 2 格，照明後看得到照亮的地方；敵人�
 
 test('職業與裝備：加總數值、換職業時卸下不能用的裝備、盜賊可拿兩把匕首', () => {
   const loadout = new Loadout();
-  assert.deepEqual(loadout.gear, { health: 105, mana: 20, attack: 10, defense: 6, arrow: null, sight: 6, shoes: 'normal', shield: true, skills: [], trapSense: false });
+  assert.deepEqual(loadout.gear, { health: 105, mana: 20, attack: 10, defense: 6, arrow: null, sight: 6, shoes: 'normal', shield: true, skills: [], trapSense: false, keys: 3 });
   assert.ok(!loadout.usable.includes('staff_wood'));
   loadout.setJob('archer');
   assert.deepEqual([loadout.worn.main, loadout.worn.off, loadout.worn.body], [undefined, undefined, 'body_cloth']);
@@ -990,4 +991,87 @@ test('恢復：加 50，不超過上限', () => {
   monk.wait(3);
   monk.castSkill('heal');
   assert.deepEqual([monk.hero.health, monk.hero.mana], [90, 30]);
+});
+
+test('觀察：戴眼鏡才能用，花半回合、不耗魔力，之後列出敵人的資料', () => {
+  const world = arena({ skills: ['inspect'], sight: 12 }, { patrol: [[9, 2]], damage: 20, defense: 3 });
+  assert.equal(foeOf(world).inspected, undefined);
+  assert.equal(world.castSkill('inspect', 'foe'), true);
+  const { inspected, attack, defense } = foeOf(world);
+  assert.deepEqual([world.tick, world.hero.mana, inspected, attack, defense], [10, 20, true, 20, 3]);
+  assert.throws(() => arena({}).castSkill('inspect', 'foe'), /眼鏡/);
+});
+
+test('戰吼期間，角色資料的攻擊跟著變', () => {
+  const world = arena({ skills: ['warcry'], attack: 15 });
+  world.castSkill('warcry');
+  assert.equal(world.hero.attack, 22);
+  world.wait(6);
+  assert.equal(world.hero.attack, 15);
+});
+
+// ── 寶箱與存檔 ──
+
+const chests = [{ id: 'a', x: 4, y: 1 }, { id: 'b', x: 8, y: 3, gold: 30 }];
+
+test('寶箱：找最近的，走到旁邊用一把鑰匙打開；沒有鑰匙或已經打開時提示', () => {
+  const world = arena({ keys: 1, sight: 12 }, { patrol: [[10, 1]] }, { chests });
+  assert.equal(world.findItem()!.id, 'a');
+  assert.equal(world.openChest('a'), true);
+  assert.deepEqual([world.hero.keys, world.hero.facing, world.opened], [0, 'right', [{ id: 'a', usedKey: true }]]);
+  const { tick } = world;
+  assert.equal(world.openChest('a'), false);
+  assert.equal(world.findItem()!.id, 'b');
+  assert.equal(world.openChest('b'), false);
+  assert.equal(world.tick, tick + 20);
+  assert.equal(world.move('up'), false, '打開的寶箱仍然擋路');
+  const again = new Timeline(world.frames, world.tick).groundAt(world.tick);
+  assert.deepEqual(again.opened, [[4, 1]]);
+  assert.deepEqual(replay(world.level, world.commands, world.gear).frames, world.frames);
+  assert.equal(arena({ keys: 1 }, {}, { chests, openedChests: ['a'] }).openChest('a'), false);
+});
+
+test('盜賊解除：不用鑰匙打開寶箱，可以指定寶箱或面向寶箱；其他職業不會', () => {
+  const thief = { skills: ['disarm' as const], mana: 30 };
+  const world = arena(thief, { patrol: [[10, 1]] }, { chests });
+  assert.equal(world.castSkill('disarm', 'a'), true);
+  assert.deepEqual([world.opened, world.hero.mana], [[{ id: 'a', usedKey: false }], 20]);
+  const facing = arena(thief, { patrol: [[10, 1]] }, { chests: [{ id: 'c', x: 2, y: 2 }] });
+  assert.equal(facing.castSkill('disarm'), true);
+  assert.equal(facing.opened[0]!.id, 'c');
+  assert.throws(() => arena({}, {}, { chests }).castSkill('disarm', 'a'), /只有盜賊/);
+});
+
+test('寶箱結算：重看或重玩不會重複得到；鑰匙過關才扣', () => {
+  const loadout = new Loadout();
+  const opened = new Set<string>();
+  const data = { ...level, chests };
+  const results = [{ id: 'a', usedKey: true }, { id: 'b', usedKey: false }];
+  assert.equal(settleChests(data, results, loadout, opened, 100), 130);
+  assert.equal(settleChests(data, results, loadout, opened, 100), 0);
+  assert.deepEqual([loadout.gold, loadout.keys, [...opened]], [130, 2, [`${level.id}/a`, `${level.id}/b`]]);
+});
+
+test('存檔：匯出再匯入完全相同；別的檔案與不合理的內容不會採用', () => {
+  const levels = [{ ...level, chests }];
+  const loadout = new Loadout();
+  loadout.setJob('thief');
+  loadout.wear('dagger');
+  loadout.wear('dagger_silver');
+  const data = { cleared: [level.id], codes: { [level.id]: 'hero.moveRight()' }, job: 'thief', worn: loadout.worn, gold: 130, keys: 2, opened: [`${level.id}/a`] };
+  const saved = parseSave(serialize(data), levels);
+  assert.deepEqual(saved, data);
+  const other = new Loadout();
+  other.restore(saved);
+  assert.deepEqual([other.job, other.worn, other.gear], ['thief', loadout.worn, { ...loadout.gear, keys: 2 }]);
+  assert.equal(other.usable.length, loadout.usable.length);
+
+  for (const text of ['', 'null', '[]', '{"game":"other"}']) assert.throws(() => parseSave(text, levels), /不是這個遊戲/);
+  assert.throws(() => parseSave('{"game":"python-adventure","version":99}', levels), /版本/);
+  const odd = parseSave(JSON.stringify({ game: 'python-adventure', version: 1, cleared: ['x', 3], codes: { __proto__: 'x', no: 'x', [level.id]: 5 }, job: 'king', worn: { main: 'nothing', off: 'sword_iron', toString: 'x' }, gold: -5, keys: '9', opened: ['x/y'] }), levels);
+  assert.deepEqual([odd.cleared, odd.codes, odd.gold, odd.keys, odd.opened], [[], {}, 0, 0, []]);
+  other.restore(odd);
+  assert.deepEqual([other.job, other.worn], ['hero', {}]);
+  other.restore();
+  assert.deepEqual(other.gear, new Loadout().gear);
 });

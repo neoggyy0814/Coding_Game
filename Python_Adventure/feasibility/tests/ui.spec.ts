@@ -266,3 +266,88 @@ test('職業技能：五個職業各施放一次，技能清單與畫面', async
     await page.click('#back');
   }
 });
+
+test('寶箱與存檔：過關才得到金幣，重新整理後還在，匯出、重新開始再匯入', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 756 });
+  const open = async () => {
+    await page.goto('./');
+    await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
+    await page.click('#tools summary');
+  };
+  await open();
+  await page.screenshot({ path: info.outputPath('map.png') });
+  await page.selectOption('#level', 'test-09');
+  await expect(page.locator('#purse')).toHaveText('金幣 0　鑰匙 3');
+  await page.screenshot({ path: info.outputPath('purse.png') });
+  await page.click('#depart');
+  await expect(page.locator('.cm-content')).toContainText('hero.openChest(chest)');
+  await page.locator('#stage').screenshot({ path: info.outputPath('closed.png') });
+  const code = 'chest = hero.findItem()\nhero.openChest(chest)\nenemy = hero.findNearest()\nhero.attackEnemy(enemy)\nhero.moveRight()\nhero.moveUp()\nhero.moveRight()';
+  await typeCode(page, code);
+  await page.click('#run');
+  await expect(page.locator('#message')).toHaveText('完成目標！得到 100 金幣。', { timeout: 40_000 });
+  await page.locator('#stage').screenshot({ path: info.outputPath('opened.png') });
+  await page.click('#replay');
+  await expect(page.locator('#message'), '重看不會再得到').toHaveText('完成目標！', { timeout: 40_000 });
+
+  await open();
+  await page.selectOption('#level', 'test-09');
+  await expect(page.locator('#purse')).toHaveText('金幣 100　鑰匙 2');
+  await wear(page, '鐵劍');
+  await page.click('#depart');
+  await expect(page.locator('.cm-content')).toContainText('hero.attackEnemy(enemy)');
+
+  await page.click('#to-settings');
+  await page.click('#tab-save');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: info.outputPath('save-tab.png') });
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#export-save')]);
+  expect(download.suggestedFilename()).toMatch(/^Python冒險_存檔_\d{4}-\d\d-\d\d\.json$/);
+  const file = info.outputPath('save.json');
+  await download.saveAs(file);
+
+  await page.click('#restart-game');
+  await expect(page.locator('#save-status')).toContainText('先匯出存檔');
+  await page.screenshot({ path: info.outputPath('restart.png') });
+  await page.click('#restart-game');
+  await expect(page.locator('#map-screen')).toBeVisible();
+  await page.selectOption('#level', 'test-09');
+  await expect(page.locator('#purse')).toHaveText('金幣 0　鑰匙 3');
+  await expect(page.locator('[data-slot=main]')).toHaveAttribute('aria-label', '主手：木劍');
+  await page.click('#equip-back');
+
+  await page.click('#map-save');
+  await page.locator('#save-file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
+  await expect(page.locator('#save-status')).toHaveText('這不是這個遊戲的存檔，請選別的檔案。');
+  await page.screenshot({ path: info.outputPath('map-save.png') });
+  await page.locator('#save-file').setInputFiles(file);
+  await expect(page.locator('#save-status')).toContainText('匯入完成');
+  await page.selectOption('#level', 'test-09');
+  await expect(page.locator('#purse')).toHaveText('金幣 100　鑰匙 2');
+  await expect(page.locator('[data-slot=main]')).toHaveAttribute('aria-label', '主手：鐵劍');
+});
+
+test('角色資料隨播放變化；觀察敵人後才列出它的資料', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 756 });
+  await enterLevel(page, 'test-06', ['近視眼鏡']);
+  await page.hover('#skills-button');
+  await expect(page.locator('#skill-list')).toContainText('觀察');
+  await page.mouse.move(400, 300);
+  await typeCode(page, 'enemy = hero.findNearest()\nhero.castSkill("inspect", enemy)\nhero.attackEnemy(enemy)\nprint(enemy.attack, enemy.defense)\nhero.waitMoment(3)');
+  await expect(page.locator('#foes li')).toHaveCount(0);
+  await page.click('#run');
+  await expect(page.locator('#seek')).toBeEnabled({ timeout: 30_000 });
+  const seek = (value: string) => page.locator('#seek').evaluate((el: HTMLInputElement, v) => { el.value = v === 'max' ? el.max : v; el.dispatchEvent(new Event('input')); }, value);
+  await page.click('#to-hero');
+  await seek('5');
+  await expect(page.locator('#foes li')).toHaveCount(0);
+  await expect(page.locator('#stats')).toContainText('位置(1, 2)');
+  await seek('11');
+  await expect(page.locator('#foes li')).toContainText('攻擊');
+  const before = [await page.locator('#stats').innerText(), await page.locator('#foes').innerText()];
+  await seek('max');
+  await page.waitForTimeout(200);
+  expect(await page.locator('#stats').innerText()).not.toBe(before[0]);
+  expect(await page.locator('#foes').innerText()).not.toBe(before[1]);
+  await page.screenshot({ path: info.outputPath('inspect.png') });
+});

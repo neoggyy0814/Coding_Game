@@ -57,6 +57,9 @@ function run(code: string, level: LevelData, gear: Partial<Gear>): RunResult {
       case 'castSkill': return world.castSkill(args[0] as string, args[1] as string | Cell | null, line);
       case 'canCast': return world.canCast(args[0] as string);
       case 'cooldownOf': return world.cooldownOf(args[0] as string);
+      case 'findItem': return world.findItem();
+      case 'openChest': return world.openChest(args[0] as string, line);
+      case 'keys': return world.hero.keys;
       case 'findTraps': return world.findTraps();
       case 'jumpForward': return world.jumpForward(line);
       case 'jumpPosition': return world.jumpPosition(args[0] as number, args[1] as number, line);
@@ -86,7 +89,7 @@ function run(code: string, level: LevelData, gear: Partial<Gear>): RunResult {
 
   const summary = JSON.parse(runStudentCode(code, call, 1));
   return {
-    ...summary, frames: world.frames, commands: world.commands, prints,
+    ...summary, frames: world.frames, commands: world.commands, prints, opened: world.opened,
     outcome: world.outcome, totalTicks: world.tick, wallMs: performance.now() - started,
   };
 }

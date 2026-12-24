@@ -1,5 +1,7 @@
 {
   "source": "使用者 2026-12-24 修改的裝備設定表；icon 與 held 為 temp 開頭、或有 tint 的是暫用圖",
+  "start": {"gold": 0, "keys": 3},
+  "chestGold": 100,
   "jobs": [
     {"id": "hero", "name": "勇者", "health": 100, "mana": 20, "attack": 5, "defense": 5},
     {"id": "warrior", "name": "戰士", "health": 120, "mana": 10, "attack": 10, "defense": 10, "skill": "warcry"},
@@ -48,13 +50,13 @@
     {"id": "ring_power", "name": "力量戒指", "part": "飾品", "stage": "後期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "attack": 3, "ranged": 3, "price": 0, "source": "過關獎勵或寶箱", "icon": "icon_ring.png"},
     {"id": "amulet_guard", "name": "守護護符", "part": "飾品", "stage": "後期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "defense": 2, "price": 0, "source": "過關獎勵或寶箱", "icon": "icon_amulet.png", "tint": "hue-rotate(70deg)"},
     {"id": "glasses_polarized", "name": "偏光眼鏡", "part": "飾品", "stage": "中期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 350, "source": "商店", "icon": "temp_icon_glasses_polarized.png", "sight": 6, "grants": ["search"]},
-    {"id": "glasses_near", "name": "近視眼鏡", "part": "飾品", "stage": "中期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 250, "source": "商店", "icon": "temp_icon_glasses_near.png", "sight": 6, "grants": ["locate"]},
-    {"id": "glasses_mystic", "name": "神秘眼鏡", "part": "飾品", "stage": "後期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 2500, "source": "商店", "icon": "temp_icon_glasses_mystic.png", "sight": 99, "grants": ["locate", "search"]},
-    {"id": "scroll_freeze", "name": "冰凍卷軸", "part": "副手", "stage": "後期", "jobs": ["mage"], "price": 650, "source": "商店", "icon": "temp_icon_scroll_freeze.png", "scroll": "freeze"},
-    {"id": "scroll_lightning", "name": "閃電卷軸", "part": "副手", "stage": "後期", "jobs": ["mage"], "price": 0, "source": "過關獎勵或寶箱", "icon": "temp_icon_scroll_lightning.png", "scroll": "lightning"},
-    {"id": "scroll_shield", "name": "護盾卷軸", "part": "副手", "stage": "後期", "jobs": ["mage", "monk"], "price": 800, "source": "商店", "icon": "temp_icon_scroll_shield.png", "scroll": "shield"},
-    {"id": "scroll_teleport", "name": "傳送卷軸", "part": "副手", "stage": "後期", "jobs": ["mage", "monk"], "price": 1500, "source": "商店", "icon": "temp_icon_scroll_teleport.png", "scroll": "teleport"},
-    {"id": "scroll_light", "name": "照明術", "part": "副手", "stage": "中期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 0, "source": "關卡獲得", "icon": "temp_icon_scroll_light.png", "scroll": "light"},
-    {"id": "scroll_detect", "name": "探知術", "part": "副手", "stage": "中期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 500, "source": "商店", "icon": "temp_icon_scroll_detect.png", "scroll": "detect"}
+    {"id": "glasses_near", "name": "近視眼鏡", "part": "飾品", "stage": "中期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 250, "source": "商店", "icon": "temp_icon_glasses_near.png", "sight": 6, "skill": "inspect", "grants": ["locate"]},
+    {"id": "glasses_mystic", "name": "神秘眼鏡", "part": "飾品", "stage": "後期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 2500, "source": "商店", "icon": "temp_icon_glasses_mystic.png", "sight": 99, "skill": "inspect", "grants": ["locate", "search"]},
+    {"id": "scroll_freeze", "name": "冰凍卷軸", "part": "副手", "stage": "後期", "jobs": ["mage"], "price": 650, "source": "商店", "icon": "temp_icon_scroll_freeze.png", "skill": "freeze"},
+    {"id": "scroll_lightning", "name": "閃電卷軸", "part": "副手", "stage": "後期", "jobs": ["mage"], "price": 0, "source": "過關獎勵或寶箱", "icon": "temp_icon_scroll_lightning.png", "skill": "lightning"},
+    {"id": "scroll_shield", "name": "護盾卷軸", "part": "副手", "stage": "後期", "jobs": ["mage", "monk"], "price": 800, "source": "商店", "icon": "temp_icon_scroll_shield.png", "skill": "shield"},
+    {"id": "scroll_teleport", "name": "傳送卷軸", "part": "副手", "stage": "後期", "jobs": ["mage", "monk"], "price": 1500, "source": "商店", "icon": "temp_icon_scroll_teleport.png", "skill": "teleport"},
+    {"id": "scroll_light", "name": "照明術", "part": "副手", "stage": "中期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 0, "source": "關卡獲得", "icon": "temp_icon_scroll_light.png", "skill": "light"},
+    {"id": "scroll_detect", "name": "探知術", "part": "副手", "stage": "中期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "price": 500, "source": "商店", "icon": "temp_icon_scroll_detect.png", "skill": "detect"}
   ]
 }

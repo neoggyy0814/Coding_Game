@@ -141,8 +141,9 @@ export class MapScreen {
     $('map-hint').hidden = true;
   }
 
-  markCleared(levelId: string): void {
-    this.cleared.add(levelId);
+  setCleared(levelIds: Iterable<string>): void {
+    this.cleared.clear();
+    for (const id of levelIds) this.cleared.add(id);
     this.refresh();
   }
 

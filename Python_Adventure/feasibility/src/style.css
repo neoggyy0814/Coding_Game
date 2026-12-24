@@ -59,6 +59,7 @@ small { font-size: 16px; font-weight: 400; }
 #map-objective { font-size: 18px; line-height: 26px; color: #ecd9b0; }
 /* 放在下方列，不會蓋住地圖上的關卡 */
 #map-return, #map-recenter { flex: none; width: 150px; height: 52px; font-size: 19px; }
+#map-save { flex: none; width: 116px; height: 56px; font-size: 20px; }
 #map-equip { flex: none; width: 176px; height: 56px; font-size: 20px; }
 #map-depart { flex: none; width: 262px; height: 72px; font-size: 27px; }
 #map-missing { flex: none; width: 262px; text-align: center; font-size: 20px; color: #ecd9b0; }
@@ -86,6 +87,8 @@ small { font-size: 16px; font-weight: 400; }
 .bag-panel { left: 844px; top: 40px; width: 576px; height: 556px; padding: 34px 34px 32px; display: flex; flex-direction: column; gap: 12px; }
 .crest { position: absolute; left: 188px; top: -30px; width: 200px; height: 58px; background: url(../../assets/ui/crest_top.png) 0 0/100% 100%; z-index: 2; }
 .bag-panel h2 { text-align: center; font-size: 25px; line-height: 34px; color: var(--light-gold); }
+#purse { position: absolute; left: 40px; top: 40px; font-size: 17px; color: #ecd9b0; }
+#purse b { color: var(--light-gold); font-size: 19px; }
 #bag-tabs { display: flex; gap: 6px; }
 #bag-tabs button { flex: 1; height: 34px; padding: 0; border: 1px solid var(--gold); border-radius: 8px; color: var(--light-gold); font-size: 17px; }
 #bag-tabs [aria-pressed=true] { background: var(--gold); color: var(--ink); }
@@ -132,6 +135,9 @@ small { font-size: 16px; font-weight: 400; }
 .magic { background: linear-gradient(#9fd0ff, #3a78d1 55%, #1f4596); }
 #player { top: 656px; height: 50px; gap: 14px; padding-left: 12px; }
 #player button.blue { flex: none; width: 154px; height: 42px; }
+#foes { position: absolute; left: 14px; bottom: 12px; margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; pointer-events: none; }
+#foes li { display: flex; gap: 14px; padding: 2px 14px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(20,30,70,.86); color: #fff3d0; font-size: 16px; line-height: 26px; white-space: nowrap; }
+#foes b { color: var(--light-gold); }
 #seek { flex: 1; min-width: 0; accent-color: #e2b04e; height: 24px; }
 #clock { min-width: 66px; text-align: right; }
 
@@ -190,8 +196,9 @@ header .objective { font-size: 20px; line-height: 28px; }
 #commands li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(107,67,34,.3); }
 #commands kbd { background: #212c52; color: var(--light-gold); }
 #commands span { margin-left: auto; font-size: 16px; white-space: nowrap; }
-#tabs { display: flex; gap: 10px; justify-content: center; }
-#tabs button { flex: 1; height: 50px; font-size: 19px; border-image-width: 0 32px !important; }
+#tabs { display: flex; gap: 6px; justify-content: center; }
+#tabs button { flex: 4; height: 50px; font-size: 18px; border-image-width: 0 26px !important; }
+#tabs #tab-save { flex: 2.6; }
 #tabs button:not([aria-selected=true]) { filter: brightness(.72) saturate(.8); }
 #tabs button[aria-selected=true] { filter: brightness(1.3); }
 #panel-goal .objective { margin-top: 6px; font-size: 21px; line-height: 32px; }
@@ -226,6 +233,15 @@ header .objective { font-size: 20px; line-height: 28px; }
 #mute { width: 190px; height: 46px; margin: 8px auto 0; }
 .credits { margin: 10px 0 0; font-size: 15px; text-align: center; }
 .credits a { color: #7a1420; }
+
+/* 存檔 */
+#save-panel { position: absolute; z-index: 400; left: 700px; top: 384px; width: 440px; box-sizing: border-box; padding: 14px 20px; border-radius: 12px; box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0,0,0,.75); }
+#save-controls p { margin: 0; }
+#save-controls > div { display: flex; justify-content: space-between; gap: 8px; margin: 12px 0; }
+#save-controls button { flex: 1; height: 48px; font-size: 18px; }
+#restart-game.sure { border-image-source: url(../../assets/ui/button_green.png) !important; }
+#save-status { min-height: 52px; color: #175c37; }
+#save-status.warning { color: #9c1420; }
 
 /* 測試工具（正式遊戲不會出現） */
 #tools { max-width: 1400px; margin: 0 auto; padding: 0 20px; font-size: 16px; }

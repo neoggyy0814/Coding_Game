@@ -1,0 +1,55 @@
+{
+  "id": "test-09",
+  "name": "寶箱測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#..~~....#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "chests": [
+    {
+      "id": "near",
+      "x": 4,
+      "y": 4
+    },
+    {
+      "id": "far",
+      "x": 8,
+      "y": 4
+    }
+  ],
+  "hero": {
+    "x": 1,
+    "y": 3,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "slime",
+      "name": "史萊姆",
+      "health": 10,
+      "damage": 10,
+      "patrol": [
+        [
+          7,
+          2
+        ]
+      ]
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 1
+  },
+  "timeLimitSeconds": 120,
+  "objective": "打開寶箱，打倒史萊姆，再走到綠圈",
+  "hints": [
+    "先用 hero.findItem() 找到寶箱，再用 hero.openChest(chest) 打開。",
+    "每開一個寶箱會用掉一把鑰匙，用 hero.countKeys() 可以查還有幾把。",
+    "盜賊不用鑰匙：hero.castSkill(\"disarm\", chest)。"
+  ],
+  "starterCode": "print(\"鑰匙\", hero.countKeys())\nchest = hero.findItem()\nhero.openChest(chest)\n\nchest = hero.findItem()\nhero.openChest(chest)\nprint(\"鑰匙\", hero.countKeys())\n\nenemy = hero.findNearest()\nhero.attackEnemy(enemy)\n"
+}

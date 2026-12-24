@@ -225,6 +225,36 @@ export function drawOwnTrap(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.restore();
 }
 
+/** 寶箱的臨時圖；(x, y) 為底部中央 */
+export function drawChest(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number, opened: boolean): void {
+  const [w, h] = [tile * 0.34, tile * 0.3];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#2a1409';
+  ctx.lineWidth = tile * 0.035;
+  ctx.fillStyle = 'rgba(20, 30, 25, .35)';
+  ctx.beginPath(); ctx.ellipse(0, 0, w * 1.15, tile * 0.1, 0, 0, TURN); ctx.fill();
+  const box = (left: number, top: number, width: number, height: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.rect(left, top, width, height); ctx.fill(); ctx.stroke();
+  };
+  const lid = tile * (opened ? 0.13 : 0.22);
+  // 打開後蓋子往後翻，露出空的內側
+  ctx.fillStyle = opened ? '#7a4a22' : '#b06a2c';
+  ctx.beginPath();
+  ctx.moveTo(-w, -h);
+  ctx.quadraticCurveTo(-w, -h - lid, -w * 0.7, -h - lid);
+  ctx.lineTo(w * 0.7, -h - lid);
+  ctx.quadraticCurveTo(w, -h - lid, w, -h);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  box(-w, -h, w * 2, h, '#9a5a24');
+  if (opened) box(-w * 0.86, -h, w * 1.72, h * 0.3, '#2b1a10');
+  for (const side of [-1, 1]) box(side * w * 0.68 - tile * 0.03, -h * (opened ? 0.7 : 1), tile * 0.06, h * (opened ? 0.7 : 1), '#e8b84a');
+  if (!opened) box(-tile * 0.06, -h - tile * 0.05, tile * 0.12, tile * 0.13, '#ffd76a');
+  ctx.restore();
+}
+
 /** 護盾卷軸張開的光罩 */
 export function drawBarrier(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number): void {
   const glow = ctx.createRadialGradient(x, y, tile * 0.3, x, y, tile * 0.75);
@@ -308,7 +338,7 @@ export function drawEvent(ctx: CanvasRenderingContext2D, { kind, from, to, progr
     sparks(ctx, 5, 10, tile * 0.9, tile * 0.06, progress, '#ffe45c');
   } else {
     // 冰凍、照明、探知、傳送與找到陷阱：往外擴散的光圈
-    const [color, reach] = ({ freeze: ['#9fe2ff', 0.9], light: ['#ffe9a0', 6], detect: ['#a9b8ff', 9], teleport: ['#cf9bff', 0.9], reveal: ['#ff8a5c', 0.6], warcry: ['#ff9a3c', 2.2], heal: ['#8ff0a4', 0.9], trap: ['#e2b274', 0.6], disarm: ['#ffe45c', 0.8], sprung: ['#ff5a3c', 0.8] } as const)[kind];
+    const [color, reach] = ({ freeze: ['#9fe2ff', 0.9], light: ['#ffe9a0', 6], detect: ['#a9b8ff', 9], inspect: ['#a9e4ff', 0.8], teleport: ['#cf9bff', 0.9], reveal: ['#ff8a5c', 0.6], warcry: ['#ff9a3c', 2.2], heal: ['#8ff0a4', 0.9], trap: ['#e2b274', 0.6], disarm: ['#ffe45c', 0.8], sprung: ['#ff5a3c', 0.8], chest: ['#ffe45c', 0.9] } as const)[kind];
     ctx.strokeStyle = color;
     ctx.globalAlpha = 1 - progress;
     for (const [cx, cy] of kind === 'teleport' ? [from, to] : [to]) {

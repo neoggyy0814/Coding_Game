@@ -25,6 +25,7 @@
     <button id="map-recenter" class="blue" hidden>回到勇者</button>
     <button id="map-return" class="blue" hidden>往回走</button>
     <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
+    <button id="map-save" class="blue" aria-expanded="false" aria-controls="save-panel">存檔</button>
     <button id="map-equip" class="blue" disabled>更換裝備</button>
     <button id="map-depart" class="go title" disabled>出發</button>
     <span id="map-missing" hidden>關卡尚未製作</span>
@@ -44,6 +45,7 @@
   <div class="frame navy bag-panel">
     <div class="crest"></div>
     <h2 class="title">背包</h2>
+    <div id="purse"></div>
     <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
     <div id="bag-tabs" role="group" aria-label="背包分類"></div>
     <div id="bag" tabindex="0" role="group" aria-label="背包裡的道具"></div>
@@ -59,7 +61,7 @@
   <button id="to-hero" class="blue" aria-pressed="false">角色資料</button>
   <button id="to-settings" class="blue" aria-pressed="false">遊戲設置</button>
 
-  <div class="frame stage"><canvas id="stage" width="1280" height="768" role="img" aria-label="遊戲畫面"></canvas></div>
+  <div class="frame stage"><canvas id="stage" width="1280" height="768" role="img" aria-label="遊戲畫面"></canvas><ul id="foes" aria-label="觀察到的敵人"></ul></div>
   <div class="navy bar" id="status-bar" role="group" aria-label="勇者狀態">
     <img id="health-icon" alt=""><span>生命</span><div class="gauge"><div id="health-fill" class="health"></div></div><output id="health-value"></output>
     <img id="magic-icon" alt=""><span>魔力</span><div class="gauge"><div id="mana-fill" class="magic"></div></div><output id="mana-value"></output>
@@ -103,6 +105,7 @@
         <button id="tab-goal" class="blue" role="tab" aria-controls="panel-goal">關卡目標</button>
         <button id="tab-hints" class="blue blessed" role="tab" aria-controls="panel-hints">女神提示</button>
         <button id="tab-sound" class="blue" role="tab" aria-controls="panel-sound">音量音效</button>
+        <button id="tab-save" class="blue" role="tab" aria-controls="panel-save">存檔</button>
       </div>
       <div id="panel-goal" class="paper sheet" tabindex="0" role="tabpanel" aria-labelledby="tab-goal">
         <h3 class="title">這一關的目標</h3><p class="objective"></p>
@@ -115,6 +118,7 @@
         </div>
       </div>
       <div id="panel-sound" class="paper sheet" role="tabpanel" aria-labelledby="tab-sound" hidden></div>
+      <div id="panel-save" class="paper sheet" role="tabpanel" aria-labelledby="tab-save" hidden></div>
       <button class="blue title to-code">回到程式碼</button>
     </div>
   </div>
@@ -126,6 +130,14 @@
     <label>音效<input id="effects-volume" type="range" min="0" max="100" step="5"><output id="effects-value"></output></label>
     <button id="mute" class="blue"></button>
     <p class="credits">勇者的語音為 AI 合成。<a href="./runtime/licenses.txt" target="_blank" rel="noopener">授權與來源</a></p>
+  </div>
+</div>
+<div id="save-panel" class="paper" role="group" aria-label="存檔" hidden>
+  <div id="save-controls">
+    <p>進度會自動記在這台電腦的瀏覽器。換電腦前先匯出，到新的電腦再匯入。</p>
+    <div><button id="export-save" class="blue">匯出存檔</button><button id="import-save" class="blue">匯入存檔</button><button id="restart-game" class="blue">重新開始</button></div>
+    <p id="save-status" role="status"></p>
+    <input id="save-file" type="file" accept=".json,application/json" aria-label="選擇存檔檔案" hidden>
   </div>
 </div>
 </main></div>

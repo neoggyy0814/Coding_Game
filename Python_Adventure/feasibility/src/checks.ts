@@ -206,8 +206,8 @@ export async function runChecks(
     const expected = [names([...HERO_COMMANDS.map((c) => c.name), ...HERO_PROPERTIES.map(([n]) => n)]), names(ENEMY_PROPERTIES.map(([n]) => n))].join('|');
     expect(out === expected, `Python：${out}；指令表：${expected}`);
     expect(HERO_COMMANDS.every((c) => /^[a-z]+[A-Z][a-z]+$/.test(c.name)), '有指令缺少代表字母，或大寫字母超過一個');
-    // 射擊與轉向共用 A（使用者 2026-12-23 同意），其餘不重複
-    const keys = HERO_COMMANDS.filter((c) => c.name !== 'shootArrow').map((c) => c.name.replace(/[^A-Z]/g, ''));
+    // 射擊與轉向共用 A（使用者 2026-12-23 同意）、開寶箱與確認共用 C，其餘不重複
+    const keys = HERO_COMMANDS.filter((c) => !['shootArrow', 'openChest'].includes(c.name)).map((c) => c.name.replace(/[^A-Z]/g, ''));
     expect(new Set(keys).size === keys.length, `代表字母重複：${keys.join('')}`);
     const { error } = await run('hero.moveright()\n');
     expect(error?.message.includes('大小寫') && error.message.includes('moveRight'), `大小寫提示不符：${error?.message}`);
@@ -281,7 +281,7 @@ export async function runChecks(
     const stage = new Stage(canvas, sprite, sprite); // 只畫勇者，不會用到敵人圖
     const ctx = canvas.getContext('2d')!;
     const state = {
-      id: 'hero', kind: 'hero' as const, name: '勇者', x: 4, y: 4, facing: 'right' as const,
+      id: 'hero', kind: 'hero' as const, name: '勇者', x: 4, y: 4, attack: 0, defense: 0, facing: 'right' as const,
       height: 0, jumpPose: 0, note: null, action: 'idle' as const, health: 100, maxHealth: 100, say: null, travelled: 0,
     };
     // 陰影中心與身體中段的顏色，分別和沒有角色時比較

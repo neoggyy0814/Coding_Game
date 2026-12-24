@@ -16,7 +16,9 @@ import type { RunResult } from './runtime/protocol.ts';
 import { PythonRunner, RunStoppedError } from './runtime/runner.ts';
 import { EquipScreen } from './ui/equip-screen.ts';
 import { MapScreen } from './ui/map-screen.ts';
-import { ITEMS, Loadout } from './ui/loadout.ts';
+import { CHEST_GOLD, ITEMS, Loadout } from './ui/loadout.ts';
+import { SavePanel } from './ui/save-panel.ts';
+import { chestKey, loadSave, parseSave, serialize, settleChests, storeSave, type SaveData } from './ui/save.ts';
 import { SidePanel } from './ui/side-panel.ts';
 import { SoundPanel } from './ui/sound-panel.ts';
 
@@ -45,7 +47,7 @@ function showMessage(text: string, good = false): void {
   $('to-map').hidden = true;
 }
 
-const editor = new CodeEditor($('editor'), level.starterCode);
+const editor = new CodeEditor($('editor'), level.starterCode, () => autosave());
 // 檔名在 assets/ 內不重複，直接以檔名對應網址
 const imageUrls = Object.fromEntries(
   Object.entries(import.meta.glob<string>('../../assets/**/*.{png,webp}', { eager: true, query: '?url', import: 'default' }))
@@ -63,7 +65,12 @@ const soundPanel = new SoundPanel(audio);
 audio.music('world');
 
 const loadout = new Loadout();
+const cleared = new Set<string>();
+/** 以前過關時打開過的寶箱 */
+const openedChests = new Set<string>();
 let result: RunResult | null = null;
+/** 這次播放用的關卡：加上以前的執行留下的紀錄 */
+let played: LevelData = level;
 let timeline = new Timeline(new World(level, loadout.gear).frames);
 let show = new BattleShow(timeline);
 let cues = soundCues(timeline);
@@ -96,7 +103,8 @@ function playCues(): void {
 
 function drawLevel(now: number): void {
   const entities = timeline.at(position);
-  stage.draw(level, entities, now / 1000, show.at(position), timeline.groundAt(position));
+  stage.draw(played, entities, now / 1000, show.at(position), timeline.groundAt(position));
+  panel.update(entities);
   const { health, maxHealth, mana = 0, maxMana = 0 } = entities.find((e) => e.id === 'hero')!;
   $('health-fill').style.width = `${(health / maxHealth) * 100}%`;
   $('health-value').textContent = String(health);
@@ -143,10 +151,16 @@ function rememberTraps({ frames }: RunResult): void {
   stepped.set(level.id, known);
 }
 
+/** 標示踩過的陷阱與打開過的寶箱 */
+function prepared(): LevelData {
+  return { ...level, knownTraps: stepped.get(level.id), openedChests: level.chests?.map((c) => c.id).filter((id) => openedChests.has(chestKey(level.id, id))) };
+}
+
 /** 關卡回到一開始的狀態，不影響程式碼 */
 function restart(): void {
   result = null;
-  timeline = new Timeline(new World({ ...level, knownTraps: stepped.get(level.id) }, loadout.gear).frames);
+  played = prepared();
+  timeline = new Timeline(new World(played, loadout.gear).frames);
   show = new BattleShow(timeline);
   position = 0;
   playing = false;
@@ -176,9 +190,56 @@ const applyLoadout = () => {
   const [main, off] = [ITEMS[loadout.worn.main ?? ''], ITEMS[loadout.worn.off ?? '']];
   stage.equipped = map.equipped = { sword: equipment.get(main?.held ?? ''), shield: off?.part === '副手' ? equipment.get(off.held ?? '') : undefined };
   setAvailable((needs) => panel.isShown(needs), loadout.gear.skills);
+  autosave();
 };
-new EquipScreen($('equip-screen'), loadout, imageUrls, applyLoadout);
-applyLoadout();
+const equipScreen = new EquipScreen($('equip-screen'), loadout, imageUrls, applyLoadout);
+
+// ── 存檔 ──
+
+let saveTimer = 0;
+/** 有變動就自動記下來；連續打字時，停一下才記 */
+function autosave(): void {
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => storeSave(progress()), 500);
+}
+window.addEventListener('pagehide', () => storeSave(progress()));
+
+function progress(): SaveData {
+  codes.set(level.id, editor.code);
+  const written = levels.filter((l) => codes.get(l.id) !== l.starterCode).map((l) => [l.id, codes.get(l.id)!]);
+  const { job, worn, gold, keys } = loadout;
+  return { cleared: [...cleared], codes: Object.fromEntries(written), job, worn, gold, keys, opened: [...openedChests] };
+}
+
+/** 換成另一份進度；沒有指定時回到最初 */
+function applyProgress(save?: SaveData): void {
+  cleared.clear();
+  openedChests.clear();
+  stepped.clear();
+  for (const id of save?.cleared ?? []) cleared.add(id);
+  for (const key of save?.opened ?? []) openedChests.add(key);
+  for (const l of levels) codes.set(l.id, save?.codes[l.id] ?? l.starterCode);
+  loadout.restore(save);
+  restart();
+  editor.code = codes.get(level.id)!;
+  map.setCleared(cleared);
+  panel.closeHints();
+  equipScreen.refresh();
+  applyLoadout();
+}
+
+const savePanel = new SavePanel({
+  exportText: () => serialize(progress()),
+  importText: (text) => {
+    applyProgress(parseSave(text, levels));
+    showMap();
+  },
+  restart: () => {
+    applyProgress();
+    showMap();
+  },
+});
+applyProgress(loadSave(levels) ?? undefined);
 
 /** 裝備只能在進入關卡前更換，因此進入關卡時才套用並清除上次的播放 */
 let destination = level;
@@ -194,6 +255,9 @@ function showScreen(name: 'map' | 'equip' | 'level'): void {
   $('level-screen').hidden = name !== 'level';
   soundPanel.toggle(false);
   soundPanel.place(name === 'level');
+  savePanel.toggle(false);
+  savePanel.place(name === 'level');
+  if (name === 'equip') equipScreen.render();
   audio.hush();
   audio.duck(false);
   audio.music(name === 'map' ? 'world' : name);
@@ -239,7 +303,11 @@ function finishPlayback(): void {
   if (result.error) showMessage(`第 ${result.error.line} 行：${result.error.message}`);
   else showMessage(OUTCOMES[result.outcome], result.outcome === 'won');
   if (!result.error && result.outcome === 'won') {
-    map.markCleared(level.id);
+    cleared.add(level.id);
+    map.setCleared(cleared);
+    const gold = settleChests(level, result.opened, loadout, openedChests, CHEST_GOLD);
+    if (gold > 0) showMessage(`${OUTCOMES.won}得到 ${gold} 金幣。`, true);
+    autosave();
     $('to-map').hidden = false;
   }
   if (result.error) {
@@ -273,6 +341,7 @@ function play(from: number): void {
 }
 
 function setBusy(busy: boolean): void {
+  savePanel.setBusy(busy);
   buttons.run.disabled = buttons.reset.disabled = buttons.check.disabled = levelSelect.disabled = $<HTMLButtonElement>('back').disabled = busy;
   // 停止與執行共用同一個位置
   buttons.run.hidden = busy;
@@ -288,7 +357,9 @@ buttons.run.onclick = async () => {
   editor.highlight(0);
   showMessage('');
   try {
-    result = await runner.run(editor.code, { ...level, knownTraps: stepped.get(level.id) }, loadout.gear);
+    const setup = prepared();
+    result = await runner.run(editor.code, setup, loadout.gear);
+    played = setup;
     rememberTraps(result);
     timeline = new Timeline(result.frames, result.totalTicks);
     show = new BattleShow(timeline);

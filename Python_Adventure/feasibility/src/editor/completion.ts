@@ -2,7 +2,7 @@
 import { insertCompletionText, pickedCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import type { EditorView } from '@codemirror/view';
-import { COMPARISONS, DIRECTIONS, ENEMY_PROPERTIES, HERO_COMMANDS, HERO_PROPERTIES, LOCATE_PROPERTIES, PYTHON_WORDS, WORD_NEEDS, keyIndex, type Command } from './commands.ts';
+import { CHEST_PROPERTIES, COMPARISONS, DIRECTIONS, ENEMY_PROPERTIES, HERO_COMMANDS, HERO_PROPERTIES, LOCATE_PROPERTIES, PYTHON_WORDS, WORD_NEEDS, keyIndex, type Command } from './commands.ts';
 import { SKILLS, type SkillId } from '../engine/skills.ts';
 
 /** 依身上的裝備決定列出哪些候選；沒列出的仍然可以自己輸入 */
@@ -88,6 +88,7 @@ export function complete(context: CompletionContext): CompletionResult | null {
   if (owner === undefined) candidates = [...directions, ...variables(code), ...commands('hero.'), ...words(PYTHON_WORDS.filter(([word]) => !WORD_NEEDS[word] || available(WORD_NEEDS[word])), 'keyword')];
   else if (owner === 'hero') candidates = [...commands(''), ...words(HERO_PROPERTIES, 'property')];
   else if (new RegExp(`\\b${owner}\\s*=\\s*hero\\s*\\.\\s*findNearest\\b`).test(code)) candidates = words(ENEMY_PROPERTIES.filter(([name]) => !LOCATE_PROPERTIES.includes(name) || available('locate')), 'property');
+  else if (new RegExp(`\\b${owner}\\s*=\\s*hero\\s*\\.\\s*findItem\\b`).test(code) && available('locate')) candidates = words(CHEST_PROPERTIES, 'property');
   else return null;
 
   // 已經完整打完就不再跳出，避免 Enter 無法換行

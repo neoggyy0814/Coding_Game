@@ -6,8 +6,8 @@ export interface Command {
   detail: string;
   /** 完成後填入的括號內容；| 為游標位置，沒有 | 時游標停在最後 */
   call: string;
-  /** 沒有這項能力時不列出；castSkill 為裝備卷軸 */
-  needs?: Grant | 'castSkill';
+  /** 沒有這項能力時不列出；castSkill 為裝備卷軸，chest 為這一關有寶箱 */
+  needs?: Grant | 'castSkill' | 'chest';
 }
 
 export const HERO_COMMANDS: Command[] = [
@@ -28,6 +28,9 @@ export const HERO_COMMANDS: Command[] = [
   { name: 'searchGround', detail: '找出附近的陷阱', call: '()', needs: 'search' },
   { name: 'shootArrow', detail: '站在原地射箭', call: '(|)', needs: 'shootArrow' },
   { name: 'castSkill', detail: '施放技能，填名稱和目標', call: '("|")', needs: 'castSkill' },
+  { name: 'findItem', detail: '找最近的寶箱', call: '()', needs: 'chest' },
+  { name: 'openChest', detail: '走到寶箱旁邊，用鑰匙打開', call: '(|)', needs: 'chest' },
+  { name: 'countKeys', detail: '還有幾把鑰匙', call: '()', needs: 'chest' },
   { name: 'canCast', detail: '技能現在能不能用', call: '("|")', needs: 'canCast' },
   { name: 'cooldownOf', detail: '技能還要等幾回合', call: '("|")', needs: 'cooldownOf' },
 ];
@@ -36,7 +39,9 @@ export const DIRECTIONS: [string, string][] = [['"right"', '右邊'], ['"left"',
 export const HERO_PROPERTIES: [string, string][] = [['x', '勇者的橫向位置'], ['y', '勇者的縱向位置'], ['health', '勇者的生命'], ['mana', '勇者的魔力']];
 /** 敵人的座標要有「定位」才列出 */
 export const LOCATE_PROPERTIES = ['x', 'y'];
-export const ENEMY_PROPERTIES: [string, string][] = [['x', '敵人的橫向位置'], ['y', '敵人的縱向位置'], ['health', '敵人的生命'], ['name', '敵人的名字'], ['preparing', '敵人是否正要出招']];
+export const ENEMY_PROPERTIES: [string, string][] = [['x', '敵人的橫向位置'], ['y', '敵人的縱向位置'], ['health', '敵人的生命'], ['attack', '敵人的攻擊'], ['defense', '敵人的防禦'], ['name', '敵人的名字'], ['preparing', '敵人是否正要出招']];
+
+export const CHEST_PROPERTIES: [string, string][] = [['x', '寶箱的橫向位置'], ['y', '寶箱的縱向位置']];
 
 export const PYTHON_WORDS: [string, string][] = [
   ['if', '如果'], ['elif', '否則如果'], ['else', '否則'], ['for', '重複固定次數'], ['while', '條件成立就重複'], ['in', '在…之中'],

@@ -18,12 +18,12 @@ export function describe(item: Item): string[] {
   const bonus = ([['attack', '近戰攻擊'], ['ranged', '射擊攻擊'], ['defense', '防禦'], ['health', '生命'], ['mana', '魔力'], ['sight', '視野']] as const)
     .flatMap(([key, name]) => (item[key] ? [`${name} +${item[key]}`] : []));
   if (item.arrowRange) bonus.push(`箭飛 ${item.arrowRange} 格`);
-  const grants = (item.grants ?? []).map((g) => GRANTS[g].name);
-  const skill = item.scroll && SKILLS[item.scroll];
+  const grants = (item.grants ?? []).flatMap((g) => GRANTS[g].name || []);
+  const skill = item.skill && SKILLS[item.skill];
   return [
     ...(bonus.length ? [bonus.join('、')] : []),
     ...(grants.length ? [`技能：${grants.join('、')}`] : []),
-    ...(skill ? [`${skill.text}魔力 ${skill.mana}`] : []),
+    ...(skill ? [`${skill.name}：${skill.text}${skill.mana ? `魔力 ${skill.mana}` : ''}`] : []),
   ];
 }
 
@@ -85,6 +85,13 @@ export class EquipScreen {
     this.root.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   }
 
+  /** 換了進度之後，從頭顯示 */
+  refresh(): void {
+    this.selected = { slot: 'main' };
+    this.part = null;
+    this.render();
+  }
+
   private image(name: string, className = '', tint = ''): string {
     return `<img src="${this.urls[name]}" alt="" class="${className}" style="filter: ${tint}">`;
   }
@@ -118,7 +125,7 @@ export class EquipScreen {
       <button class="blue" data-act="${act}">${label}</button>`;
   }
 
-  private render(): void {
+  render(): void {
     const { worn, usable, job, gear } = this.loadout;
     const target = this.selected.item ? this.loadout.slotFor(this.selected.item, this.selected.slot) : null;
     const slot = this.selected.item ? null : this.selected.slot!;
@@ -132,6 +139,7 @@ export class EquipScreen {
     const totals: [string, number][] = [['生命', gear.health], ['魔力', gear.mana], ['攻擊', gear.attack], ['防禦', gear.defense], ...(gear.arrow ? [['射擊', gear.arrow.damage] as [string, number]] : [])];
     show('totals', `<select id="job" aria-label="職業">${JOBS.map((j) => `<option value="${j.id}"${j.id === job ? ' selected' : ''}>${j.name}</option>`).join('')}</select>`
       + totals.map(([name, value]) => `<span>${name}<b>${value}</b></span>`).join(''));
+    show('purse', `金幣 <b>${this.loadout.gold}</b>　鑰匙 <b>${this.loadout.keys}</b>`);
     show('item-detail', this.detail(target));
     const [main, off] = [ITEMS[worn.main ?? ''], ITEMS[worn.off ?? '']];
     show('portrait', this.image('hero_front_512.png')

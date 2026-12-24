@@ -1,7 +1,7 @@
 import { LIGHT_RANGE } from '../engine/skills.ts';
 import { CHARGE, ENEMY_SPEEDS, FOG_SIGHT, type Cell, type EntityState, type Frame, type LevelData, type WorldEvent } from '../engine/world.ts';
 import type { Moment } from './battle.ts';
-import { drawBarrier, drawBoost, drawOwnTrap, drawCaption, drawCasting, drawChargeGlow, drawIce, drawEffect, drawEvent, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
+import { drawBarrier, drawBoost, drawOwnTrap, drawCaption, drawCasting, drawChargeGlow, drawChest, drawIce, drawEffect, drawEvent, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
 import type { Equipped, Mount, Sprite } from './sprite.ts';
 
 /**
@@ -11,9 +11,9 @@ import type { Equipped, Mount, Sprite } from './sprite.ts';
  */
 export type StageEntity = EntityState & { travelled: number };
 
-/** 地面的變化：失效的陷阱、找到的隱藏陷阱、勇者放的陷阱、照明的位置 */
-export interface Ground { spent: Cell[]; revealed: Cell[]; placed: Cell[]; lights: Cell[] }
-const NO_CHANGE: Ground = { spent: [], revealed: [], placed: [], lights: [] };
+/** 地面的變化：失效的陷阱、找到的隱藏陷阱、勇者放的陷阱、打開的寶箱、照明的位置 */
+export interface Ground { spent: Cell[]; revealed: Cell[]; placed: Cell[]; opened: Cell[]; lights: Cell[] }
+const NO_CHANGE: Ground = { spent: [], revealed: [], placed: [], opened: [], lights: [] };
 
 /** 將「只記變動」的紀錄還原成任一時刻的畫面狀態；兩刻之間以內插補足 */
 export class Timeline {
@@ -45,7 +45,7 @@ export class Timeline {
 
   groundAt(time: number): Ground {
     const happened = (kind: WorldEvent['kind']) => this.events.filter((e) => e.kind === kind && e.tick <= time).map((e) => e.to);
-    return { spent: this.spent.filter((s) => s.tick <= time).map((s) => s.cell), revealed: happened('reveal'), placed: this.placedAt(time), lights: happened('light') };
+    return { spent: this.spent.filter((s) => s.tick <= time).map((s) => s.cell), revealed: happened('reveal'), placed: this.placedAt(time), opened: happened('chest'), lights: happened('light') };
   }
 
   /** 勇者放了、敵人還沒踩到的陷阱 */
@@ -285,6 +285,11 @@ export class Stage {
     }
 
     for (const [x, y] of ground.placed) drawOwnTrap(ctx, (x + 0.5) * tile, (y + 0.7) * tile, tile);
+
+    for (const { id, x, y } of level.chests ?? []) {
+      const opened = level.openedChests?.includes(id) || ground.opened.some(([ox, oy]) => ox === x && oy === y);
+      drawChest(ctx, (x + 0.5) * tile, (y + GROUND_LINE) * tile, tile, Boolean(opened));
+    }
 
     // 倒下的敵人逐漸消失
     const ageOf = (e: StageEntity) => moment?.ages.get(e.id) ?? 0;

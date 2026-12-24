@@ -2,6 +2,7 @@
 import data from '../../data/items.json' with { type: 'json' };
 import { SIGHT_RANGE, type Gear, type Shoes } from '../engine/world.ts';
 import type { SkillId } from '../engine/skills.ts';
+import type { SaveData } from './save.ts';
 
 export type Part = '主手' | '副手' | '頭部' | '身體' | '鞋子' | '護手' | '飾品';
 export type SlotId = 'main' | 'off' | 'head' | 'body' | 'shoes' | 'gloves' | 'accessory1' | 'accessory2';
@@ -35,7 +36,8 @@ export const GRANTS = {
   compare: { name: '比較', limited: false, text: '比大小：> 大於、< 小於、== 等於（兩個等號）。可以比生命、魔力和距離。', usage: 'if enemy.health > 10:' },
   canCast: { name: '確認', limited: false, text: '查技能現在能不能用。', usage: 'hero.canCast("技能")' },
   cooldownOf: { name: '計時', limited: false, text: '查技能還要等幾回合。', usage: 'hero.cooldownOf("技能")' },
-  locate: { name: '定位', limited: false, text: '得知目標的距離和座標。', usage: 'hero.distanceTo(enemy)' },
+  /** 戴眼鏡才列出距離與座標的寫法；畫面上併入「觀察」技能，不另外列出 */
+  locate: { name: '', limited: false, text: '', usage: '' },
   search: { name: '搜尋', limited: false, text: '找出看得到的範圍內的陷阱。', usage: 'hero.searchGround()' },
 } as const;
 export type Grant = keyof typeof GRANTS;
@@ -53,7 +55,8 @@ export interface Item {
   /** 盜賊可以主手、副手各拿一把 */
   dual?: boolean;
   shoes?: Shoes;
-  scroll?: SkillId;
+  /** 卷軸或眼鏡帶來的技能 */
+  skill?: SkillId;
   grants?: Grant[];
   price: number;
   source: string;
@@ -67,17 +70,35 @@ export interface JobInfo { id: Job; name: string; health: number; mana: number; 
 
 export const ITEMS = Object.fromEntries((data.items as Item[]).map((item) => [item.id, item]));
 export const JOBS = data.jobs as JobInfo[];
+/** 一般寶箱裡的金幣 */
+export const CHEST_GOLD = data.chestGold;
 
 /** 測試頁把所有裝備都放進背包；日後依玩家實際擁有的道具 */
-const STARTING: Loadout['worn'] = { main: 'sword_wood', off: 'shield_wood', body: 'body_cloth', gloves: 'gloves_cloth', shoes: 'shoes_normal' };
+const STARTING: Record<string, string> = { main: 'sword_wood', off: 'shield_wood', body: 'body_cloth', gloves: 'gloves_cloth', shoes: 'shoes_normal' };
 
 /** 身上與背包的道具；每件道具只會在其中一處 */
 export class Loadout {
   job: Job = 'hero';
+  /** 商店完成前，先給幾把鑰匙測試 */
+  gold = data.start.gold;
+  keys = data.start.keys;
   readonly worn: Partial<Record<SlotId, string>> = { ...STARTING };
-  private readonly bag: string[] = Object.keys(ITEMS).filter((id) => !Object.values(STARTING).includes(id));
+  private bag: string[] = Object.keys(ITEMS).filter((id) => !Object.values(STARTING).includes(id));
 
   get jobInfo(): JobInfo { return JOBS.find((j) => j.id === this.job)!; }
+
+  /** 回到存檔的職業與裝備；沒有存檔時為最初的樣子。不認得或不能穿的道具留在背包 */
+  restore({ job, worn, gold, keys }: Pick<SaveData, 'job' | 'worn' | 'gold' | 'keys'> = { job: 'hero', worn: STARTING, ...data.start }): void {
+    this.job = JOBS.find((j) => j.id === job)?.id ?? 'hero';
+    this.gold = gold;
+    this.keys = keys;
+    this.bag = Object.keys(ITEMS);
+    for (const slot of SLOT_IDS) {
+      delete this.worn[slot];
+      const item = Object.hasOwn(worn, slot) ? worn[slot]! : '';
+      if (this.bag.includes(item) && this.fits(item, slot)) this.wear(item, slot);
+    }
+  }
 
   /** 背包裡這個職業能用的道具 */
   get usable(): string[] {
@@ -133,8 +154,8 @@ export class Loadout {
       sight: SIGHT_RANGE + sum('sight'),
       shoes: items.find((i) => i.shoes)?.shoes ?? null,
       shield: this.has('shieldBlock'),
-      skills: [...items.flatMap((i) => i.scroll ?? []), ...(job.skill ? [job.skill] : [])],
-      trapSense: job.id === 'thief',
+      skills: [...items.flatMap((i) => i.skill ?? []), ...(job.skill ? [job.skill] : [])],
+      trapSense: job.id === 'thief', keys: this.keys,
     };
   }
 

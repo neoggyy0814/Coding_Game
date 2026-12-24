@@ -40,13 +40,14 @@ export class CodeEditor {
   readonly view: EditorView;
   private line = 0;
 
-  constructor(parent: HTMLElement, code: string) {
+  constructor(parent: HTMLElement, code: string, onChange: () => void) {
     this.view = new EditorView({
       parent,
       doc: code,
       extensions: [
         basicSetup, syntaxHighlighting(colors), python(), indentUnit.of('    '), keymap.of([{ key: 'Tab', run: acceptCompletion }, indentWithTab]), lintGutter(), runningLine,
         autocompletion({ override: [complete], icons: false, addToOptions: [keyBadge] }),
+        EditorView.updateListener.of((update) => { if (update.docChanged) onChange(); }),
         EditorView.contentAttributes.of({ 'aria-label': 'Python 程式碼' }),
       ],
     });
