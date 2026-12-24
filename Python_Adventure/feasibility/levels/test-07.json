@@ -1,0 +1,49 @@
+{
+  "id": "test-07",
+  "name": "迷霧測試場（非正式關卡）",
+  "fog": true,
+  "tiles": [
+    "##########",
+    "#........#",
+    "#.##.###.#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hiddenTraps": [
+    [
+      3,
+      1
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      7,
+      1
+    ]
+  ],
+  "hero": {
+    "x": 1,
+    "y": 3,
+    "health": 100
+  },
+  "enemies": [],
+  "goal": {
+    "x": 8,
+    "y": 1
+  },
+  "timeLimitSeconds": 60,
+  "objective": "穿過迷霧，避開藏起來的陷阱，走到出口 (8, 1)",
+  "hints": [
+    "副手換成照明術，可以照亮 6 格內的迷霧。",
+    "探知術或偏光眼鏡可以找出藏起來的陷阱。",
+    "找到陷阱以後，改走沒有陷阱的那一列。"
+  ],
+  "starterCode": "# 照明術：hero.castSkill(\"light\")\n# 探知術：hero.castSkill(\"detect\")\n\nfor trap in hero.searchGround():\n    print(\"陷阱在\", trap.x, trap.y)\n\nhero.moveRight(7)\nhero.moveUp(2)\n"
+}

@@ -168,6 +168,109 @@ export function drawChargeGlow(ctx: CanvasRenderingContext2D, x: number, y: numb
   ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
+/** 施法時腳下轉動的魔法陣 */
+export function drawCasting(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number, age: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, 0.42);
+  ctx.rotate(age * 0.12);
+  ctx.globalAlpha = Math.min(1, age / 5);
+  ctx.strokeStyle = '#8fd4ff';
+  ctx.lineWidth = tile * 0.035;
+  for (const radius of [0.62, 0.48]) { ctx.beginPath(); ctx.arc(0, 0, tile * radius, 0, TURN); ctx.stroke(); }
+  for (const turn of [0, TURN / 2]) {
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) ctx.lineTo(Math.cos(turn + (i * TURN) / 3) * tile * 0.48, Math.sin(turn + (i * TURN) / 3) * tile * 0.48);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 護盾卷軸張開的光罩 */
+export function drawBarrier(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number): void {
+  const glow = ctx.createRadialGradient(x, y, tile * 0.3, x, y, tile * 0.75);
+  glow.addColorStop(0, 'rgba(140, 240, 200, .05)');
+  glow.addColorStop(0.9, 'rgba(120, 230, 190, .5)');
+  glow.addColorStop(1, 'rgba(230, 255, 245, .9)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, tile * 0.75, 0, TURN);
+  ctx.fill();
+}
+
+/** 凍住敵人的冰塊 */
+export function drawIce(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number, age: number): void {
+  const grow = easeOut(Math.min(1, age / 4)) * tile;
+  ctx.save();
+  ctx.translate(x, y + tile * 0.08);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = tile * 0.03;
+  ctx.strokeStyle = '#e9fbff';
+  for (const [left, right, height, color] of [[-0.55, -0.12, 0.62, 'rgba(120, 200, 245, .6)'], [0.1, 0.56, 0.7, 'rgba(120, 200, 245, .6)'], [-0.32, 0.34, 0.95, 'rgba(170, 225, 255, .55)']] as const) {
+    const middle = (left + right) / 2;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(left * grow, 0);
+    ctx.lineTo((left + 0.04) * grow, -height * 0.7 * grow);
+    ctx.lineTo(middle * grow, -height * grow);
+    ctx.lineTo((right - 0.04) * grow, -height * 0.65 * grow);
+    ctx.lineTo(right * grow, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 箭與技能；ground 為腳底落在地圖格由上往下的比例 */
+export function drawEvent(ctx: CanvasRenderingContext2D, { kind, from, to, progress }: Moment['events'][number], tile: number, ground: number): void {
+  const [x, y] = [(to[0] + 0.5) * tile, (to[1] + ground) * tile];
+  ctx.save();
+  if (kind === 'arrow') {
+    const [sx, sy] = [(from[0] + 0.5) * tile, (from[1] + ground) * tile];
+    ctx.translate(sx + (x - sx) * progress, sy + (y - sy) * progress - tile * 0.5);
+    ctx.rotate(Math.atan2(y - sy, x - sx));
+    ctx.lineCap = 'round';
+    for (const [width, color] of [[0.09, '#2a1409'], [0.045, '#e2b274']] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = tile * width;
+      ctx.beginPath(); ctx.moveTo(-tile * 0.32, 0); ctx.lineTo(tile * 0.2, 0); ctx.stroke();
+    }
+    ctx.fillStyle = '#e8eef5';
+    ctx.strokeStyle = '#2a1409';
+    ctx.lineWidth = tile * 0.02;
+    ctx.beginPath(); ctx.moveTo(tile * 0.36, 0); ctx.lineTo(tile * 0.16, -tile * 0.09); ctx.lineTo(tile * 0.16, tile * 0.09); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (kind === 'lightning') {
+    ctx.globalAlpha = 1 - progress ** 2;
+    ctx.lineJoin = 'round';
+    for (const [width, color] of [[0.24, 'rgba(255, 225, 90, .5)'], [0.09, '#fffbe0']] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = tile * width;
+      ctx.beginPath();
+      ctx.moveTo(x + tile * 0.3, 0);
+      const bends = 7;
+      for (let i = 1; i < bends; i++) ctx.lineTo(x + (scatter(i + Math.floor(progress * 4) * 9) - 0.5) * tile * 0.7, (y * i) / bends);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    }
+    ctx.translate(x, y);
+    sparks(ctx, 5, 10, tile * 0.9, tile * 0.06, progress, '#ffe45c');
+  } else {
+    // 冰凍、照明、探知、傳送與找到陷阱：往外擴散的光圈
+    const [color, reach] = ({ freeze: ['#9fe2ff', 0.9], light: ['#ffe9a0', 6], detect: ['#a9b8ff', 9], teleport: ['#cf9bff', 0.9], reveal: ['#ff8a5c', 0.6] } as const)[kind];
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 1 - progress;
+    for (const [cx, cy] of kind === 'teleport' ? [from, to] : [to]) {
+      ctx.lineWidth = tile * 0.1;
+      ctx.beginPath();
+      ctx.ellipse((cx + 0.5) * tile, (cy + ground) * tile, tile * reach * easeOut(progress), tile * reach * 0.5 * easeOut(progress), 0, 0, TURN);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 /** 頭上的短字，例如「蓄力！」 */
 export function drawCaption(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, tile: number, age: number): void {
   const size = tile * 0.3 * Math.min(1, 0.5 + age * 0.1);

@@ -1,7 +1,9 @@
 /** 關卡畫面右側：程式碼、角色資料、遊戲設置三頁，以及技能清單。切換頁面不影響學生的程式。 */
 import { HERO_COMMANDS, keyIndex, type Command } from '../editor/commands.ts';
 import type { LevelData } from '../engine/world.ts';
-import type { Loadout } from './loadout.ts';
+import { SKILLS } from '../engine/skills.ts';
+import { describe } from './equip-screen.ts';
+import { GRANTS, type Grant, type Loadout } from './loadout.ts';
 
 type Page = 'code' | 'hero' | 'settings';
 const TABS = ['goal', 'hints', 'sound'] as const;
@@ -9,7 +11,6 @@ type Tab = (typeof TABS)[number];
 const SKILL_IMAGES: Record<string, string> = {
   jumpForward: 'skill_jump_forward.png', jumpPosition: 'skill_jump_position.png', jumpHere: 'skill_jump_here.png', shieldBlock: 'skill_block.png',
 };
-const SKILL_NAMES: Record<string, string> = { jumpForward: '往前跳', jumpPosition: '指定跳躍', jumpHere: '原地跳', shieldBlock: '格擋' };
 
 const keyOf = (name: string) => name[keyIndex(name)]!.toUpperCase();
 const $ = (id: string) => document.getElementById(id)!;
@@ -103,31 +104,47 @@ export class SidePanel {
     $('next-hint').textContent = `看第 ${count + 1} 個提示`;
   }
 
-  private image(name: string): string {
-    return `<img src="${this.urls[name]}" alt="">`;
+  private image(name: string, tint = ''): string {
+    return `<img src="${this.urls[name]}" alt="" style="filter: ${tint}">`;
   }
 
   private renderHero(): void {
-    // 生命取自關卡；攻擊、防禦、魔力尚未裁決，只是示意
-    const stats: [string, number][] = [['生命', this.level.hero.health], ['攻擊', 20], ['防禦', 5], ['魔力', 30]];
+    const { health, mana, attack, defense, arrow, sight } = this.loadout.gear;
+    const stats: [string, number][] = [['生命', health], ['魔力', mana], ['近戰攻擊', attack], ['防禦', defense], ...(arrow ? [['射擊', arrow.damage], ['射程', arrow.range]] as [string, number][] : []), ['視野', sight]];
     $('stats').innerHTML = stats.map(([name, value]) => `<div><small>${name}</small>${value}</div>`).join('');
     const items = this.loadout.items;
-    $('worn').innerHTML = items.length ? items.map((i) => `<div>${this.image(i.icon)}${i.name}</div>`).join('') : '<p>身上沒有裝備。</p>';
-    const special = (c: Command) => (SKILL_NAMES[c.name] ? 0 : 1);
-    $('commands').innerHTML = HERO_COMMANDS.filter((c) => this.loadout.canUse(c.name)).sort((a, b) => special(a) - special(b))
+    $('worn').innerHTML = items.length ? items.map((i) => `<div title="${describe(i).join('　')}">${this.image(i.icon, i.tint)}${i.name}</div>`).join('') : '<p>身上沒有裝備。</p>';
+    const special = (c: Command) => (c.needs ? 0 : 1);
+    $('commands').innerHTML = HERO_COMMANDS.filter(({ needs }) => !needs || this.isShown(needs)).sort((a, b) => special(a) - special(b))
       .map((c) => `<li><kbd>${keyOf(c.name)}</kbd><code>${c.name}</code><span>${c.detail.replace(/^.*：/, '')}</span></li>`).join('');
+  }
+
+  /** 這項指令要不要列在清單與自動完成 */
+  isShown(needs: Grant | 'castSkill'): boolean {
+    if (needs === 'castSkill') return this.loadout.gear.scroll !== null;
+    if (needs === 'shootArrow') return this.loadout.gear.arrow !== null;
+    return this.loadout.has(needs);
   }
 
   private renderSkills(): void {
     const row = (key: string, name: string, from: string, text: string, code: string, images: string) =>
-      `<li><span class="medal">${images}<kbd>${key}</kbd></span><div><strong class="title">${name}</strong><small>${from}</small><p>${text}</p><code>${code}</code></div></li>`;
-    const skills = this.loadout.items.filter((i) => i.command).map((i) => {
-      const call = i.command === 'jumpPosition' ? '(x, y)' : '()';
-      return row(keyOf(i.command!), SKILL_NAMES[i.command!]!, `${i.name}的技能`, i.text, `hero.${i.command}${call}`, this.image(SKILL_IMAGES[i.command!]!) + this.image('skill_frame.png'));
+      `<li><span class="medal">${images}${key && `<kbd>${key}</kbd>`}</span><div><strong class="title">${name}</strong><small>${from}</small><p>${text}</p><code>${code}</code></div></li>`;
+    const skills = this.loadout.items.flatMap((item) => {
+      const granted = (item.grants ?? []).filter((g) => this.isShown(g)).map((g) => {
+        const { name, text, usage } = GRANTS[g];
+        const command = HERO_COMMANDS.find((c) => c.needs === g);
+        const image = SKILL_IMAGES[g] ? this.image(SKILL_IMAGES[g]) + this.image('skill_frame.png') : this.image(item.icon, item.tint);
+        return row(command ? keyOf(command.name) : '', name, item.name, text, usage, image);
+      });
+      if (item.scroll) {
+        const { name, text, usage, mana, cooldown } = SKILLS[item.scroll];
+        granted.push(row('S', name, item.name, `${text}魔力 ${mana}，用完等 ${cooldown} 回合。`, `hero.castSkill(${usage})`, this.image(item.icon)));
+      }
+      return granted;
     });
     if (this.loadout.job === 'hero') {
       skills.push(`<li><span class="medal">${this.image('skill_class.png')}</span><div><strong class="title">祝福</strong><small>勇者的職業技能</small><p>女神會給你提示，不用寫指令。在「遊戲設置」的「女神提示」查看。</p></div></li>`);
-    }
+    } else skills.push(`<li><p>${this.loadout.jobInfo.name}的職業技能還沒有製作。</p></li>`);
     $('skill-list').innerHTML = skills.join('');
   }
 }

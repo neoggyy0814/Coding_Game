@@ -19,7 +19,7 @@
       "id": "boss",
       "name": "頭目",
       "health": 120,
-      "damage": 20,
+      "damage": 26,
       "patrol": [
         [
           5,

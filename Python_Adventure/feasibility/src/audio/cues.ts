@@ -41,8 +41,8 @@ export function soundCues(timeline: Timeline): Cue[] {
           else if (e.note === 'MISS') add('miss');
         }
       } else {
-        // 揮砍與日後的魔法命中是不同的聲音，依勇者當下的動作區分
-        if (e.health < old.health && now.get('hero')!.action === 'attack') add(old.action === 'opening' ? 'slash_crit' : 'slash_hit');
+        // 箭與魔法還沒有自己的聲音，暫用揮劍命中的聲音
+        if (e.health < old.health) add(old.action === 'opening' ? 'slash_crit' : 'slash_hit');
         if (e.health <= 0 && old.health > 0) add('defeat');
         if (began('alert')) add('alert');
         if (began('prepare') || began('charge')) add('warn');
@@ -55,6 +55,10 @@ export function soundCues(timeline: Timeline): Cue[] {
       }
     }
     before = now;
+  }
+  for (const { kind, tick } of timeline.events) {
+    if (kind === 'arrow') cues.push({ tick, sound: 'swing' });
+    else if (kind === 'reveal') cues.push({ tick, sound: 'alert' });
   }
   return cues.sort((a, b) => a.tick - b.tick);
 }

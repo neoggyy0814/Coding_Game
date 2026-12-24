@@ -15,11 +15,12 @@ test('裝備畫面：換上、卸下，並反映在關卡的技能與角色資�
   await page.locator('[data-slot=off]').click();
   await page.locator('#item-detail button').click(); // 卸下木盾
   await expect(page.locator('[data-slot=off]')).toHaveAttribute('aria-label', '副手：空');
-  await expect(page.locator('.cell .fits')).toHaveCount(2);
-  await wear(page, '升級鞋');
+  await expect(page.locator('.cell .fits'), '副手：木盾、鐵盾、騎士盾、照明術、探知術').toHaveCount(5);
+  await page.locator('#bag-tabs').getByRole('button', { name: '全部' }).click();
+  await wear(page, '飛翔鞋');
   await page.locator('[data-slot=head]').click();
-  await expect(page.locator('#item-detail')).toContainText('這個欄位的道具還沒有製作');
-  await expect(page.locator('#bag button')).toHaveCount(5);
+  await expect(page.locator('#item-detail')).toContainText('綠框的道具可以放進來');
+  await expect(page.locator('#bag button'), '只列出頭部').toHaveCount(3);
   await page.screenshot({ path: info.outputPath('equip-changed.png') });
 
   await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
@@ -27,7 +28,7 @@ test('裝備畫面：換上、卸下，並反映在關卡的技能與角色資�
   await page.waitForTimeout(200);
   await expect(page.locator('#skills'), '剛出發時不應自動展開').toBeHidden();
   await page.click('#to-hero');
-  await expect(page.locator('#worn')).toHaveText('鐵劍升級鞋');
+  await expect(page.locator('#worn')).toHaveText('鐵劍布手套飛翔鞋布衣');
   await expect(page.locator('#commands')).toContainText('jumpPosition');
   await expect(page.locator('#commands')).not.toContainText(/shieldBlock|jumpForward|jumpHere/);
   await page.screenshot({ path: info.outputPath('hero-page.png') });
@@ -135,11 +136,11 @@ test('重設：播放中按一下，程式碼與關卡都回到最初，Ctrl+Z �
   await typeCode(page, 'hero.moveDown(2)\nhero.waitMoment(6)\n');
   const written = await code.innerText();
   await page.click('#run');
-  await expect(page.locator('#health-value'), '播到勇者受傷').not.toHaveText('100', { timeout: 40_000 });
+  await expect(page.locator('#health-value'), '播到勇者受傷').not.toHaveText('105', { timeout: 40_000 });
   await page.screenshot({ path: info.outputPath('reset-before.png') });
 
   await page.click('#reset');
-  await expect(page.locator('#health-value')).toHaveText('100');
+  await expect(page.locator('#health-value')).toHaveText('105');
   await expect(page.locator('#clock')).toHaveText('0.0 秒');
   await expect(page.locator('#seek')).toBeDisabled();
   await expect(page.locator('#pause')).toBeDisabled();
@@ -153,4 +154,72 @@ test('重設：播放中按一下，程式碼與關卡都回到最初，Ctrl+Z �
   expect(await code.innerText()).toBe(written);
   await page.click('#run'); // 重設後照常執行
   await expect(page.locator('#pause')).toBeEnabled({ timeout: 30_000 });
+});
+
+test('職業與裝備：換職業、背包分類、能力總和，沒戴護手時不列出但仍可使用', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 756 });
+  await page.goto('./');
+  await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
+  await page.click('#tools summary');
+  await page.selectOption('#level', 'test-06');
+  await expect(page.locator('#totals')).toContainText('生命105魔力20攻擊10防禦6');
+  await page.selectOption('#job', 'archer');
+  await expect(page.locator('[data-slot=main]')).toHaveAttribute('aria-label', '主手：空');
+  await wear(page, '長弓');
+  await wear(page, '鐵箭');
+  await page.locator('[data-slot=gloves]').click();
+  await page.locator('#item-detail button').click(); // 卸下布手套
+  await expect(page.locator('#totals')).toContainText('射擊15');
+  await page.locator('#bag-tabs').getByRole('button', { name: '飾品' }).click();
+  await expect(page.locator('#bag button')).toHaveCount(7);
+  await page.screenshot({ path: info.outputPath('equip-archer.png') });
+  await page.selectOption('#job', 'mage');
+  await wear(page, '木法杖');
+  await page.locator('#bag').getByRole('button', { name: '冰凍卷軸', exact: true }).click();
+  await page.screenshot({ path: info.outputPath('equip-mage.png') });
+  await page.locator('#item-detail button').click();
+  await wear(page, '魔法帽');
+  await page.click('#depart');
+
+  await expect(page.locator('#mana-value')).toHaveText('105');
+  await page.click('#to-settings');
+  await expect(page.locator('#tab-hints'), '女神提示只給勇者').toBeHidden();
+  await page.click('#to-settings');
+  await page.click('#skills-button');
+  await expect(page.locator('#skill-list')).toContainText('hero.castSkill("freeze", enemy)');
+  await page.screenshot({ path: info.outputPath('skills-mage.png') });
+  await page.keyboard.press('Escape');
+
+  // 沒戴護手：不列出 while，自己寫仍然能用；引號裡列出卷軸的技能
+  const popup = page.locator('.cm-tooltip-autocomplete');
+  await typeCode(page, '');
+  await page.keyboard.type('whi');
+  await page.waitForTimeout(400);
+  await expect(popup).toBeHidden();
+  await typeCode(page, 'enemy = hero.findNearest()\n');
+  await page.keyboard.type('hero.castSkill("');
+  await expect(popup).toContainText('freeze');
+  await typeCode(page, 'enemy = hero.findNearest()\nn = 0\nwhile n < 1:\n    hero.castSkill("freeze", enemy)\n    n = n + 1\nprint(enemy.health)\nhero.waitMoment(2)');
+  await page.click('#run');
+  await expect(page.locator('#output')).toHaveText('50', { timeout: 30_000 });
+  const seek = (tick: number) => page.locator('#seek').evaluate((el: HTMLInputElement, t) => { el.value = String(t); el.dispatchEvent(new Event('input')); }, tick);
+  for (const tick of [15, 22, 40]) {
+    await seek(tick);
+    await page.waitForTimeout(100);
+    await page.locator('#stage').screenshot({ path: info.outputPath(`freeze-${tick}.png`) });
+  }
+  await expect(page.locator('#mana-value')).toHaveText('85');
+
+  await page.click('#back');
+  await page.selectOption('#level', 'test-07');
+  await wear(page, '照明術');
+  await page.click('#depart');
+  await typeCode(page, 'hero.castSkill("light")\nhero.searchGround()\nhero.moveRight(3)');
+  await page.click('#run');
+  await expect(page.locator('#seek')).toBeEnabled({ timeout: 30_000 });
+  for (const tick of [5, 30]) {
+    await seek(tick);
+    await page.waitForTimeout(100);
+    await page.locator('#stage').screenshot({ path: info.outputPath(`fog-${tick}.png`) });
+  }
 });

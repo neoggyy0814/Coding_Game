@@ -1,6 +1,7 @@
-import { CHARGE, ENEMY_SPEEDS, type Cell, type EntityState, type Frame, type LevelData } from '../engine/world.ts';
+import { LIGHT_RANGE } from '../engine/skills.ts';
+import { CHARGE, ENEMY_SPEEDS, FOG_SIGHT, type Cell, type EntityState, type Frame, type LevelData, type WorldEvent } from '../engine/world.ts';
 import type { Moment } from './battle.ts';
-import { drawCaption, drawChargeGlow, drawEffect, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
+import { drawBarrier, drawCaption, drawCasting, drawChargeGlow, drawIce, drawEffect, drawEvent, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
 import type { Equipped, Mount, Sprite } from './sprite.ts';
 
 /**
@@ -10,11 +11,18 @@ import type { Equipped, Mount, Sprite } from './sprite.ts';
  */
 export type StageEntity = EntityState & { travelled: number };
 
+/** 地面的變化：失效的陷阱、找到的隱藏陷阱、照明的位置 */
+export interface Ground { spent: Cell[]; revealed: Cell[]; lights: Cell[] }
+const NO_CHANGE: Ground = { spent: [], revealed: [], lights: [] };
+
 /** 將「只記變動」的紀錄還原成任一時刻的畫面狀態；兩刻之間以內插補足 */
 export class Timeline {
   private readonly states: StageEntity[][] = [];
   /** 一次性陷阱失效的時間 */
   private readonly spent: { tick: number; cell: Cell }[] = [];
+
+  /** 箭、技能與找到的陷阱 */
+  readonly events: (WorldEvent & { tick: number })[] = [];
 
   /** endTick：最後的等待沒有任何變動，不會出現在紀錄裡，需另外指定結束時間 */
   constructor(frames: Frame[], endTick = 0) {
@@ -23,6 +31,7 @@ export class Timeline {
     for (const frame of frames) {
       for (; tick < frame.tick; tick++) this.states.push([...current.values()]);
       if (frame.spent) this.spent.push({ tick: frame.tick, cell: frame.spent });
+      for (const event of frame.events ?? []) this.events.push({ ...event, tick: frame.tick });
       for (const entity of frame.changed) {
         const before = current.get(entity.id);
         const step = before ? Math.max(Math.abs(entity.x - before.x), Math.abs(entity.y - before.y)) : 0;
@@ -34,9 +43,9 @@ export class Timeline {
 
   get lastTick(): number { return this.states.length - 1; }
 
-  /** 此時已失效的陷阱 */
-  spentAt(time: number): Cell[] {
-    return this.spent.filter((s) => s.tick <= time).map((s) => s.cell);
+  groundAt(time: number): Ground {
+    const happened = (kind: WorldEvent['kind']) => this.events.filter((e) => e.kind === kind && e.tick <= time).map((e) => e.to);
+    return { spent: this.spent.filter((s) => s.tick <= time).map((s) => s.cell), revealed: happened('reveal'), lights: happened('light') };
   }
 
   at(time: number): StageEntity[] {
@@ -92,6 +101,8 @@ export class Stage {
   equipped: Equipped = {};
   /** 目前關卡的背景圖；沒有時畫格子 */
   background: ImageBitmap | null = null;
+
+  private fog: OffscreenCanvas | null = null;
 
   constructor(canvas: HTMLCanvasElement, sprite: Sprite, enemySprite: Sprite) {
     this.canvas = canvas;
@@ -214,6 +225,28 @@ export class Stage {
     sprite.draw(ctx, clip, sprite.frameAt(clip, seconds, e.travelled, elapsed), x, y, this.tile * size, facing);
   }
 
+  /** 迷霧：勇者身邊與照明的範圍內看得清楚 */
+  private drawFog(hero: StageEntity, lights: Cell[]): void {
+    const { width, height } = this.canvas;
+    const { tile } = this;
+    this.fog ??= new OffscreenCanvas(width, height);
+    const fog = this.fog.getContext('2d')!;
+    fog.globalCompositeOperation = 'source-over';
+    fog.clearRect(0, 0, width, height);
+    fog.fillStyle = 'rgba(38, 46, 62, .94)';
+    fog.fillRect(0, 0, width, height);
+    fog.globalCompositeOperation = 'destination-out';
+    for (const [x, y, range] of [[hero.x, hero.y, FOG_SIGHT], ...lights.map(([lx, ly]) => [lx, ly, LIGHT_RANGE] as const)] as const) {
+      const [cx, cy, radius] = [(x + 0.5) * tile, (y + 0.5) * tile, (range + 0.6) * tile];
+      const hole = fog.createRadialGradient(cx, cy, radius * 0.75, cx, cy, radius);
+      hole.addColorStop(0, '#000');
+      hole.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      fog.fillStyle = hole;
+      fog.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    }
+    this.ctx.drawImage(this.fog, 0, 0);
+  }
+
   /** 鏡頭拉近時不露出畫面以外的地方 */
   private aim({ camera: { zoom, x, y }, shake }: Moment): void {
     const { width, height } = this.canvas;
@@ -226,7 +259,7 @@ export class Stage {
   }
 
   /** seconds 只供待機等循環動作使用，與遊戲進度無關；moment 為戰鬥演出，沒有時畫平時的畫面 */
-  draw(level: LevelData, states: StageEntity[], seconds: number, moment?: Moment, spent: Cell[] = []): void {
+  draw(level: LevelData, states: StageEntity[], seconds: number, moment?: Moment, ground: Ground = NO_CHANGE): void {
     const { ctx, tile } = this;
     const entities = states.map((e) => {
       const offset = moment?.offsets.get(e.id);
@@ -235,7 +268,10 @@ export class Stage {
     ctx.save();
     if (moment) this.aim(moment);
     if (this.background) ctx.drawImage(this.background, 0, 0, this.canvas.width, this.canvas.height);
-    else this.drawGrid(level, spent);
+    else this.drawGrid(level, ground.spent);
+    for (const [x, y] of ground.revealed) {
+      this.drawObstacle('^', (x + 0.5) * tile, (y + 0.6) * tile, ground.spent.some(([sx, sy]) => sx === x && sy === y));
+    }
 
     // 倒下的敵人逐漸消失
     const ageOf = (e: StageEntity) => moment?.ages.get(e.id) ?? 0;
@@ -258,13 +294,16 @@ export class Stage {
         if (swing) clip = { ...clip, mounts: { ...clip.mounts, sword: clip.mounts?.sword?.map((m) => ({ ...m, angle: m.angle + swing })) } };
         ctx.save();
         if (e.height < 0) this.clipToPit((e.x + 0.5) * tile, (e.y + 0.6) * tile);
+        if (e.action === 'cast') drawCasting(ctx, x, y, tile, ageOf(e));
         this.sprite.draw(ctx, clip, e.action === 'jump' ? Math.floor(e.jumpPose) : this.sprite.frameAt(clip, seconds, e.travelled, ageOf(e)), x, y, tile, e.facing, this.equipped);
+        if (e.action === 'block' && !this.equipped.shield) drawBarrier(ctx, x, y - tile * 0.6, tile);
         ctx.restore();
       } else {
         const age = ageOf(e);
         ctx.globalAlpha = remains(e);
         this.drawEnemy(level, e, x, y - hopHeight(e) * tile, seconds, age, moment);
         ctx.globalAlpha = 1;
+        if (e.action === 'frozen' && e.health > 0) drawIce(ctx, x, y, tile, age);
         if (moment && e.health > 0 && e.action === 'prepare') drawWarning(ctx, x + tile * 0.42, y - tile * 0.42, tile, age);
         if (moment && e.health > 0 && e.action === 'charge') drawCaption(ctx, '蓄力！', x, y - tile * 1.85, tile, age);
         if (moment && e.action === 'alert') drawWarning(ctx, x, y - tile * (topOf(e) + 0.08), tile, age, '#fff');
@@ -294,7 +333,9 @@ export class Stage {
         ctx.fillText(e.say, left + tile * 0.15, top + tile * 0.25);
       }
     }
+    if (level.fog) this.drawFog(entities.find((e) => e.kind === 'hero')!, ground.lights);
     if (moment) {
+      for (const e of moment.events) drawEvent(ctx, e, tile, GROUND_LINE);
       for (const f of moment.effects) drawEffect(ctx, f, (f.x + 0.5) * tile, (f.y + GROUND_LINE) * tile, tile);
       for (const p of moment.popups) {
         const e = entities.find((n) => n.id === p.id)!;

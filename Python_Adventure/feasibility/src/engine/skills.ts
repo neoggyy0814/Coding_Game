@@ -1,0 +1,37 @@
+/** 技能設定。mana 為消耗魔力，cast 為施法回合數，cooldown 為施放完成後要等幾回合才能再用。數值集中在這裡調整。 */
+export interface SkillRule {
+  name: string;
+  /** 裝備後才能使用的道具 */
+  item: string;
+  mana: number;
+  cast: number;
+  cooldown: number;
+  /** 固定傷害，不扣防禦 */
+  damage?: number;
+  /** 可以指定的目標；沒有就是對自己施放 */
+  target?: ('enemy' | 'cell')[];
+  /** 指定座標時最遠幾格；沒有就是看得到的距離 */
+  range?: number;
+  /** 編輯器與技能清單的說明、寫法 */
+  text: string;
+  usage: string;
+}
+
+/** 照明、探知的冷卻依「一般技能 3 回合」，其餘為使用者 2026-12-24 裁決 */
+export const SKILLS = {
+  freeze: { name: '冰凍', item: '冰凍卷軸', mana: 20, cast: 1, cooldown: 2, damage: 10, target: ['enemy'], text: '傷害 10，敵人 2 回合不能行動。', usage: '"freeze", enemy' },
+  lightning: { name: '閃電', item: '閃電卷軸', mana: 30, cast: 1.5, cooldown: 3, damage: 50, target: ['enemy', 'cell'], text: '傷害 50，可以指定敵人或座標。', usage: '"lightning", enemy' },
+  shield: { name: '護盾', item: '護盾卷軸', mana: 5, cast: 0, cooldown: 1, text: '張開護盾，擋下一次攻擊。', usage: '"shield"' },
+  teleport: { name: '傳送', item: '傳送卷軸', mana: 50, cast: 3, cooldown: 5, target: ['cell'], range: 5, text: '瞬間移動到 5 格內的座標。', usage: '"teleport", x, y' },
+  light: { name: '照明', item: '照明術', mana: 10, cast: 0.5, cooldown: 3, text: '照亮腳下 6 格內的迷霧。', usage: '"light"' },
+  detect: { name: '探知', item: '探知術', mana: 5, cast: 0.5, cooldown: 3, text: '找出整張地圖的陷阱。', usage: '"detect"' },
+} satisfies Record<string, SkillRule>;
+export type SkillId = keyof typeof SKILLS;
+
+/** 冰凍讓敵人停幾回合 */
+export const FREEZE_TURNS = 2;
+/** 照明的範圍，水平加垂直格數 */
+export const LIGHT_RANGE = 6;
+
+/** 依編號找技能；沒有這個技能時為 undefined */
+export const skillRule = (id: string): SkillRule | undefined => (Object.hasOwn(SKILLS, id) ? SKILLS[id as SkillId] : undefined);

@@ -73,7 +73,7 @@ test('跳躍與閃避：切換特殊鞋，躲過持續攻擊', async ({ page }, 
   await wear(page, '特殊鞋');
   await page.click('#depart');
   await page.click('#run');
-  await expect(page.locator('#output')).toContainText('剩下的生命 100', { timeout: 40_000 });
+  await expect(page.locator('#output')).toContainText('剩下的生命 105', { timeout: 40_000 });
   // 走 8 格共 80 刻，之後開始閃避；逐刻截圖觀察預備、離地與 MISS
   for (const tick of [82, 92, 98, 104, 110, 115]) {
     await page.locator('#seek').evaluate((el: HTMLInputElement, t) => { el.value = String(t); el.dispatchEvent(new Event('input')); }, tick);
@@ -112,7 +112,7 @@ test('戰鬥比較：格擋與閃避都能無傷打倒小怪和強敵', async ({
       await page.locator('#stage').screenshot({ path: info.outputPath(`${name}-${tick}.png`) });
     }
     await seek(Number(await page.locator('#seek').getAttribute('max')));
-    await expect(page.locator('#output')).toContainText('打倒 強敵 ，剩下的生命 100');
+    await expect(page.locator('#output')).toContainText('打倒 強敵 ，剩下的生命 105');
   }
 });
 
@@ -120,7 +120,7 @@ test('第三關：荊棘、陷阱、水面、牆、坑洞依序觸發，跳出�
   await enterLevel(page, 'level-03');
   await page.click('#run');
   await expect(page.locator('#message')).toContainText('完成目標', { timeout: 40_000 });
-  await expect(page.locator('#health-value')).toHaveText('50');
+  await expect(page.locator('#health-value')).toHaveText('55');
   for (const [name, tick] of [['start', 0], ['thorn', 21], ['trap', 41], ['water', 55], ['wall', 65], ['pit', 141], ['stuck', 148], ['jump', 160]] as const) {
     await page.locator('#seek').evaluate((el: HTMLInputElement, t) => { el.value = String(t); el.dispatchEvent(new Event('input')); }, tick);
     await page.waitForTimeout(100);
@@ -141,7 +141,7 @@ test('頭目蓄力：照快攻的節奏舉盾會被重擊打中；看懂順序�
     await page.locator('#stage').screenshot({ path: info.outputPath(`boss-${name}.png`) });
   }
   await seek(131);
-  await expect(page.locator('#health-value')).toHaveText('50');
+  await expect(page.locator('#health-value')).toHaveText('55');
 
   await typeCode(page, `hero.moveRight(3)
 enemy = hero.findNearest()
@@ -157,5 +157,5 @@ while enemy.health > 0:
 hero.moveRight(4)`);
   await page.click('#run');
   await expect(page.locator('#message')).toHaveText('完成目標！', { timeout: 60_000 });
-  await expect(page.locator('#health-value')).toHaveText('100');
+  await expect(page.locator('#health-value')).toHaveText('105');
 });

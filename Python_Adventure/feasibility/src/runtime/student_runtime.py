@@ -89,6 +89,22 @@ class Enemy:
         return f"<敵人 {self.name}>"
 
 
+class Trap:
+    """找到的陷阱。"""
+
+    __slots__ = ("x", "y")
+
+    def __init__(self, x, y):
+        self.x, self.y = x, y
+
+    def __repr__(self):
+        return f"<陷阱 ({self.x}, {self.y})>"
+
+
+def _is_whole(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 _DIRECTIONS = ("right", "left", "up", "down")
 
 
@@ -118,7 +134,7 @@ class Hero:
         _call("jumpForward")
 
     def jumpPosition(self, x, y):
-        if any(not isinstance(n, int) or isinstance(n, bool) for n in (x, y)):
+        if not (_is_whole(x) and _is_whole(y)):
             raise GameError("hero.jumpPosition() 的括號裡要放兩個整數座標，例如 hero.jumpPosition(4, 2)。")
         _call("jumpPosition", x, y)
 
@@ -145,16 +161,50 @@ class Hero:
             raise GameError("hero.attackEnemy() 的括號裡要放一個敵人，例如 hero.attackEnemy(enemy)。")
         return _call("attack", enemy._id)
 
+    def shootArrow(self, enemy):
+        if not isinstance(enemy, Enemy):
+            raise GameError("hero.shootArrow() 的括號裡要放一個敵人，例如 hero.shootArrow(enemy)。" + ("現在還看不到敵人。" if enemy is None else ""))
+        return _call("shootArrow", enemy._id)
+
+    def castSkill(self, skill, *target):
+        name = self._skill("castSkill", skill)
+        if not target:
+            return _call("castSkill", name, None)
+        if len(target) == 1 and isinstance(target[0], Enemy):
+            return _call("castSkill", name, target[0]._id)
+        if len(target) == 2 and all(_is_whole(n) for n in target):
+            return _call("castSkill", name, list(target))
+        if target == (None,):
+            raise GameError("沒有目標可以施放。用 hero.findNearest() 找的時候還看不到敵人。")
+        raise GameError(f'技能名稱後面要放一個敵人，或兩個整數座標，例如 hero.castSkill("{name}", enemy)。')
+
+    def canCast(self, skill):
+        return _call("canCast", self._skill("canCast", skill))
+
+    def cooldownOf(self, skill):
+        return _call("cooldownOf", self._skill("cooldownOf", skill))
+
+    def _skill(self, command, skill):
+        if not isinstance(skill, str):
+            raise GameError(f'hero.{command}() 的括號裡要先放技能名稱，記得加引號，例如 hero.{command}("freeze")。')
+        return skill
+
     def findNearest(self):
         found = _call("findEnemy")
         return Enemy(found["id"]) if found else None
 
+    def searchGround(self):
+        return [Trap(x, y) for x, y in _call("findTraps")]
+
     def distanceTo(self, target):
+        if target is None:
+            raise GameError("沒有目標可以量距離。要先找到敵人或陷阱。")
         return _call("distance", target.x, target.y)
 
     x = property(lambda self: _call("entity", "hero")["x"])
     y = property(lambda self: _call("entity", "hero")["y"])
     health = property(lambda self: _call("entity", "hero")["health"])
+    mana = property(lambda self: _call("entity", "hero")["mana"])
 
 
 class _Output:

@@ -5,7 +5,7 @@
  * 任一播放位置都算得出同一個畫面，因此暫停、重播與拖曳時間軸都一致。
  * 距離單位為地圖格，時間單位為遊戲刻。
  */
-import type { Direction } from '../engine/world.ts';
+import type { Direction, WorldEvent } from '../engine/world.ts';
 import type { StageEntity, Timeline } from './stage.ts';
 
 const ZOOM = 1.75;
@@ -16,6 +16,8 @@ const HOLD_TICKS = 24;
 const FOLLOW = 0.22;
 
 const LENGTHS = { slash: 6, strike: 10, hit: 10, hurt: 10, block: 12, dodge: 12 };
+/** 技能特效顯示幾刻 */
+const MAGIC_TICKS = 16;
 const SHAKES: Partial<Record<EffectKind, number>> = { hit: 0.03, hurt: 0.06, block: 0.04 };
 /** 重擊撲出時，不論有沒有打中，畫面都會震動 */
 const HEAVY_SHAKE = 0.05;
@@ -38,6 +40,8 @@ export interface Moment {
   shake: { x: number; y: number };
   effects: (Effect & { progress: number; age: number })[];
   popups: (Popup & { progress: number })[];
+  /** 飛行中的箭與施放中的技能 */
+  events: (WorldEvent & { progress: number })[];
   /** 各角色目前動作已進行幾刻 */
   ages: Map<string, number>;
   /** 出招前衝、受擊後退的畫面位移 */
@@ -61,12 +65,14 @@ function directionBetween(from: StageEntity, to: StageEntity): Direction {
 export class BattleShow {
   private readonly effects: Effect[] = [];
   private readonly popups: Popup[] = [];
+  private readonly events: (WorldEvent & { start: number })[];
   /** 每一刻的鏡頭：拉近程度與注視點 */
   private readonly shots: { closeness: number; x: number; y: number }[] = [];
   /** 每一刻各角色目前動作的開始時間 */
   private readonly starts: Map<string, number>[] = [];
 
   constructor(timeline: Timeline) {
+    this.events = timeline.events.map((e) => ({ ...e, start: e.tick }));
     const fights: ({ x: number; y: number } | null)[] = [];
     let before = new Map<string, StageEntity>();
     for (let tick = 0; tick <= timeline.lastTick; tick++) {
@@ -168,6 +174,7 @@ export class BattleShow {
     return {
       closeness, shake, effects, offsets,
       camera: { zoom: 1 + (ZOOM - 1) * closeness, x: mix(a.x, b.x), y: mix(a.y, b.y) },
+      events: running(this.events, (e) => e.ticks ?? MAGIC_TICKS),
       popups: running(this.popups, () => POPUP_TICKS),
       ages: new Map([...this.starts[tick]!].map(([id, start]) => [id, time - start])),
     };

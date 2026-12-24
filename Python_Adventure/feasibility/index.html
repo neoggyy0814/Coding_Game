@@ -38,13 +38,15 @@
     <div id="portrait" role="img"></div>
     <div id="slots-left" class="slots"></div>
     <div id="slots-right" class="slots"></div>
+    <div id="totals" class="navy" aria-live="polite"></div>
   </div>
   <div class="ribbon equip-title"><h1 class="title">整裝出發</h1></div>
   <div class="frame navy bag-panel">
     <div class="crest"></div>
     <h2 class="title">背包</h2>
     <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
-    <div id="bag"></div>
+    <div id="bag-tabs" role="group" aria-label="背包分類"></div>
+    <div id="bag" tabindex="0" role="group" aria-label="背包裡的道具"></div>
     <div id="item-detail" class="paper" aria-live="polite"></div>
   </div>
   <div class="destination">即將前往<strong id="destination" class="title"></strong></div>
@@ -60,7 +62,7 @@
   <div class="frame stage"><canvas id="stage" width="1280" height="768" role="img" aria-label="遊戲畫面"></canvas></div>
   <div class="navy bar" id="status-bar" role="group" aria-label="勇者狀態">
     <img id="health-icon" alt=""><span>生命</span><div class="gauge"><div id="health-fill" class="health"></div></div><output id="health-value"></output>
-    <img id="magic-icon" alt=""><span>魔力<small>（示意）</small></span><div class="gauge"><div class="magic"></div></div><output>30</output>
+    <img id="magic-icon" alt=""><span>魔力</span><div class="gauge"><div id="mana-fill" class="magic"></div></div><output id="mana-value"></output>
   </div>
   <div class="navy bar" id="player">
     <button id="pause" class="blue" disabled><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1h4v14H3zM9 1h4v14H9z"/></svg><span id="pause-label">暫停</span></button>
@@ -89,7 +91,7 @@
     <div id="page-hero" class="page" hidden>
       <h2 class="title">角色資料</h2>
       <div class="paper sheet" tabindex="0" role="region" aria-label="角色資料內容">
-        <h3 class="title">數值 <small>生命以外為示意，尚未決定</small></h3><div id="stats" class="four"></div>
+        <h3 class="title">數值</h3><div id="stats" class="four"></div>
         <h3 class="title">身上的裝備</h3><div id="worn" class="four"></div>
         <h3 class="title">可以使用的指令</h3><ul id="commands"></ul>
       </div>

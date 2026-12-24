@@ -103,7 +103,7 @@ export class PythonRunner {
     return this.ready;
   }
 
-  async run(code: string, level: LevelData, gear: Gear = { shoes: null, shield: false }): Promise<RunResult> {
+  async run(code: string, level: LevelData, gear: Partial<Gear> = {}): Promise<RunResult> {
     await this.ready;
     if (this.pending) throw new Error('上一個程式還在執行。');
     const id = this.nextId++;

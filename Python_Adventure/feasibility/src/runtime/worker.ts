@@ -1,7 +1,7 @@
 /** 背景執行緒：同時容納 Python 與遊戲世界，因此指令可同步推進世界並取回最新狀態。 */
 import type { PyodideAPI } from 'pyodide';
 import runtimeSource from './student_runtime.py?raw';
-import { CommandError, World, WorldEndedError, type Direction, type Gear, type LevelData } from '../engine/world.ts';
+import { CommandError, World, WorldEndedError, type Cell, type Direction, type Gear, type LevelData } from '../engine/world.ts';
 import type { FromWorker, RunResult, ToWorker } from './protocol.ts';
 
 type RunFunction = (source: string, call: (name: string, args: string, line: number) => string, seed: number) => string;
@@ -43,7 +43,7 @@ async function init(assets: Extract<ToWorker, { type: 'init' }>['assets']): Prom
   });
 }
 
-function run(code: string, level: LevelData, gear: Gear): RunResult {
+function run(code: string, level: LevelData, gear: Partial<Gear>): RunResult {
   const started = performance.now();
   const world = new World(level, gear);
   const prints: RunResult['prints'] = [];
@@ -53,6 +53,11 @@ function run(code: string, level: LevelData, gear: Gear): RunResult {
       case 'move': return world.move(args[0] as Direction, line);
       case 'lookAt': return world.lookAt(args[0] as string, line);
       case 'attack': return world.attack(args[0] as string, line);
+      case 'shootArrow': return world.shootArrow(args[0] as string, line);
+      case 'castSkill': return world.castSkill(args[0] as string, args[1] as string | Cell | null, line);
+      case 'canCast': return world.canCast(args[0] as string);
+      case 'cooldownOf': return world.cooldownOf(args[0] as string);
+      case 'findTraps': return world.findTraps();
       case 'jumpForward': return world.jumpForward(line);
       case 'jumpPosition': return world.jumpPosition(args[0] as number, args[1] as number, line);
       case 'jumpHere': return world.jumpHere(line);

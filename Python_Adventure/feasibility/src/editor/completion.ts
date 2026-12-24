@@ -2,7 +2,16 @@
 import { insertCompletionText, pickedCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import type { EditorView } from '@codemirror/view';
-import { DIRECTIONS, ENEMY_PROPERTIES, HERO_COMMANDS, HERO_PROPERTIES, PYTHON_WORDS, keyIndex, type Command } from './commands.ts';
+import { DIRECTIONS, ENEMY_PROPERTIES, HERO_COMMANDS, HERO_PROPERTIES, LOCATE_PROPERTIES, PYTHON_WORDS, WORD_NEEDS, keyIndex, type Command } from './commands.ts';
+import { SKILLS } from '../engine/skills.ts';
+
+/** 依身上的裝備決定列出哪些候選；沒列出的仍然可以自己輸入 */
+let available: (needs: NonNullable<Command['needs']>) => boolean = () => true;
+let scroll: string | null = null;
+export function setAvailable(has: typeof available, scrollSkill: string | null): void {
+  available = has;
+  scroll = scrollSkill;
+}
 
 interface Candidate { option: Completion; key?: number; variable?: boolean }
 
@@ -20,7 +29,7 @@ function applyCommand(prefix: string, command: Command) {
   };
 }
 
-const commands = (prefix: string): Candidate[] => HERO_COMMANDS.map((command) => ({
+const commands = (prefix: string): Candidate[] => HERO_COMMANDS.filter(({ needs }) => !needs || available(needs)).map((command) => ({
   option: { label: command.name, detail: command.detail, type: 'method', apply: applyCommand(prefix, command) },
   key: keyIndex(command.name),
 }));
@@ -50,6 +59,13 @@ function match({ option, key, variable }: Candidate, typed: string): { rank: num
 }
 
 export function complete(context: CompletionContext): CompletionResult | null {
+  // 技能名稱：引號裡列出身上卷軸的技能
+  const skill = context.matchBefore(/(?:castSkill|canCast|cooldownOf)\(["']\w*$/);
+  if (skill && scroll) {
+    const from = skill.from + skill.text.search(/\w*$/);
+    const { name } = SKILLS[scroll as keyof typeof SKILLS];
+    return context.state.sliceDoc(from, context.pos) === scroll ? null : { from, options: [{ label: scroll, detail: name, type: 'text' }] };
+  }
   // 文字與註解裡不出現候選
   for (let node = syntaxTree(context.state).resolveInner(context.pos, -1); ; node = node.parent!) {
     if (/String|Comment/.test(node.name)) return null;
@@ -65,9 +81,9 @@ export function complete(context: CompletionContext): CompletionResult | null {
   // lookAt( 之後優先列出方向；key 為 1 表示略過開頭的引號
   const directions = /lookAt\(\s*$/.test(context.state.sliceDoc(Math.max(0, word.from - 20), word.from))
     ? words(DIRECTIONS, 'text').map((c) => ({ ...c, key: 1 })) : [];
-  if (owner === undefined) candidates = [...directions, ...variables(code), ...commands('hero.'), ...words(PYTHON_WORDS, 'keyword')];
+  if (owner === undefined) candidates = [...directions, ...variables(code), ...commands('hero.'), ...words(PYTHON_WORDS.filter(([word]) => !WORD_NEEDS[word] || available(WORD_NEEDS[word])), 'keyword')];
   else if (owner === 'hero') candidates = [...commands(''), ...words(HERO_PROPERTIES, 'property')];
-  else if (new RegExp(`\\b${owner}\\s*=\\s*hero\\s*\\.\\s*findNearest\\b`).test(code)) candidates = words(ENEMY_PROPERTIES, 'property');
+  else if (new RegExp(`\\b${owner}\\s*=\\s*hero\\s*\\.\\s*findNearest\\b`).test(code)) candidates = words(ENEMY_PROPERTIES.filter(([name]) => !LOCATE_PROPERTIES.includes(name) || available('locate')), 'property');
   else return null;
 
   // 已經完整打完就不再跳出，避免 Enter 無法換行

@@ -19,7 +19,7 @@
       "id": "small",
       "name": "小怪",
       "health": 30,
-      "damage": 5,
+      "damage": 11,
       "patrol": [
         [
           4,
@@ -31,7 +31,7 @@
       "id": "strong",
       "name": "強敵",
       "health": 200,
-      "damage": 30,
+      "damage": 36,
       "speed": "strong",
       "patrol": [
         [

@@ -30,7 +30,7 @@ test('音樂依畫面切換並從指定位置循環，結束時播短曲，音�
   page.on('pageerror', (e) => errors.push(e.message));
   const played = await listen(page);
   const loops = async () => (await played()).filter((p) => p.loop);
-  await enterLevel(page, 'test-03', ['鐵劍']);
+  await enterLevel(page, 'test-03', ['鐵盾']);
   await expect.poll(async () => (await loops()).map((p) => p.loopEnd)).toContain(65.954542); // 關卡音樂
   await page.click('#run');
   await expect.poll(async () => (await loops()).at(-1)?.loopEnd, { timeout: 30_000 }).toBe(46.214292); // 強敵音樂

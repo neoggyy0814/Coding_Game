@@ -1,9 +1,13 @@
 /** 編輯器自動完成使用的指令表。名稱須與 student_runtime.py 一致，由自動檢測核對。名稱為測試用，尚未定案。 */
+import type { Grant } from '../ui/loadout.ts';
+
 export interface Command {
   name: string;
   detail: string;
   /** 完成後填入的括號內容；| 為游標位置，沒有 | 時游標停在最後 */
   call: string;
+  /** 沒有這項能力時不列出；castSkill 為裝備卷軸 */
+  needs?: Grant | 'castSkill';
 }
 
 export const HERO_COMMANDS: Command[] = [
@@ -12,19 +16,26 @@ export const HERO_COMMANDS: Command[] = [
   { name: 'moveUp', detail: '往上走，可填格數', call: '()' },
   { name: 'moveDown', detail: '往下走，可填格數', call: '()' },
   { name: 'lookAt', detail: '原地轉向，填方向或敵人', call: '(|)' },
-  { name: 'waitMoment', detail: '原地等待，可填回合數', call: '()' },
-  { name: 'jumpForward', detail: '普通鞋：往前跳兩格', call: '()' },
-  { name: 'jumpPosition', detail: '升級鞋：跳到座標 x, y', call: '(|)' },
-  { name: 'jumpHere', detail: '特殊鞋：原地跳，閃避較久', call: '()' },
-  { name: 'shieldBlock', detail: '盾：舉盾擋下攻擊', call: '()' },
+  { name: 'waitMoment', detail: '原地等待，可填 0.5 的倍數', call: '()' },
+  { name: 'jumpForward', detail: '往前跳兩格', call: '()', needs: 'jumpForward' },
+  { name: 'jumpPosition', detail: '跳到座標 x, y，魔力 5', call: '(|)', needs: 'jumpPosition' },
+  { name: 'jumpHere', detail: '原地跳，閃避較久', call: '()', needs: 'jumpHere' },
+  { name: 'shieldBlock', detail: '舉盾擋下攻擊', call: '()', needs: 'shieldBlock' },
   { name: 'sayWords', detail: '說出一段文字', call: '("|")' },
   { name: 'attackEnemy', detail: '走到敵人旁邊，攻擊一次', call: '(|)' },
   { name: 'findNearest', detail: '找最近的敵人', call: '()' },
-  { name: 'distanceTo', detail: '與目標的距離', call: '(|)' },
+  { name: 'distanceTo', detail: '與目標的距離', call: '(|)', needs: 'locate' },
+  { name: 'searchGround', detail: '找出附近的陷阱', call: '()', needs: 'search' },
+  { name: 'shootArrow', detail: '站在原地射箭', call: '(|)', needs: 'shootArrow' },
+  { name: 'castSkill', detail: '施放技能，填名稱和目標', call: '("|")', needs: 'castSkill' },
+  { name: 'canCast', detail: '技能現在能不能用', call: '("|")', needs: 'canCast' },
+  { name: 'cooldownOf', detail: '技能還要等幾回合', call: '("|")', needs: 'cooldownOf' },
 ];
 
 export const DIRECTIONS: [string, string][] = [['"right"', '右邊'], ['"left"', '左邊'], ['"up"', '上面'], ['"down"', '下面']];
-export const HERO_PROPERTIES: [string, string][] = [['x', '勇者的橫向位置'], ['y', '勇者的縱向位置'], ['health', '勇者的生命']];
+export const HERO_PROPERTIES: [string, string][] = [['x', '勇者的橫向位置'], ['y', '勇者的縱向位置'], ['health', '勇者的生命'], ['mana', '勇者的魔力']];
+/** 敵人的座標要有「定位」才列出 */
+export const LOCATE_PROPERTIES = ['x', 'y'];
 export const ENEMY_PROPERTIES: [string, string][] = [['x', '敵人的橫向位置'], ['y', '敵人的縱向位置'], ['health', '敵人的生命'], ['name', '敵人的名字'], ['preparing', '敵人是否正要出招']];
 
 export const PYTHON_WORDS: [string, string][] = [
@@ -33,6 +44,11 @@ export const PYTHON_WORDS: [string, string][] = [
   ['break', '跳出迴圈'], ['continue', '直接進行下一輪'], ['def', '定義函式'], ['return', '傳回結果'],
   ['print', '顯示內容'], ['range', '產生一串數字'], ['len', '長度'],
 ];
+
+/** 要戴護手才列出的 Python 關鍵字 */
+export const WORD_NEEDS: Record<string, Grant> = {
+  for: 'loop', while: 'loop', in: 'loop', break: 'loop', continue: 'loop', range: 'loop', if: 'if', elif: 'if', else: 'if',
+};
 
 /** 代表字母的位置：每個指令名稱都有一個大寫字母（使用者 2026-12-23 要求） */
 export function keyIndex(name: string): number {

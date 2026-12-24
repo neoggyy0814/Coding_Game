@@ -95,17 +95,29 @@ export async function runChecks(
     const field = { ...level, tiles: ['#######', '#.o...#', '#.....#', '#######'], hero: { x: 1, y: 1, health: 100 }, goal: { x: 0, y: 0 },
       enemies: [{ id: 'e', name: '敵人', health: 20, patrol: [[5, 2]] as [number, number][], attack: 'lasting' as const }] };
     const where = async (code: string, shoes: Gear['shoes']) => (await runner.run(`${code}\nprint(hero.x, hero.y)\n`, field, { shoes, shield: false })).prints[0]?.text;
-    expect((await where('hero.jumpForward()', 'normal')) === '3 1', '普通鞋落點不符');
-    expect((await where('hero.jumpPosition(2, 2)', 'upgraded')) === '2 2', '升級鞋落點不符');
+    expect((await where('hero.jumpForward()', 'normal')) === '3 1', '皮鞋落點不符');
+    expect((await where('hero.jumpPosition(2, 2)', 'upgraded')) === '2 2', '飛翔鞋落點不符');
     const fight = await runner.run(
       'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nfor n in range(3):\n    while not enemy.preparing:\n        hero.waitMoment(0.5)\n    hero.waitMoment(0.5)\n    hero.jumpHere()\nprint(hero.health)\n', field, { shoes: 'special', shield: false });
     expect(fight.prints[0]?.text === '100', `閃避後的生命不符：${fight.prints[0]?.text ?? fight.error?.message}`);
-    const wrong = (await runner.run('hero.moveDown()\nhero.jumpForward()\n', field, { shoes: 'special', shield: false })).error;
-    expect(wrong?.line === 2 && wrong.message.includes('普通鞋'), `提示不符：${wrong?.message}`);
+    const wrong = (await runner.run('hero.moveDown()\nhero.jumpPosition(2, 2)\n', field, { shoes: 'special', shield: false })).error;
+    expect(wrong?.line === 2 && wrong.message.includes('飛翔鞋'), `提示不符：${wrong?.message}`);
     const block = 'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nwhile not enemy.preparing:\n    hero.waitMoment(0.5)\nprint(hero.shieldBlock(), hero.health)\n';
     expect((await runner.run(block, field, { shoes: null, shield: true })).prints[0]?.text === 'True 100', '格擋結果不符');
     expect((await runner.run(block, field)).error?.message.includes('要拿著盾'), '沒有盾時應提示錯誤');
     return '落點正確；連續三次躲過持續攻擊，生命未減少；格擋不受傷；裝備不對時提示錯誤行號';
+  });
+
+  await check('skills', '射擊、卷軸、冷卻與找陷阱', async () => {
+    const field = { ...level, tiles: ['########', '#......#', '#......#', '########'], hiddenTraps: [[2, 2]] as [number, number][], hero: { x: 1, y: 1, health: 100 }, goal: { x: 0, y: 0 },
+      enemies: [{ id: 'e', name: '敵人', health: 100, defense: 2, patrol: [[6, 1]] as [number, number][] }] };
+    const print = async (code: string, gear: Partial<Gear>) => { const r = await runner.run(code, field, gear); return r.error?.message ?? r.prints.map((p) => p.text).join('|'); };
+    expect((await print('enemy = hero.findNearest()\nhero.shootArrow(enemy)\nprint(enemy.health)\n', { arrow: { damage: 10, range: 6 } })) === '92', '射擊結果不符');
+    const cast = await print('enemy = hero.findNearest()\nprint(hero.castSkill("freeze", enemy), enemy.health, hero.mana)\nprint(hero.canCast("freeze"), hero.cooldownOf("freeze"))\nprint(hero.castSkill("freeze", enemy))\n', { scroll: 'freeze', mana: 60 });
+    expect(cast === 'True 90 40|False 2.0|False' || cast === 'True 90 40|False 2|False', `冰凍結果不符：${cast}`);
+    expect((await print('for trap in hero.searchGround():\n    print(trap.x, trap.y, hero.distanceTo(trap))\n', {})) === '2 2 2', '找陷阱結果不符');
+    expect((await print('hero.castSkill("light")\n', {})).includes('照明術'), '沒有卷軸時應提示');
+    return '射擊扣除防禦；冰凍扣魔力並開始冷卻，冷卻中不能再用；找得到隱藏的陷阱';
   });
 
   await check('deterministic', '相同程式結果一致，且可只憑指令紀錄重播', async () => {
@@ -194,7 +206,8 @@ export async function runChecks(
     const expected = [names([...HERO_COMMANDS.map((c) => c.name), ...HERO_PROPERTIES.map(([n]) => n)]), names(ENEMY_PROPERTIES.map(([n]) => n))].join('|');
     expect(out === expected, `Python：${out}；指令表：${expected}`);
     expect(HERO_COMMANDS.every((c) => /^[a-z]+[A-Z][a-z]+$/.test(c.name)), '有指令缺少代表字母，或大寫字母超過一個');
-    const keys = HERO_COMMANDS.map((c) => c.name.replace(/[^A-Z]/g, ''));
+    // 射擊與轉向共用 A（使用者 2026-12-23 同意），其餘不重複
+    const keys = HERO_COMMANDS.filter((c) => c.name !== 'shootArrow').map((c) => c.name.replace(/[^A-Z]/g, ''));
     expect(new Set(keys).size === keys.length, `代表字母重複：${keys.join('')}`);
     const { error } = await run('hero.moveright()\n');
     expect(error?.message.includes('大小寫') && error.message.includes('moveRight'), `大小寫提示不符：${error?.message}`);

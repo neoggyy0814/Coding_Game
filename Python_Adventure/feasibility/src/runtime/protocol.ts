@@ -27,7 +27,7 @@ export interface RunResult {
 
 export type ToWorker =
   | { type: 'init'; assets: Omit<RuntimeAssets, 'worker'> }
-  | { type: 'run'; id: number; code: string; level: LevelData; gear: Gear };
+  | { type: 'run'; id: number; code: string; level: LevelData; gear: Partial<Gear> };
 
 export type FromWorker =
   | { type: 'ready'; pythonVersion: string; bootMs: number }

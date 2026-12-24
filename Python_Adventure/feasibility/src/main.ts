@@ -5,6 +5,7 @@ import { soundCues } from './audio/cues.ts';
 import { AudioPlayer } from './audio/player.ts';
 import worldMap from '../map/world-map.json';
 import { runChecks, type CheckResult } from './checks.ts';
+import { setAvailable } from './editor/completion.ts';
 import { CodeEditor } from './editor/editor.ts';
 import { TICKS_PER_SECOND, World, type LevelData } from './engine/world.ts';
 import { WorldRoute, levelTitle } from './map/route.ts';
@@ -15,7 +16,7 @@ import type { RunResult } from './runtime/protocol.ts';
 import { PythonRunner, RunStoppedError } from './runtime/runner.ts';
 import { EquipScreen } from './ui/equip-screen.ts';
 import { MapScreen } from './ui/map-screen.ts';
-import { Loadout } from './ui/loadout.ts';
+import { ITEMS, Loadout } from './ui/loadout.ts';
 import { SidePanel } from './ui/side-panel.ts';
 import { SoundPanel } from './ui/sound-panel.ts';
 
@@ -61,8 +62,9 @@ const audio = new AudioPlayer();
 const soundPanel = new SoundPanel(audio);
 audio.music('world');
 
+const loadout = new Loadout();
 let result: RunResult | null = null;
-let timeline = new Timeline(new World(level).frames);
+let timeline = new Timeline(new World(level, loadout.gear).frames);
 let show = new BattleShow(timeline);
 let cues = soundCues(timeline);
 /** 下一個還沒播的音效 */
@@ -94,10 +96,12 @@ function playCues(): void {
 
 function drawLevel(now: number): void {
   const entities = timeline.at(position);
-  stage.draw(level, entities, now / 1000, show.at(position), timeline.spentAt(position));
-  const { health, maxHealth } = entities.find((e) => e.id === 'hero')!;
+  stage.draw(level, entities, now / 1000, show.at(position), timeline.groundAt(position));
+  const { health, maxHealth, mana = 0, maxMana = 0 } = entities.find((e) => e.id === 'hero')!;
   $('health-fill').style.width = `${(health / maxHealth) * 100}%`;
   $('health-value').textContent = String(health);
+  $('mana-fill').style.width = `${maxMana ? (mana / maxMana) * 100 : 0}%`;
+  $('mana-value').textContent = String(mana);
   seek.value = String(position);
   $('clock').textContent = `${(position / TICKS_PER_SECOND).toFixed(1)} 秒`;
   if (result) {
@@ -131,7 +135,7 @@ function openLevel(next: LevelData): void {
 /** 關卡回到一開始的狀態，不影響程式碼 */
 function restart(): void {
   result = null;
-  timeline = new Timeline(new World(level).frames);
+  timeline = new Timeline(new World(level, loadout.gear).frames);
   show = new BattleShow(timeline);
   position = 0;
   playing = false;
@@ -147,16 +151,20 @@ function restart(): void {
 
 const equipment = new Map<string, Equipment>();
 for (const [id, info] of Object.entries(equipmentInfo.items)) equipment.set(id, await loadEquipment(info as EquipmentInfo, imageUrls));
+// 暫用的手持圖，握持點與正式的劍相同
+for (const { held } of Object.values(ITEMS)) {
+  if (held?.startsWith('temp_')) equipment.set(held, await loadEquipment({ slot: 'sword', name: held, images: { right: `${held}_256.png` }, grip: { x: 128, y: 192 } }, imageUrls));
+}
 
 const map = new MapScreen(route, mapImages, sprite, levels, {
   arrive: (next) => setDestination(next),
   step: () => audio.play('step'),
 });
-const loadout = new Loadout();
 const panel = new SidePanel(loadout, imageUrls);
 const applyLoadout = () => {
-  const { main, off } = loadout.worn;
-  stage.equipped = map.equipped = { sword: equipment.get(main ?? ''), shield: equipment.get(off ?? '') };
+  const [main, off] = [ITEMS[loadout.worn.main ?? ''], ITEMS[loadout.worn.off ?? '']];
+  stage.equipped = map.equipped = { sword: equipment.get(main?.held ?? ''), shield: off?.part === '副手' ? equipment.get(off.held ?? '') : undefined };
+  setAvailable((needs) => panel.isShown(needs), loadout.gear.scroll);
 };
 new EquipScreen($('equip-screen'), loadout, imageUrls, applyLoadout);
 applyLoadout();
