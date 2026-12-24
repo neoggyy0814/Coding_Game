@@ -32,6 +32,7 @@ export const GRANTS = {
   jumpHere: { name: '原地跳', limited: true, text: '原地跳起，閃避攻擊。', usage: 'hero.jumpHere()' },
   loop: { name: '循環', limited: false, text: '重複做同樣的事。', usage: 'while True:' },
   if: { name: '如果', limited: false, text: '看情況決定要做什麼。', usage: 'if … else' },
+  compare: { name: '比較', limited: false, text: '比大小：> 大於、< 小於、== 等於（兩個等號）。可以比生命、魔力和距離。', usage: 'if enemy.health > 10:' },
   canCast: { name: '確認', limited: false, text: '查技能現在能不能用。', usage: 'hero.canCast("技能")' },
   cooldownOf: { name: '計時', limited: false, text: '查技能還要等幾回合。', usage: 'hero.cooldownOf("技能")' },
   locate: { name: '定位', limited: false, text: '得知目標的距離和座標。', usage: 'hero.distanceTo(enemy)' },
@@ -62,7 +63,7 @@ export interface Item {
   /** 拿在手上的外觀 */
   held?: string;
 }
-export interface JobInfo { id: Job; name: string; health: number; mana: number; attack: number; defense: number }
+export interface JobInfo { id: Job; name: string; health: number; mana: number; attack: number; defense: number; skill?: SkillId }
 
 export const ITEMS = Object.fromEntries((data.items as Item[]).map((item) => [item.id, item]));
 export const JOBS = data.jobs as JobInfo[];
@@ -132,7 +133,8 @@ export class Loadout {
       sight: SIGHT_RANGE + sum('sight'),
       shoes: items.find((i) => i.shoes)?.shoes ?? null,
       shield: this.has('shieldBlock'),
-      scroll: items.find((i) => i.scroll)?.scroll ?? null,
+      skills: [...items.flatMap((i) => i.scroll ?? []), ...(job.skill ? [job.skill] : [])],
+      trapSense: job.id === 'thief',
     };
   }
 

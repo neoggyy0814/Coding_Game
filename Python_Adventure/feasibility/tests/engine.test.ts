@@ -784,7 +784,7 @@ test('射箭：花 1 回合，站在原地，箭飛到才扣血；太遠或沒�
 });
 
 test('冰凍：扣 10 並停住 2 回合，冷卻 2 回合；冷卻中或魔力不夠時花半回合', () => {
-  const world = arena({ scroll: 'freeze', mana: 50 }, { chase: true, patrol: [[6, 2]], damage: 20 });
+  const world = arena({ skills: ['freeze'], mana: 50 }, { chase: true, patrol: [[6, 2]], damage: 20 });
   assert.equal(world.castSkill('freeze', 'foe'), true);
   assert.deepEqual([world.tick, world.hero.mana, foeOf(world).health, foeOf(world).action, world.cooldownOf('freeze'), world.canCast('freeze')], [20, 30, 90, 'frozen', 2, false]);
   const { x } = foeOf(world);
@@ -798,7 +798,7 @@ test('冰凍：扣 10 並停住 2 回合，冷卻 2 回合；冷卻中或魔力�
   assert.throws(() => world.castSkill('lightning', 'foe'), /閃電卷軸/);
   assert.throws(() => world.castSkill('fly'), /沒有「fly」/);
   assert.throws(() => world.castSkill('freeze'), /一個敵人/);
-  const poor = arena({ scroll: 'freeze', mana: 19 });
+  const poor = arena({ skills: ['freeze'], mana: 19 });
   assert.equal(poor.castSkill('freeze', 'foe'), false);
   assert.deepEqual([poor.tick, poor.hero.mana, foeOf(poor).health], [10, 19, 100]);
   assert.deepEqual(replay(world.level, world.commands, world.gear).frames, world.frames);
@@ -806,24 +806,24 @@ test('冰凍：扣 10 並停住 2 回合，冷卻 2 回合；冷卻中或魔力�
 
 test('冰凍能打斷預備中的攻擊；施法中受傷則中斷，不扣魔力', () => {
   const beside = { patrol: [[2, 2]] as [number, number][], damage: 20 };
-  const quick = arena({ scroll: 'freeze' }, beside);
+  const quick = arena({ skills: ['freeze'] }, beside);
   // 敵人預備 1 回合，與施法同時完成，仍以敵人被凍住為準
   assert.equal(quick.castSkill('freeze', 'foe'), true);
   quick.wait(2);
   assert.equal(quick.hero.health, 100);
-  const slow = arena({ scroll: 'lightning', mana: 60 }, beside);
+  const slow = arena({ skills: ['lightning'], mana: 60 }, beside);
   assert.equal(slow.castSkill('lightning', 'foe'), false);
   assert.deepEqual([slow.hero.health, slow.hero.mana, foeOf(slow).health, slow.tick % 10, slow.canCast('lightning')], [80, 60, 100, 0, true]);
 });
 
 test('閃電可指定座標；護盾等於格擋；傳送不能超過 5 格或到不能站的地方', () => {
-  const bolt = arena({ scroll: 'lightning', mana: 60 });
+  const bolt = arena({ skills: ['lightning'], mana: 60 });
   assert.equal(bolt.castSkill('lightning', [5, 2]), true);
   assert.deepEqual([foeOf(bolt).health, bolt.tick], [50, 30]);
-  const barrier = arena({ scroll: 'shield' }, { patrol: [[2, 2]], damage: 20 });
+  const barrier = arena({ skills: ['shield'] }, { patrol: [[2, 2]], damage: 20 });
   assert.equal(barrier.castSkill('shield'), true);
   assert.deepEqual([barrier.hero.health, barrier.hero.mana, barrier.cooldownOf('shield')], [100, 15, 1]);
-  const mage = arena({ scroll: 'teleport', mana: 50 });
+  const mage = arena({ skills: ['teleport'], mana: 50 });
   for (const cell of [[7, 2], [5, 2], [1, 2], [1, 0]] as Cell[]) assert.throws(() => mage.castSkill('teleport', cell), CommandError);
   assert.equal(mage.tick, 0);
   assert.equal(mage.castSkill('teleport', [4, 1]), true);
@@ -844,7 +844,7 @@ test('隱藏的陷阱：找到前不避開；眼鏡範圍內與探知都找得�
   assert.deepEqual(near.findTraps(), [[3, 2]]);
   assert.equal(near.tick, 0);
   assert.deepEqual(arena({ sight: 12 }, {}, change).findTraps(), [[3, 2], [10, 1]]);
-  const detect = arena({ scroll: 'detect' }, {}, change);
+  const detect = arena({ skills: ['detect'] }, {}, change);
   detect.castSkill('detect');
   assert.deepEqual(reveals(detect), [[3, 2], [10, 1]]);
   const blind = arena({}, {}, change);
@@ -856,7 +856,7 @@ test('隱藏的陷阱：找到前不避開；眼鏡範圍內與探知都找得�
 
 test('迷霧：只看得到 2 格，照明後看得到照亮的地方；敵人不受影響', () => {
   const foggy = { fog: true };
-  const world = arena({ scroll: 'light' }, {}, foggy);
+  const world = arena({ skills: ['light'] }, {}, foggy);
   assert.equal(world.findEnemy(), null);
   world.castSkill('light');
   assert.equal(world.findEnemy()!.id, 'foe');
@@ -867,7 +867,7 @@ test('迷霧：只看得到 2 格，照明後看得到照亮的地方；敵人�
 
 test('職業與裝備：加總數值、換職業時卸下不能用的裝備、盜賊可拿兩把匕首', () => {
   const loadout = new Loadout();
-  assert.deepEqual(loadout.gear, { health: 105, mana: 20, attack: 10, defense: 6, arrow: null, sight: 6, shoes: 'normal', shield: true, scroll: null });
+  assert.deepEqual(loadout.gear, { health: 105, mana: 20, attack: 10, defense: 6, arrow: null, sight: 6, shoes: 'normal', shield: true, skills: [], trapSense: false });
   assert.ok(!loadout.usable.includes('staff_wood'));
   loadout.setJob('archer');
   assert.deepEqual([loadout.worn.main, loadout.worn.off, loadout.worn.body], [undefined, undefined, 'body_cloth']);
@@ -885,7 +885,10 @@ test('職業與裝備：加總數值、換職業時卸下不能用的裝備、�
   assert.deepEqual([loadout.worn.main, loadout.worn.off], ['dagger', undefined], '只有盜賊能拿兩把');
   loadout.wear('staff_wood', 'main');
   loadout.wear('scroll_freeze');
-  assert.deepEqual([loadout.gear.scroll, loadout.gear.mana], ['freeze', 85]);
+  assert.deepEqual([loadout.gear.skills, loadout.gear.mana], [['freeze', 'fireball'], 85]);
+  assert.ok(loadout.has('compare'));
+  loadout.wear('staff_silver', 'main');
+  assert.ok(loadout.has('compare') && loadout.gear.mana === 100);
   const count = Object.values(loadout.worn).length;
   loadout.setJob('hero');
   assert.equal(new Set(Object.values(loadout.worn)).size, Object.values(loadout.worn).length);
@@ -899,4 +902,92 @@ test('裝備資料：圖檔都存在，每個職業都有武器', () => {
     if (held?.startsWith('temp_')) assert.ok(files.has(`${held}_256.png`) && files.has(`${held}_512.png`), name);
   }
   for (const { id } of JOBS) assert.ok(Object.values(ITEMS).some((i) => i.part === '主手' && i.jobs.includes(id)), id);
+});
+
+// ── 職業技能 ──
+
+test('戰吼：5 回合內近戰攻擊加一半，小數捨去；施法不會被打斷', () => {
+  const world = arena({ skills: ['warcry'], attack: 15, mana: 10 }, { patrol: [[2, 2]] });
+  assert.equal(world.castSkill('warcry'), true);
+  assert.deepEqual([world.tick, world.hero.mana, world.hero.boosted], [10, 5, true]);
+  world.attack('foe');
+  assert.equal(foeOf(world).health, 78);
+  world.wait(4.5);
+  assert.equal(world.hero.boosted, false);
+  world.attack('foe');
+  assert.equal(foeOf(world).health, 63);
+  const hit = arena({ skills: ['warcry'] }, { patrol: [[2, 2]] });
+  hit.wait(0.5); // 敵人在第 20 刻出招，正好落在施法時
+  assert.equal(hit.castSkill('warcry'), true);
+  assert.equal(hit.hero.boosted, true);
+});
+
+test('火球：打中路上第一個敵人，牆會擋住，可指定座標；打的是丟出時的位置', () => {
+  const mage = { skills: ['fireball'] as Gear['skills'], mana: 100 };
+  const world = arena(mage);
+  assert.equal(world.castSkill('fireball', 'foe'), true);
+  assert.deepEqual([world.tick, world.hero.mana, foeOf(world).health, world.cooldownOf('fireball')], [20, 90, 80, 1]);
+  const far = { id: 'far', name: '後面的敵人', health: 100, patrol: [[6, 2]] as Cell[] };
+  const near = { id: 'foe', name: '前面的敵人', health: 100, patrol: [[4, 2]] as Cell[] };
+  const blocked = arena(mage, {}, { enemies: [far, near] });
+  blocked.castSkill('fireball', 'far');
+  assert.deepEqual([foeOf(blocked).health, blocked.entity('far')!.health], [80, 100]);
+  const empty = arena(mage);
+  assert.equal(empty.castSkill('fireball', [3, 1]), true);
+  assert.deepEqual([foeOf(empty).health, empty.hero.mana], [100, 90]);
+  const walled = arena(mage, {}, { tiles: ['############', '#..........#', '#..#.......#', '#..........#', '############'] });
+  walled.castSkill('fireball', [5, 2]);
+  assert.equal(foeOf(walled).health, 100);
+  assert.throws(() => arena({}).castSkill('fireball', 'foe'), /只有魔法師/);
+  assert.throws(() => arena({}).castSkill('bless'), /不用施放/);
+  // 追過來的敵人在火球飛行時仍在移動，還是打得中
+  const chased = arena(mage, { chase: true, patrol: [[7, 2]] });
+  chased.castSkill('fireball', 'foe');
+  assert.equal(foeOf(chased).health, 80);
+  assert.deepEqual(replay(chased.level, chased.commands, chased.gear).frames, chased.frames);
+});
+
+test('設置：陷阱放在腳下，勇者自己踩沒事，敵人踩到扣 20 一次', () => {
+  const own = arena({ skills: ['trap'] });
+  assert.equal(own.castSkill('trap'), true);
+  own.move('right'); own.move('left');
+  assert.equal(own.hero.health, 100);
+  const chased = (health: number) => {
+    const world = arena({ skills: ['trap'] }, { chase: true, patrol: [[9, 2]], health }, { hero: { x: 3, y: 2, health: 100 } });
+    world.castSkill('trap');
+    world.move('left'); world.move('left');
+    world.wait(4);
+    return world;
+  };
+  const world = chased(30);
+  assert.equal(foeOf(world).health, 10);
+  const timeline = new Timeline(world.frames, world.tick);
+  assert.deepEqual([timeline.groundAt(45).placed, timeline.groundAt(world.tick).placed], [[[3, 2]], []]);
+  const weak = foeOf(chased(20));
+  assert.deepEqual([weak.health, weak.action, weak.x], [0, 'dead', 3]);
+});
+
+test('解除：盜賊一開始就看得見隱藏的陷阱，解除面前的一格；面前沒有陷阱時提示', () => {
+  const change = { hiddenTraps: [[2, 2]] as Cell[] };
+  const thief = arena({ skills: ['disarm'], trapSense: true }, {}, change);
+  assert.deepEqual(new Timeline(thief.frames).groundAt(0).revealed, [[2, 2]]);
+  assert.equal(thief.castSkill('disarm'), true);
+  assert.deepEqual([thief.tick, thief.hero.mana], [40, 10]);
+  thief.move('right');
+  assert.equal(thief.hero.health, 100);
+  assert.equal(thief.castSkill('disarm'), false);
+  assert.equal(thief.hero.mana, 10);
+  const again = arena({}, {}, { ...change, knownTraps: [[2, 2]] });
+  assert.deepEqual(new Timeline(again.frames).groundAt(0).revealed, [[2, 2]], '踩過的陷阱重新執行時會標示');
+});
+
+test('恢復：加 50，不超過上限', () => {
+  const monk = arena({ skills: ['heal'], health: 90, mana: 50 }, {}, { hiddenTraps: [[2, 2]], obstacles: { '^': { damage: 70 } } });
+  monk.move('right');
+  assert.equal(monk.hero.health, 20);
+  monk.castSkill('heal');
+  assert.equal(monk.hero.health, 70);
+  monk.wait(3);
+  monk.castSkill('heal');
+  assert.deepEqual([monk.hero.health, monk.hero.mana], [90, 30]);
 });

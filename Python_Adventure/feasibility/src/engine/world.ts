@@ -6,7 +6,7 @@
  *   因此指令返回時，世界已是動作完成後的狀態，學生接著查詢就會得到新值。
  * - 每刻只記錄有變動的角色，供畫面播放。
  */
-import { FREEZE_TURNS, LIGHT_RANGE, SKILLS, type SkillId, type SkillRule } from './skills.ts';
+import { FREEZE_TURNS, HEAL, LIGHT_RANGE, SKILLS, WARCRY, type SkillId, type SkillRule } from './skills.ts';
 
 export const TICKS_PER_SECOND = 20; // 候選值，尚未定案
 
@@ -18,10 +18,12 @@ const STEP_TICKS = HALF_TURN;
 const ATTACK_TICKS = HALF_TURN;
 const ATTACK_HIT_TICK = 5;
 const SAY_TICKS = TURN_TICKS;
-/** 射箭：拉弓後放箭，箭每刻飛幾格，之後收弓 */
+/** 射箭：拉弓後放箭，之後收弓 */
 const SHOOT_TICKS = TURN_TICKS;
 const RELEASE_TICK = HALF_TURN;
-const ARROW_SPEED = 2;
+/** 箭與火球每刻飛幾格 */
+const FLIGHT_SPEED = 2;
+const flightTicks = (cells: number) => Math.max(1, Math.ceil(cells / FLIGHT_SPEED));
 /** 發現勇者後先愣住多久才追 */
 const ALERT_TICKS = HALF_TURN;
 const ENEMY_DAMAGE = 5;
@@ -86,10 +88,12 @@ export interface Gear {
   sight: number;
   shoes: Shoes | null;
   shield: boolean;
-  /** 副手的卷軸 */
-  scroll: SkillId | null;
+  /** 卷軸與職業技能 */
+  skills: SkillId[];
+  /** 看得見對方設置的陷阱（盜賊） */
+  trapSense: boolean;
 }
-const BASE_GEAR: Gear = { mana: 20, attack: 10, defense: 0, arrow: null, sight: SIGHT_RANGE, shoes: null, shield: false, scroll: null };
+const BASE_GEAR: Gear = { mana: 20, attack: 10, defense: 0, arrow: null, sight: SIGHT_RANGE, shoes: null, shield: false, skills: [], trapSense: false };
 
 export type Direction = 'right' | 'left' | 'up' | 'down';
 const DELTA: Record<Direction, readonly [number, number]> = {
@@ -127,8 +131,10 @@ export interface LevelData {
   background?: string;
   /** 每列一個字串：. 地面、# 牆等高的障礙物、o 坑洞、^ 陷阱、* 荊棘、~ 水面；只有 # 會遮住視線、不能跳過 */
   tiles: string[];
-  /** 藏在地面下的陷阱；找出來或踩到之前，畫面上看不到，勇者也不會避開 */
+  /** 敵方藏起來的陷阱；找出來或踩到之前，畫面上看不到，勇者也不會避開。盜賊一開始就看得見 */
   hiddenTraps?: [number, number][];
+  /** 上次執行時踩過的隱藏陷阱，這次先標示出來 */
+  knownTraps?: [number, number][];
   /** 整關有迷霧 */
   fog?: boolean;
   /** 這一關的障礙效果，只寫要改的項目，其餘用預設值 */
@@ -176,13 +182,15 @@ export interface EntityState {
   /** 只有勇者有魔力 */
   mana?: number;
   maxMana?: number;
+  /** 戰吼生效中 */
+  boosted?: boolean;
   say: string | null;
   /** 頭上短暫顯示的戰鬥結果，例如 MISS */
   note: string | null;
 }
 
-/** 畫面要演出、但看不出角色狀態變化的事。reveal 為找到陷阱，ticks 為箭飛行的刻數 */
-export interface WorldEvent { kind: 'arrow' | 'reveal' | Exclude<SkillId, 'shield'>; from: Cell; to: Cell; ticks?: number }
+/** 畫面要演出、但看不出角色狀態變化的事。reveal 為找到陷阱，sprung 為敵人踩到勇者放的陷阱，ticks 為箭與火球飛行的刻數 */
+export interface WorldEvent { kind: 'arrow' | 'reveal' | 'sprung' | Exclude<SkillId, 'shield'>; from: Cell; to: Cell; ticks?: number }
 /** spent：這一刻失效的陷阱 */
 export interface Frame { tick: number; changed: EntityState[]; spent?: Cell; events?: WorldEvent[] }
 export type Outcome = 'running' | 'won' | 'lost' | 'timeUp';
@@ -193,6 +201,8 @@ export class WorldEndedError extends Error {}
 export class CommandError extends Error {}
 
 export type Cell = [number, number];
+/** 施法完成當下就生效的技能；護盾與火球另外處理 */
+type InstantSkill = Exclude<SkillId, 'shield' | 'fireball'>;
 /** 正在走的一格，由一格中央走到另一格中央 */
 interface Step { from: Cell; to: Cell; ticks: number; total: number }
 
@@ -257,6 +267,9 @@ export class World {
   private justSpent: Cell | null = null;
   /** 找到的隱藏陷阱 */
   private readonly revealed = new Set<string>();
+  /** 勇者放的陷阱，敵人看不到 */
+  private readonly traps = new Set<string>();
+  private boostUntil = 0;
   /** 照明放置的位置 */
   private readonly lights: Cell[] = [];
   private events: WorldEvent[] = [];
@@ -285,6 +298,7 @@ export class World {
       activeTicks: ENEMY_ATTACKS[e.attack ?? 'instant'], damage: e.damage ?? ENEMY_DAMAGE, defense: e.defense ?? 0, frozenUntil: 0,
       speed: ENEMY_SPEEDS[e.speed ?? 'normal'], charge: e.charge ?? null, strikes: 0, elapsed: 0, cooldown: 0, resolved: false, dodged: false,
     }));
+    for (const cell of this.gear.trapSense ? level.hiddenTraps ?? [] : level.knownTraps ?? []) this.markTrap(...cell);
     this.record();
   }
 
@@ -390,26 +404,35 @@ export class World {
   }
 
   private reveal(x: number, y: number): void {
-    if (!this.isHiddenTrap(x, y) || this.revealed.has([x, y].join())) return;
+    if (this.markTrap(x, y)) this.record();
+  }
+
+  private markTrap(x: number, y: number): boolean {
+    if (!this.isHiddenTrap(x, y) || this.revealed.has([x, y].join())) return false;
     this.revealed.add([x, y].join());
     this.events.push({ kind: 'reveal', from: [x, y], to: [x, y] });
-    this.record();
+    return true;
   }
 
   /** 勇者與目標兩格中心的連線是否暢通；不檢查勇者所在的格子 */
   private isLineClear(other: { x: number; y: number }, blocks: (x: number, y: number) => boolean): boolean {
+    return this.lineTo(other).every(({ cell, corners }) => !corners?.every((c) => blocks(...c)) && !blocks(...cell));
+  }
+
+  /** 從勇者到目標依序經過的格子；剛好穿過格角時，corners 為兩側的格子 */
+  private lineTo(other: { x: number; y: number }): { cell: Cell; corners?: [Cell, Cell] }[] {
+    const line: { cell: Cell; corners?: [Cell, Cell] }[] = [];
     let [x, y] = [Math.round(this.hero.x), Math.round(this.hero.y)];
     const [dx, dy] = [Math.round(other.x) - x, Math.round(other.y) - y];
     const [nx, ny, sx, sy] = [Math.abs(dx), Math.abs(dy), Math.sign(dx), Math.sign(dy)];
-    // 沿連線逐格前進；剛好穿過格角時，兩側都擋住才算不通
     for (let ix = 0, iy = 0; ix < nx || iy < ny;) {
       const side = (1 + 2 * ix) * ny - (1 + 2 * iy) * nx;
-      if (side === 0 && blocks(x + sx, y) && blocks(x, y + sy)) return false;
+      const corners: [Cell, Cell] | undefined = side === 0 ? [[x + sx, y], [x, y + sy]] : undefined;
       if (side <= 0) { x += sx; ix++; }
       if (side >= 0) { y += sy; iy++; }
-      if (blocks(x, y)) return false;
+      line.push({ cell: [x, y], corners });
     }
-    return true;
+    return line;
   }
 
   /** 面對目標的方向：取相差格數較多的一軸，相同時取左右；同一格則維持原面向 */
@@ -500,12 +523,17 @@ export class World {
     for (let i = 1; i <= ATTACK_TICKS; i++) {
       if (i === ATTACK_HIT_TICK && target.state.health > 0 && this.distance(target.state) <= MELEE_RANGE) {
         hit = true;
-        this.hitEnemy(target, Math.max(1, this.gear.attack - target.defense));
+        this.hitEnemy(target, Math.max(1, this.attackPower - target.defense));
       }
       if (i === ATTACK_TICKS) this.hero.action = 'idle';
       this.advance();
     }
     return hit;
+  }
+
+  /** 近戰攻擊力；戰吼時加一半，小數捨去 */
+  private get attackPower(): number {
+    return Math.floor(this.gear.attack * (this.hero.boosted ? WARCRY.rate : 1));
   }
 
   /** 露出破綻時傷害加倍 */
@@ -532,7 +560,7 @@ export class World {
     let landing = 0;
     for (let i = 1; i <= SHOOT_TICKS; i++) {
       if (i === RELEASE_TICK) {
-        const ticks = Math.max(1, Math.ceil(this.distance(target.state) / ARROW_SPEED));
+        const ticks = flightTicks(this.distance(target.state));
         landing = i + ticks;
         this.events.push({ kind: 'arrow', from: cellOf(this.hero), to: cellOf(target.state), ticks });
       }
@@ -558,9 +586,11 @@ export class World {
 
   /** 檢查有沒有這個技能，以及是否已經裝備 */
   private ownSkill(skill: string): SkillId {
+    if (skill === 'bless') throw new CommandError('祝福一直都在發動，不用施放。提示在「遊戲設置」的「女神提示」。');
     if (!Object.hasOwn(SKILLS, skill)) throw new CommandError(`沒有「${skill}」這個技能，請檢查拼字。`);
     const id = skill as SkillId;
-    if (this.gear.scroll !== id) throw new CommandError(`要裝備${SKILLS[id].item}，才能使用「${id}」。`);
+    const { item, job, name }: SkillRule = SKILLS[id];
+    if (!this.gear.skills.includes(id)) throw new CommandError(item ? `要裝備${item}，才能使用「${id}」。` : `只有${job}會「${id}」（${name}）。`);
     return id;
   }
 
@@ -573,6 +603,7 @@ export class World {
     const wait = this.cooldownOf(id);
     if (wait > 0) return this.fizzle(`${rule.name}還要等 ${wait} 回合`);
     if (this.hero.mana! < rule.mana) return this.fizzle(`魔力不夠，${rule.name}要 ${rule.mana}`);
+    if (id === 'disarm' && !this.trapAhead()) return this.fizzle('面前沒有陷阱');
 
     if (id === 'shield') {
       this.hero.mana! -= rule.mana;
@@ -584,17 +615,50 @@ export class World {
     this.hero.action = 'cast';
     this.wounded = false;
     const total = rule.cast * TURN_TICKS;
+    /** 飛行中的火球；丟出去之後，受傷也不會中斷 */
+    let flight: { to: Cell; ticks: number } | null = null;
     for (let i = 1; i <= total; i++) {
+      if (id === 'fireball' && !flight) {
+        const to = this.pathEnd(target!.enemy ? cellOf(target!.enemy.state) : target!.cell);
+        const ticks = flightTicks(this.distance({ x: to[0], y: to[1] }));
+        if (total - i <= ticks) {
+          flight = { to, ticks: total - i };
+          this.events.push({ kind: 'fireball', from: cellOf(this.hero), ...flight });
+        }
+      }
       if (i === total) {
         this.hero.action = 'idle';
         this.hero.mana! -= rule.mana;
         this.readyAt.set(id, this.tick + 1 + rule.cooldown * TURN_TICKS);
-        this.release(id, rule, target);
+        if (flight) {
+          const [x, y] = flight.to;
+          const hit = this.enemies.find((e) => e.state.health > 0 && occupies(e.state, [x, y]));
+          if (hit) this.hitEnemy(hit, rule.damage!);
+        } else this.release(id as InstantSkill, rule, target);
       }
       this.advance();
-      if (this.wounded && i < total) return this.fizzle('施法被打斷了');
+      if (this.wounded && i < total && !flight && !rule.steady) return this.fizzle('施法被打斷了');
     }
     return true;
+  }
+
+  /** 火球飛到哪一格：遇到第一個敵人就停，牆會擋住 */
+  private pathEnd(target: Cell): Cell {
+    let end = cellOf(this.hero);
+    for (const { cell, corners } of this.lineTo({ x: target[0], y: target[1] })) {
+      if (this.isWall(...cell) || corners?.every((c) => this.isWall(...c))) break;
+      end = cell;
+      if (this.enemies.some((e) => e.state.health > 0 && occupies(e.state, cell))) break;
+    }
+    return end;
+  }
+
+  /** 面前一格還有效、而且已經看得見的陷阱 */
+  private trapAhead(): Cell | null {
+    const [dx, dy] = DELTA[this.hero.facing];
+    const cell: Cell = [Math.round(this.hero.x) + dx, Math.round(this.hero.y) + dy];
+    const seen = this.tileAt(...cell) === '^' || (this.isHiddenTrap(...cell) && this.revealed.has(cell.join()));
+    return seen && !this.spent.has(cell.join()) ? cell : null;
   }
 
   private aimAt({ name, target: allowed = [], range }: SkillRule, aim: string | Cell | null): { enemy?: Enemy; cell: Cell } | null {
@@ -622,11 +686,20 @@ export class World {
   }
 
   /** 施法完成的效果。指定敵人時，打在它現在的位置 */
-  private release(id: Exclude<SkillId, 'shield'>, { damage = 0 }: SkillRule, target: { enemy?: Enemy; cell: Cell } | null): void {
+  private release(id: InstantSkill, { damage = 0 }: SkillRule, target: { enemy?: Enemy; cell: Cell } | null): void {
     const here = cellOf(this.hero);
     const to = target?.enemy ? cellOf(target.enemy.state) : target?.cell ?? here;
     this.events.push({ kind: id, from: here, to });
     if (id === 'light') this.lights.push(here);
+    else if (id === 'heal') this.hero.health = Math.min(this.hero.maxHealth, this.hero.health + HEAL);
+    else if (id === 'warcry') {
+      this.hero.boosted = true;
+      this.boostUntil = this.tick + 1 + WARCRY.turns * TURN_TICKS;
+    } else if (id === 'trap') this.traps.add(here.join());
+    else if (id === 'disarm') {
+      const cell = this.trapAhead();
+      if (cell) { this.spent.add(cell.join()); this.justSpent = cell; }
+    }
     else if (id === 'detect') this.findTraps(Infinity);
     else if (id === 'teleport') {
       // 要去的格子在施法時被敵人占住，就留在原地
@@ -818,6 +891,7 @@ export class World {
     if (this.tick === 0) for (const enemy of this.enemies) this.decide(enemy);
     this.tick++;
     for (const [state, until] of this.noteUntil) if (this.tick >= until) state.note = null;
+    if (this.hero.boosted && this.tick >= this.boostUntil) this.hero.boosted = false;
     for (const enemy of this.enemies) this.updateEnemy(enemy);
     if (this.hero.health <= 0) {
       this.hero.action = 'dead';
@@ -866,6 +940,7 @@ export class World {
       this.rest(enemy);
     }
     if (enemy.step) this.walkStep(enemy);
+    if (!enemy.step && this.springTrap(enemy)) return;
     if (this.tick % HALF_TURN === 0 && !enemy.step) this.decide(enemy);
   }
 
@@ -924,6 +999,17 @@ export class World {
     enemy.step = { from, to, ticks: 0, total: stepTicks(from, to) };
     enemy.state.action = 'walk';
     this.faceTo(enemy.state, to);
+    return true;
+  }
+
+  /** 踩到勇者放的陷阱；回傳敵人是否因此倒下 */
+  private springTrap(enemy: Enemy): boolean {
+    const cell = cellOf(enemy.state);
+    if (!this.traps.delete(cell.join())) return false;
+    this.events.push({ kind: 'sprung', from: cell, to: cell });
+    this.hurt(enemy.state, SKILLS.trap.damage);
+    if (enemy.state.health > 0) return false;
+    enemy.state.action = 'dead';
     return true;
   }
 

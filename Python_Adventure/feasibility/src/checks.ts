@@ -113,7 +113,7 @@ export async function runChecks(
       enemies: [{ id: 'e', name: '敵人', health: 100, defense: 2, patrol: [[6, 1]] as [number, number][] }] };
     const print = async (code: string, gear: Partial<Gear>) => { const r = await runner.run(code, field, gear); return r.error?.message ?? r.prints.map((p) => p.text).join('|'); };
     expect((await print('enemy = hero.findNearest()\nhero.shootArrow(enemy)\nprint(enemy.health)\n', { arrow: { damage: 10, range: 6 } })) === '92', '射擊結果不符');
-    const cast = await print('enemy = hero.findNearest()\nprint(hero.castSkill("freeze", enemy), enemy.health, hero.mana)\nprint(hero.canCast("freeze"), hero.cooldownOf("freeze"))\nprint(hero.castSkill("freeze", enemy))\n', { scroll: 'freeze', mana: 60 });
+    const cast = await print('enemy = hero.findNearest()\nprint(hero.castSkill("freeze", enemy), enemy.health, hero.mana)\nprint(hero.canCast("freeze"), hero.cooldownOf("freeze"))\nprint(hero.castSkill("freeze", enemy))\n', { skills: ['freeze'], mana: 60 });
     expect(cast === 'True 90 40|False 2.0|False' || cast === 'True 90 40|False 2|False', `冰凍結果不符：${cast}`);
     expect((await print('for trap in hero.searchGround():\n    print(trap.x, trap.y, hero.distanceTo(trap))\n', {})) === '2 2 2', '找陷阱結果不符');
     expect((await print('hero.castSkill("light")\n', {})).includes('照明術'), '沒有卷軸時應提示');

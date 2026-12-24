@@ -50,6 +50,9 @@ export const WORD_NEEDS: Record<string, Grant> = {
   for: 'loop', while: 'loop', in: 'loop', break: 'loop', continue: 'loop', range: 'loop', if: 'if', elif: 'if', else: 'if',
 };
 
+/** 比較大小的符號；拿著法杖時，在 if、elif、while 的條件裡列出 */
+export const COMPARISONS: [string, string][] = [['>', '大於'], ['<', '小於'], ['==', '等於，要寫兩個等號']];
+
 /** 代表字母的位置：每個指令名稱都有一個大寫字母（使用者 2026-12-23 要求） */
 export function keyIndex(name: string): number {
   return name.search(/[A-Z]/);

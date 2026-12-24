@@ -7,7 +7,7 @@ import worldMap from '../map/world-map.json';
 import { runChecks, type CheckResult } from './checks.ts';
 import { setAvailable } from './editor/completion.ts';
 import { CodeEditor } from './editor/editor.ts';
-import { TICKS_PER_SECOND, World, type LevelData } from './engine/world.ts';
+import { TICKS_PER_SECOND, World, type Cell, type LevelData } from './engine/world.ts';
 import { WorldRoute, levelTitle } from './map/route.ts';
 import { BattleShow } from './render/battle.ts';
 import { Sprite, loadEquipment, loadImage, type CharacterInfo, type Equipment, type EquipmentInfo } from './render/sprite.ts';
@@ -132,10 +132,21 @@ function openLevel(next: LevelData): void {
   panel.open(level);
 }
 
+/** 各關踩過的隱藏陷阱；重新執行時先標示出來 */
+const stepped = new Map<string, Cell[]>();
+function rememberTraps({ frames }: RunResult): void {
+  const known = stepped.get(level.id) ?? [];
+  for (const { spent } of frames) {
+    const isSame = ([x, y]: Cell) => x === spent![0] && y === spent![1];
+    if (spent && level.hiddenTraps?.some(isSame) && !known.some(isSame)) known.push(spent);
+  }
+  stepped.set(level.id, known);
+}
+
 /** 關卡回到一開始的狀態，不影響程式碼 */
 function restart(): void {
   result = null;
-  timeline = new Timeline(new World(level, loadout.gear).frames);
+  timeline = new Timeline(new World({ ...level, knownTraps: stepped.get(level.id) }, loadout.gear).frames);
   show = new BattleShow(timeline);
   position = 0;
   playing = false;
@@ -164,7 +175,7 @@ const panel = new SidePanel(loadout, imageUrls);
 const applyLoadout = () => {
   const [main, off] = [ITEMS[loadout.worn.main ?? ''], ITEMS[loadout.worn.off ?? '']];
   stage.equipped = map.equipped = { sword: equipment.get(main?.held ?? ''), shield: off?.part === '副手' ? equipment.get(off.held ?? '') : undefined };
-  setAvailable((needs) => panel.isShown(needs), loadout.gear.scroll);
+  setAvailable((needs) => panel.isShown(needs), loadout.gear.skills);
 };
 new EquipScreen($('equip-screen'), loadout, imageUrls, applyLoadout);
 applyLoadout();
@@ -277,7 +288,8 @@ buttons.run.onclick = async () => {
   editor.highlight(0);
   showMessage('');
   try {
-    result = await runner.run(editor.code, level, loadout.gear);
+    result = await runner.run(editor.code, { ...level, knownTraps: stepped.get(level.id) }, loadout.gear);
+    rememberTraps(result);
     timeline = new Timeline(result.frames, result.totalTicks);
     show = new BattleShow(timeline);
     cues = soundCues(timeline);

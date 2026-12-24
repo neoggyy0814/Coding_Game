@@ -113,6 +113,7 @@ export class BattleShow {
       add('hurt', hero, attacker ? directionBetween(attacker, hero) : 'up', heavy);
       popup('hero', `-${heroBefore.health - hero.health}`, heavy);
     }
+    if (hero.health > heroBefore.health) popup('hero', `+${hero.health - heroBefore.health}`);
     if (hero.note !== heroBefore.note && hero.note && !hero.note.startsWith('-')) {
       add(hero.note === 'MISS' ? 'dodge' : 'block', hero, hero.facing);
       popup('hero', hero.note);

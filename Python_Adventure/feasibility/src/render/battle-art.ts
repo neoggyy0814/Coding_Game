@@ -138,7 +138,7 @@ export function drawPopup(ctx: CanvasRenderingContext2D, { text, strong, side, p
   ctx.lineWidth = tile * 0.07;
   ctx.strokeStyle = strong ? '#7c2d12' : '#fff';
   ctx.strokeText(text, 0, 0);
-  ctx.fillStyle = strong ? '#fde047' : damage ? '#b91c1c' : '#1d4ed8';
+  ctx.fillStyle = strong ? '#fde047' : damage ? '#b91c1c' : text.startsWith('+') ? '#15803d' : '#1d4ed8';
   ctx.fillText(text, 0, 0);
   ctx.restore();
 }
@@ -183,6 +183,44 @@ export function drawCasting(ctx: CanvasRenderingContext2D, x: number, y: number,
     for (let i = 0; i < 3; i++) ctx.lineTo(Math.cos(turn + (i * TURN) / 3) * tile * 0.48, Math.sin(turn + (i * TURN) / 3) * tile * 0.48);
     ctx.closePath();
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** 戰吼生效時身後往上竄的火光 */
+export function drawBoost(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number, seconds: number): void {
+  ctx.save();
+  for (let i = 0; i < 7; i++) {
+    const t = (seconds * 1.3 + scatter(i)) % 1;
+    const sway = (scatter(i + 20) - 0.5) * tile * 0.9;
+    ctx.globalAlpha = 0.75 * (1 - t);
+    ctx.fillStyle = i % 2 ? '#ff8a2a' : '#ffd24a';
+    const [cx, cy, size] = [x + sway * (1 - t * 0.4), y - t * tile * 1.2, tile * 0.2 * (1 - t * 0.6)];
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - size * 2);
+    ctx.quadraticCurveTo(cx + size * 1.4, cy, cx, cy + size);
+    ctx.quadraticCurveTo(cx - size * 1.4, cy, cx, cy - size * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** 勇者放在地上的捕獸夾，和場地陷阱的外形不同 */
+export function drawOwnTrap(ctx: CanvasRenderingContext2D, x: number, y: number, tile: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#2a1409';
+  ctx.lineWidth = tile * 0.025;
+  ctx.fillStyle = '#c98f52';
+  ctx.beginPath(); ctx.ellipse(0, 0, tile * 0.34, tile * 0.17, 0, 0, TURN); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#5a3a22';
+  ctx.beginPath(); ctx.ellipse(0, 0, tile * 0.22, tile * 0.1, 0, 0, TURN); ctx.fill();
+  ctx.fillStyle = '#eef2f6';
+  for (let i = 0; i < 10; i++) {
+    const angle = (i * TURN) / 10;
+    const [tx, ty] = [Math.cos(angle) * tile * 0.29, Math.sin(angle) * tile * 0.14];
+    ctx.beginPath(); ctx.moveTo(tx - tile * 0.045, ty); ctx.lineTo(tx, ty - tile * 0.13); ctx.lineTo(tx + tile * 0.045, ty); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   ctx.restore();
 }
@@ -241,6 +279,18 @@ export function drawEvent(ctx: CanvasRenderingContext2D, { kind, from, to, progr
     ctx.strokeStyle = '#2a1409';
     ctx.lineWidth = tile * 0.02;
     ctx.beginPath(); ctx.moveTo(tile * 0.36, 0); ctx.lineTo(tile * 0.16, -tile * 0.09); ctx.lineTo(tile * 0.16, tile * 0.09); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (kind === 'fireball') {
+    const [sx, sy] = [(from[0] + 0.5) * tile, (from[1] + ground) * tile];
+    ctx.translate(sx + (x - sx) * progress, sy + (y - sy) * progress - tile * 0.5);
+    ctx.rotate(Math.atan2(y - sy, x - sx));
+    for (const [length, radius, color] of [[0.75, 0.24, 'rgba(255, 90, 20, .75)'], [0.5, 0.17, '#ffb02e'], [0.25, 0.1, '#fff6c8']] as const) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(0, 0, tile * radius, -TURN / 4, TURN / 4);
+      ctx.lineTo(-tile * length, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
   } else if (kind === 'lightning') {
     ctx.globalAlpha = 1 - progress ** 2;
     ctx.lineJoin = 'round';
@@ -258,7 +308,7 @@ export function drawEvent(ctx: CanvasRenderingContext2D, { kind, from, to, progr
     sparks(ctx, 5, 10, tile * 0.9, tile * 0.06, progress, '#ffe45c');
   } else {
     // 冰凍、照明、探知、傳送與找到陷阱：往外擴散的光圈
-    const [color, reach] = ({ freeze: ['#9fe2ff', 0.9], light: ['#ffe9a0', 6], detect: ['#a9b8ff', 9], teleport: ['#cf9bff', 0.9], reveal: ['#ff8a5c', 0.6] } as const)[kind];
+    const [color, reach] = ({ freeze: ['#9fe2ff', 0.9], light: ['#ffe9a0', 6], detect: ['#a9b8ff', 9], teleport: ['#cf9bff', 0.9], reveal: ['#ff8a5c', 0.6], warcry: ['#ff9a3c', 2.2], heal: ['#8ff0a4', 0.9], trap: ['#e2b274', 0.6], disarm: ['#ffe45c', 0.8], sprung: ['#ff5a3c', 0.8] } as const)[kind];
     ctx.strokeStyle = color;
     ctx.globalAlpha = 1 - progress;
     for (const [cx, cy] of kind === 'teleport' ? [from, to] : [to]) {

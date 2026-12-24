@@ -168,7 +168,7 @@ class Hero:
 
     def castSkill(self, skill, *target):
         name = self._skill("castSkill", skill)
-        if not target:
+        if not target or (len(target) == 1 and isinstance(target[0], Hero)):
             return _call("castSkill", name, None)
         if len(target) == 1 and isinstance(target[0], Enemy):
             return _call("castSkill", name, target[0]._id)

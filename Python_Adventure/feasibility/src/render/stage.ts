@@ -1,7 +1,7 @@
 import { LIGHT_RANGE } from '../engine/skills.ts';
 import { CHARGE, ENEMY_SPEEDS, FOG_SIGHT, type Cell, type EntityState, type Frame, type LevelData, type WorldEvent } from '../engine/world.ts';
 import type { Moment } from './battle.ts';
-import { drawBarrier, drawCaption, drawCasting, drawChargeGlow, drawIce, drawEffect, drawEvent, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
+import { drawBarrier, drawBoost, drawOwnTrap, drawCaption, drawCasting, drawChargeGlow, drawIce, drawEffect, drawEvent, drawPopup, drawStars, drawVignette, drawWarning, swordSwing } from './battle-art.ts';
 import type { Equipped, Mount, Sprite } from './sprite.ts';
 
 /**
@@ -11,9 +11,9 @@ import type { Equipped, Mount, Sprite } from './sprite.ts';
  */
 export type StageEntity = EntityState & { travelled: number };
 
-/** 地面的變化：失效的陷阱、找到的隱藏陷阱、照明的位置 */
-export interface Ground { spent: Cell[]; revealed: Cell[]; lights: Cell[] }
-const NO_CHANGE: Ground = { spent: [], revealed: [], lights: [] };
+/** 地面的變化：失效的陷阱、找到的隱藏陷阱、勇者放的陷阱、照明的位置 */
+export interface Ground { spent: Cell[]; revealed: Cell[]; placed: Cell[]; lights: Cell[] }
+const NO_CHANGE: Ground = { spent: [], revealed: [], placed: [], lights: [] };
 
 /** 將「只記變動」的紀錄還原成任一時刻的畫面狀態；兩刻之間以內插補足 */
 export class Timeline {
@@ -45,7 +45,18 @@ export class Timeline {
 
   groundAt(time: number): Ground {
     const happened = (kind: WorldEvent['kind']) => this.events.filter((e) => e.kind === kind && e.tick <= time).map((e) => e.to);
-    return { spent: this.spent.filter((s) => s.tick <= time).map((s) => s.cell), revealed: happened('reveal'), lights: happened('light') };
+    return { spent: this.spent.filter((s) => s.tick <= time).map((s) => s.cell), revealed: happened('reveal'), placed: this.placedAt(time), lights: happened('light') };
+  }
+
+  /** 勇者放了、敵人還沒踩到的陷阱 */
+  private placedAt(time: number): Cell[] {
+    const placed = new Map<string, Cell>();
+    for (const { kind, tick, to } of this.events) {
+      if (tick > time) break;
+      if (kind === 'trap') placed.set(to.join(), to);
+      else if (kind === 'sprung') placed.delete(to.join());
+    }
+    return [...placed.values()];
   }
 
   at(time: number): StageEntity[] {
@@ -273,6 +284,8 @@ export class Stage {
       this.drawObstacle('^', (x + 0.5) * tile, (y + 0.6) * tile, ground.spent.some(([sx, sy]) => sx === x && sy === y));
     }
 
+    for (const [x, y] of ground.placed) drawOwnTrap(ctx, (x + 0.5) * tile, (y + 0.7) * tile, tile);
+
     // 倒下的敵人逐漸消失
     const ageOf = (e: StageEntity) => moment?.ages.get(e.id) ?? 0;
     const remains = (e: StageEntity) => (e.kind === 'enemy' && e.health <= 0 ? Math.min(1, Math.max(0, (DEFEAT.stay - ageOf(e)) / DEFEAT.fade)) : 1);
@@ -294,6 +307,7 @@ export class Stage {
         if (swing) clip = { ...clip, mounts: { ...clip.mounts, sword: clip.mounts?.sword?.map((m) => ({ ...m, angle: m.angle + swing })) } };
         ctx.save();
         if (e.height < 0) this.clipToPit((e.x + 0.5) * tile, (e.y + 0.6) * tile);
+        if (e.boosted) drawBoost(ctx, x, y, tile, seconds);
         if (e.action === 'cast') drawCasting(ctx, x, y, tile, ageOf(e));
         this.sprite.draw(ctx, clip, e.action === 'jump' ? Math.floor(e.jumpPose) : this.sprite.frameAt(clip, seconds, e.travelled, ageOf(e)), x, y, tile, e.facing, this.equipped);
         if (e.action === 'block' && !this.equipped.shield) drawBarrier(ctx, x, y - tile * 0.6, tile);

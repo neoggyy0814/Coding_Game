@@ -2,15 +2,15 @@
 import { insertCompletionText, pickedCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import type { EditorView } from '@codemirror/view';
-import { DIRECTIONS, ENEMY_PROPERTIES, HERO_COMMANDS, HERO_PROPERTIES, LOCATE_PROPERTIES, PYTHON_WORDS, WORD_NEEDS, keyIndex, type Command } from './commands.ts';
-import { SKILLS } from '../engine/skills.ts';
+import { COMPARISONS, DIRECTIONS, ENEMY_PROPERTIES, HERO_COMMANDS, HERO_PROPERTIES, LOCATE_PROPERTIES, PYTHON_WORDS, WORD_NEEDS, keyIndex, type Command } from './commands.ts';
+import { SKILLS, type SkillId } from '../engine/skills.ts';
 
 /** 依身上的裝備決定列出哪些候選；沒列出的仍然可以自己輸入 */
 let available: (needs: NonNullable<Command['needs']>) => boolean = () => true;
-let scroll: string | null = null;
-export function setAvailable(has: typeof available, scrollSkill: string | null): void {
+let skills: SkillId[] = [];
+export function setAvailable(has: typeof available, skillIds: SkillId[]): void {
   available = has;
-  scroll = scrollSkill;
+  skills = skillIds;
 }
 
 interface Candidate { option: Completion; key?: number; variable?: boolean }
@@ -59,17 +59,21 @@ function match({ option, key, variable }: Candidate, typed: string): { rank: num
 }
 
 export function complete(context: CompletionContext): CompletionResult | null {
-  // 技能名稱：引號裡列出身上卷軸的技能
+  // 技能名稱：引號裡列出現在會的技能
   const skill = context.matchBefore(/(?:castSkill|canCast|cooldownOf)\(["']\w*$/);
-  if (skill && scroll) {
+  if (skill && skills.length > 0) {
     const from = skill.from + skill.text.search(/\w*$/);
-    const { name } = SKILLS[scroll as keyof typeof SKILLS];
-    return context.state.sliceDoc(from, context.pos) === scroll ? null : { from, options: [{ label: scroll, detail: name, type: 'text' }] };
+    if (skills.some((id) => id === context.state.sliceDoc(from, context.pos))) return null;
+    return { from, options: skills.map((id) => ({ label: id, detail: SKILLS[id].name, type: 'text' })) };
   }
   // 文字與註解裡不出現候選
   for (let node = syntaxTree(context.state).resolveInner(context.pos, -1); ; node = node.parent!) {
     if (/String|Comment/.test(node.name)) return null;
     if (!node.parent) break;
+  }
+  // 條件寫到一半、剛按下空白時，列出比較的符號
+  if (available('compare') && context.matchBefore(/\b(?:if|elif|while|and|or|not)\s+[\w.]+(?:\([\w.]*\))? $/)) {
+    return { from: context.pos, options: words(COMPARISONS, 'text').map((c) => c.option), filter: false };
   }
   const word = context.matchBefore(/(?:[A-Za-z_]\w*\s*\.\s*)?(?:[A-Za-z_]\w*)?$/);
   if (!word || (word.from === word.to && !context.explicit)) return null;

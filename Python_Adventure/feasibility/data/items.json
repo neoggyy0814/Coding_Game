@@ -2,18 +2,18 @@
   "source": "使用者 2026-12-24 修改的裝備設定表；icon 與 held 為 temp 開頭、或有 tint 的是暫用圖",
   "jobs": [
     {"id": "hero", "name": "勇者", "health": 100, "mana": 20, "attack": 5, "defense": 5},
-    {"id": "warrior", "name": "戰士", "health": 120, "mana": 10, "attack": 10, "defense": 10},
-    {"id": "mage", "name": "魔法師", "health": 60, "mana": 80, "attack": 0, "defense": 0},
-    {"id": "archer", "name": "弓箭手", "health": 80, "mana": 20, "attack": 5, "defense": 5},
-    {"id": "thief", "name": "盜賊", "health": 90, "mana": 30, "attack": 5, "defense": 5},
-    {"id": "monk", "name": "僧侶", "health": 70, "mana": 50, "attack": 0, "defense": 0}
+    {"id": "warrior", "name": "戰士", "health": 120, "mana": 10, "attack": 10, "defense": 10, "skill": "warcry"},
+    {"id": "mage", "name": "魔法師", "health": 60, "mana": 80, "attack": 0, "defense": 0, "skill": "fireball"},
+    {"id": "archer", "name": "弓箭手", "health": 80, "mana": 20, "attack": 5, "defense": 5, "skill": "trap"},
+    {"id": "thief", "name": "盜賊", "health": 90, "mana": 30, "attack": 5, "defense": 5, "skill": "disarm"},
+    {"id": "monk", "name": "僧侶", "health": 70, "mana": 50, "attack": 0, "defense": 0, "skill": "heal"}
   ],
   "items": [
     {"id": "sword_wood", "name": "木劍", "part": "主手", "stage": "初期", "jobs": ["hero", "warrior"], "attack": 5, "price": 0, "source": "關卡獲得", "icon": "icon_sword_wood.png", "held": "sword_wood"},
     {"id": "sword_iron", "name": "鐵劍", "part": "主手", "stage": "中期", "jobs": ["hero", "warrior"], "attack": 10, "price": 100, "source": "商店", "icon": "icon_sword_iron.png", "held": "sword_iron"},
     {"id": "sword_knight", "name": "騎士劍", "part": "主手", "stage": "後期", "jobs": ["hero", "warrior"], "attack": 15, "price": 750, "source": "商店", "icon": "icon_sword_iron.png", "held": "sword_iron", "tint": "sepia(1) saturate(2.2) hue-rotate(5deg) brightness(1.1)"},
-    {"id": "staff_wood", "name": "木法杖", "part": "主手", "stage": "中期", "jobs": ["mage", "monk"], "attack": 5, "price": 100, "source": "商店", "icon": "temp_icon_staff_wood.png", "held": "temp_staff_wood", "mana": 5},
-    {"id": "staff_silver", "name": "銀法杖", "part": "主手", "stage": "後期", "jobs": ["mage", "monk"], "attack": 5, "mana": 10, "price": 650, "source": "商店", "icon": "temp_icon_staff_silver.png", "held": "temp_staff_silver"},
+    {"id": "staff_wood", "name": "木法杖", "part": "主手", "stage": "中期", "jobs": ["mage", "monk"], "attack": 5, "price": 100, "source": "商店", "icon": "temp_icon_staff_wood.png", "held": "temp_staff_wood", "grants": ["compare"], "mana": 5},
+    {"id": "staff_silver", "name": "銀法杖", "part": "主手", "stage": "後期", "jobs": ["mage", "monk"], "attack": 5, "mana": 20, "price": 650, "source": "商店", "icon": "temp_icon_staff_silver.png", "held": "temp_staff_silver", "grants": ["compare"]},
     {"id": "bow_short", "name": "短弓", "part": "主手", "stage": "中期", "jobs": ["archer"], "attack": 5, "price": 100, "source": "商店", "icon": "temp_icon_bow_short.png", "held": "temp_bow_short", "arrowRange": 6},
     {"id": "bow_long", "name": "長弓", "part": "主手", "stage": "後期", "jobs": ["archer"], "attack": 5, "price": 500, "source": "商店", "icon": "temp_icon_bow_long.png", "held": "temp_bow_long", "arrowRange": 9},
     {"id": "dagger", "name": "匕首", "part": "主手", "stage": "中期", "jobs": ["hero", "warrior", "mage", "archer", "thief", "monk"], "attack": 6, "price": 100, "source": "商店", "icon": "temp_icon_dagger.png", "held": "temp_dagger", "dual": true},

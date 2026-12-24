@@ -190,6 +190,16 @@ test('職業與裝備：換職業、背包分類、能力總和，沒戴護手�
   await page.screenshot({ path: info.outputPath('skills-mage.png') });
   await page.keyboard.press('Escape');
 
+  // 法杖的「比較」：條件寫到一半時列出符號
+  await typeCode(page, 'enemy = hero.findNearest()\n');
+  await page.keyboard.type('if enemy.health ');
+  await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('等於，要寫兩個等號');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: info.outputPath('compare.png') });
+  await page.keyboard.type('> 10:');
+  await expect(page.locator('.cm-tooltip-autocomplete')).toBeHidden();
+  await expect(page.locator('.cm-content')).toContainText('if enemy.health > 10:');
+
   // 沒戴護手：不列出 while，自己寫仍然能用；引號裡列出卷軸的技能
   const popup = page.locator('.cm-tooltip-autocomplete');
   await typeCode(page, '');
@@ -221,5 +231,38 @@ test('職業與裝備：換職業、背包分類、能力總和，沒戴護手�
     await seek(tick);
     await page.waitForTimeout(100);
     await page.locator('#stage').screenshot({ path: info.outputPath(`fog-${tick}.png`) });
+  }
+});
+
+test('職業技能：五個職業各施放一次，技能清單與畫面', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 756 });
+  await page.goto('./');
+  await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
+  await page.click('#tools summary');
+  const cases = [
+    ['warrior', '戰吼', 'hero.castSkill("warcry")\nhero.waitMoment(1)', [20], '5'],
+    ['mage', '火球', 'hero.waitMoment(1)\nhero.castSkill("fireball", 7, 2)', [38, 39, 42], '70'],
+    ['archer', '設置', 'hero.castSkill("trap")\nhero.moveDown(2)', [30, 50], '15'],
+    ['thief', '解除', 'hero.moveRight()\nhero.castSkill("disarm")\nhero.moveRight(2)\nprint(hero.health)', [5, 55], '20'],
+    ['monk', '恢復', 'hero.moveRight(2)\nhero.castSkill("heal", hero)\nprint(hero.health)', [35, 44], '40'],
+  ] as const;
+  for (const [job, name, code, ticks, mana] of cases) {
+    await page.selectOption('#level', 'test-08');
+    await page.selectOption('#job', job);
+    await page.click('#depart');
+    await page.click('#skills-button');
+    await expect(page.locator('#skill-list')).toContainText(`${name}`);
+    await page.keyboard.press('Escape');
+    await typeCode(page, code);
+    await page.click('#run');
+    await expect(page.locator('#seek')).toBeEnabled({ timeout: 30_000 });
+    for (const tick of ticks) {
+      await page.locator('#seek').evaluate((el: HTMLInputElement, t) => { el.value = String(t); el.dispatchEvent(new Event('input')); }, tick);
+      await page.waitForTimeout(100);
+      await page.locator('#stage').screenshot({ path: info.outputPath(`${job}-${tick}.png`) });
+    }
+    await page.locator('#seek').evaluate((el: HTMLInputElement) => { el.value = el.max; el.dispatchEvent(new Event('input')); });
+    await expect(page.locator('#mana-value')).toHaveText(mana);
+    await page.click('#back');
   }
 });

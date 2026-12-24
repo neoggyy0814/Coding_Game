@@ -1,0 +1,56 @@
+{
+  "id": "test-08",
+  "name": "職業技能測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hiddenTraps": [
+    [
+      3,
+      2
+    ],
+    [
+      7,
+      3
+    ]
+  ],
+  "hero": {
+    "x": 1,
+    "y": 2,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "brute",
+      "name": "強敵",
+      "health": 60,
+      "damage": 20,
+      "defense": 2,
+      "patrol": [
+        [
+          8,
+          3
+        ]
+      ],
+      "speed": "strong",
+      "chase": true
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 2
+  },
+  "timeLimitSeconds": 120,
+  "objective": "換不同的職業，用職業技能過關",
+  "hints": [
+    "戰士：先用戰吼，5 回合內攻擊力加一半。",
+    "魔法師：敵人在遠處時先丟火球。弓箭手：放好陷阱，再退開引敵人過來。",
+    "盜賊看得見藏起來的陷阱，面向陷阱再解除。僧侶：生命變少時，離開敵人再恢復。"
+  ],
+  "starterCode": "# 依職業選一個來試，把前面的 # 刪掉\n# 戰士：hero.castSkill(\"warcry\")\n# 魔法師：hero.castSkill(\"fireball\", 7, 2)\n# 弓箭手：hero.castSkill(\"trap\")\n# 盜賊：hero.moveRight() 之後 hero.castSkill(\"disarm\")\n# 僧侶：hero.castSkill(\"heal\")\n\nprint(\"生命\", hero.health, \"魔力\", hero.mana)\n"
+}
