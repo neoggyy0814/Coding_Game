@@ -155,13 +155,13 @@ test('走不過去就停下並說明原因，不會繞遠路；看不到的敵�
   assert.deepEqual([dead.hero.x, dead.tick], [3, 30]);
 });
 
-test('追擊的敵人也會斜走；隨機混戰中角色不重疊、停下時對齊格子，重播結果相同', () => {
+test('追擊的敵人也會斜走；隨機混戰中勇者不和敵人重疊、停下時對齊格子，重播結果相同', () => {
   const chaser = (id: string, at: [number, number], health = 20): LevelData['enemies'][number] => ({ id, name: id, health, patrol: [at], chase: true, damage: 1 });
   const slant = new World({ ...duel([9, 1]).level, enemies: [chaser('e', [7, 5])] });
   slant.wait(4);
   assert.deepEqual(cellsOf(slant, 'e'), ['7,5', '6,4', '5,3', '4,3']);
 
-  let seed = 5;
+  let seed = 13;
   const random = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
   const seen = new Set<string>();
   for (let round = 0; round < 1000; round++) {
@@ -193,8 +193,8 @@ test('追擊的敵人也會斜走；隨機混戰中角色不重疊、停下時�
     const now = new Map<string, { x: number; y: number; health: number }>();
     for (const f of world.frames) {
       for (const e of f.changed) now.set(e.id, e);
-      const alive = [...now.values()].filter((e) => e.health > 0);
-      for (const [i, a] of alive.entries()) for (const b of alive.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 0.7, `第 ${round} 回合第 ${f.tick} 刻重疊`);
+      const hero = now.get('hero')!;
+      for (const e of now.values()) assert.ok(e === hero || e.health <= 0 || Math.hypot(e.x - hero.x, e.y - hero.y) > 0.7, `第 ${round} 回合第 ${f.tick} 刻重疊`);
     }
     assert.deepEqual(replay(world.level, world.commands).frames, world.frames);
   }
@@ -682,23 +682,62 @@ test('敵人的視線會被牆遮住；發現勇者後先愣住再追，追丟�
   assert.deepEqual([lost.entity('slime-1')!.x, lost.entity('slime-1')!.y, lost.entity('slime-1')!.action], [6, 3, 'idle']);
 });
 
-test('活著的敵人會擋路，兩個敵人也不會走進同一格', () => {
+test('撞到敵人或牆：花半回合、彈回原地並提示，程式繼續', () => {
   const world = new World({ ...second, enemies: [{ ...second.enemies[0]!, chase: false, patrol: [[2, 2]] }] });
   assert.equal(world.move('down'), false);
-  assert.deepEqual([world.hero.x, world.hero.y], [2, 1]);
+  assert.deepEqual([world.hero.x, world.hero.y, world.tick, says(world)], [2, 1, 10, ['前面有敵人']]);
+  const show = new BattleShow(new Timeline(world.frames, world.tick));
+  assert.ok(show.at(5).offsets.get('hero')!.y > 0.3);
+  assert.equal(show.at(10).offsets.get('hero'), undefined);
+  assert.ok(soundCues(new Timeline(world.frames, world.tick)).some((c) => c.sound === 'land'));
   world.attack('slime-1');
   assert.equal(world.move('down'), true);
+});
 
-  const pack = new World({
-    ...second, tiles: ['######', '#....#', '#....#', '#....#', '######'], hero: { x: 1, y: 2, health: 500 }, goal: { x: 0, y: 0 },
-    enemies: [[4, 1], [4, 2], [4, 3]].map(([x, y], i) => ({ ...second.enemies[0]!, id: `s${i}`, patrol: [[x!, y!]] })),
-  });
-  const check = () => {
-    const all = [pack.hero, ...[0, 1, 2].map((i) => pack.entity(`s${i}`)!)].map((e) => `${Math.round(e.x)},${Math.round(e.y)}`);
-    assert.equal(new Set(all).size, 4, all.join(' '));
+/** 長廊：敵人只能從右邊來，都擠到勇者右邊那一格 */
+const crowd = (count: number, gear: Partial<Gear> = {}, foe: Partial<Foe> = {}) => new World({
+  ...level, tiles: ['########', '#......#', '########'], hero: { x: 1, y: 1, health: 100 }, goal: { x: 0, y: 0 }, timeLimitSeconds: 200,
+  enemies: Array.from({ length: count }, (_, i) => ({ id: `e${i}`, name: '敵人', health: 20, damage: 5, chase: true, patrol: [[3 + (i % 4), 1]] as Cell[], ...foe })),
+}, { health: 1000, mana: 100, ...gear });
+const inCell = (w: World, count: number) => Array.from({ length: count }, (_, i) => w.entity(`e${i}`)!).filter((e) => e.health > 0).map((e) => e.x).toSorted();
+
+test('一格最多站 4 個敵人，第 5 個等在後面；同格時畫面錯開站位', () => {
+  const world = crowd(6);
+  world.wait(6);
+  const cells = inCell(world, 6);
+  assert.deepEqual(cells.slice(0, 4), [2, 2, 2, 2]);
+  assert.ok(cells[4]! > 2);
+  const moment = new BattleShow(new Timeline(world.frames, world.tick)).at(world.tick);
+  assert.equal(new Set(world.level.enemies.map(({ id }) => { const e = world.entity(id)!, o = moment.offsets.get(id)!; return `${Math.round((e.x + o.x) * 10)},${Math.round((e.y + o.y) * 10)}`; })).size, 6);
+  assert.ok(moment.sizes.get('e0')! < 0.8);
+  // 逐一打倒，補位的也打得到
+  for (let e = world.findEnemy(); e; e = world.findEnemy()) world.attack(e.id);
+  assert.deepEqual(inCell(world, 6), []);
+  assert.deepEqual(replay(world.level, world.commands, world.gear).frames, world.frames);
+});
+
+test('舉盾擋下同方向、同時來的攻擊；不同方向的只擋一邊', () => {
+  const foes = (places: Cell[]) => arena({ shield: true, health: 100 }, {}, { hero: { x: 3, y: 2, health: 100 }, enemies: places.map((at, i) => ({ id: `e${i}`, name: '敵人', health: 20, damage: 10, patrol: [at] })) });
+  const same = foes([[4, 2], [4, 2], [4, 2]]);
+  assert.equal(same.shieldBlock(), true);
+  assert.equal(same.hero.health, 100);
+  const around = foes([[4, 2], [2, 2]]);
+  around.shieldBlock();
+  assert.equal(around.hero.health, 90);
+});
+
+test('指定座標的魔法打中整格的敵人，指定敵人只打那一個', () => {
+  const hit = (skill: 'fireball' | 'freeze' | 'lightning', aim: string | Cell) => {
+    const world = arena({ skills: [skill], mana: 100 }, {}, { enemies: [0, 1, 2, 3].map((i) => ({ id: `e${i}`, name: '敵人', health: 100, patrol: [[i === 3 ? 5 : 4, 2]] as Cell[] })) });
+    world.castSkill(skill, aim);
+    return [0, 1, 2, 3].map((i) => 100 - world.entity(`e${i}`)!.health);
   };
-  for (const d of ['right', 'up', 'left', 'down', 'right', 'down', 'left', 'up'] as const) { pack.move(d); check(); }
-  for (let i = 0; i < 10; i++) { pack.wait(0.5); check(); }
+  assert.deepEqual(hit('fireball', [4, 2]), [20, 20, 20, 0]);
+  assert.deepEqual(hit('fireball', [6, 2]), [20, 20, 20, 0], '路上先碰到有敵人的格子就爆開');
+  assert.deepEqual(hit('fireball', 'e1'), [0, 20, 0, 0]);
+  assert.deepEqual(hit('freeze', [4, 2]), [10, 10, 10, 0]);
+  assert.deepEqual(hit('freeze', 'e2'), [0, 0, 10, 0]);
+  assert.deepEqual(hit('lightning', [5, 2]), [0, 0, 0, 50]);
 });
 
 const mapNodes: MapNodeData[] = JSON.parse(readFileSync(new URL('../map/world-map.json', import.meta.url), 'utf8')).nodes;

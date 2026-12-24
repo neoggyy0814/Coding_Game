@@ -23,6 +23,17 @@ const SHAKES: Partial<Record<EffectKind, number>> = { hit: 0.03, hurt: 0.06, blo
 const HEAVY_SHAKE = 0.05;
 /** 角色往演出方向移動多遠再回來；負值為後退 */
 const PUSHES: Partial<Record<EffectKind, number>> = { slash: 0.14, strike: 0.32, hit: 0.08, hurt: 0.12, block: -0.06 };
+/** 撞到東西時往前衝多遠再彈回來（地圖格） */
+const BUMP_PUSH = 0.4;
+/** 同一格有 2、3、4 個敵人時，各自站的位置與大小 */
+const STANDS: Record<number, { size: number; places: [number, number][] }> = {
+  1: { size: 1, places: [[0, 0]] },
+  2: { size: 0.85, places: [[-0.24, -0.1], [0.24, 0.1]] },
+  3: { size: 0.72, places: [[-0.26, -0.2], [0.26, -0.2], [0, 0.14]] },
+  4: { size: 0.72, places: [[-0.26, -0.24], [0.26, -0.24], [-0.26, 0.14], [0.26, 0.14]] },
+};
+/** 每一刻往新站位靠近多少 */
+const STAND_FOLLOW = 0.25;
 const SHAKE_TICKS = 6;
 const POPUP_TICKS = 16;
 
@@ -46,7 +57,10 @@ export interface Moment {
   ages: Map<string, number>;
   /** 出招前衝、受擊後退的畫面位移 */
   offsets: Map<string, { x: number; y: number }>;
+  /** 同格的敵人縮小的倍率 */
+  sizes: Map<string, number>;
 }
+interface Stand { x: number; y: number; size: number }
 
 export const VECTORS: Record<Direction, readonly [number, number]> = { right: [1, 0], left: [-1, 0], up: [0, -1], down: [0, 1] };
 const FIGHTING = { hero: ['attack', 'block', 'stagger', 'jump'], enemy: ['prepare', 'charge', 'attack', 'opening'] };
@@ -71,6 +85,9 @@ export class BattleShow {
   /** 每一刻各角色目前動作的開始時間 */
   private readonly starts: Map<string, number>[] = [];
 
+  /** 每一刻各敵人在格子裡的站位 */
+  private readonly stands: Map<string, Stand>[] = [];
+
   constructor(timeline: Timeline) {
     this.events = timeline.events.map((e) => ({ ...e, start: e.tick }));
     const fights: ({ x: number; y: number } | null)[] = [];
@@ -81,6 +98,7 @@ export class BattleShow {
       const starts = new Map<string, number>();
       for (const e of now.values()) starts.set(e.id, before.get(e.id)?.action === e.action ? this.starts[tick - 1]!.get(e.id)! : tick);
       this.starts.push(starts);
+      this.stands.push(this.arrange([...now.values()], this.stands[tick - 1]));
       fights.push(this.fight([...now.values()]));
       before = now;
     }
@@ -118,6 +136,27 @@ export class BattleShow {
       if (['MISS', '擋下'].includes(hero.note)) add(hero.note === 'MISS' ? 'dodge' : 'block', hero, hero.facing);
       popup('hero', hero.note);
     }
+  }
+
+  /** 同一格的敵人錯開站位；人數改變時慢慢移到新位置 */
+  private arrange(entities: StageEntity[], before?: Map<string, Stand>): Map<string, Stand> {
+    const groups = new Map<string, StageEntity[]>();
+    for (const e of entities) {
+      if (e.kind !== 'enemy' || e.health <= 0) continue;
+      const cell = `${Math.round(e.x)},${Math.round(e.y)}`;
+      groups.set(cell, [...groups.get(cell) ?? [], e]);
+    }
+    const stands = new Map(before); // 倒下的敵人留在原來的站位
+    for (const group of groups.values()) {
+      const { size, places } = STANDS[group.length] ?? STANDS[4]!;
+      group.forEach(({ id }, i) => {
+        const [x, y] = places[i % places.length]!;
+        const old = before?.get(id) ?? { x, y, size };
+        const near = (from: number, to: number) => (Math.abs(to - from) < 0.005 ? to : from + (to - from) * STAND_FOLLOW);
+        stands.set(id, { x: near(old.x, x), y: near(old.y, y), size: near(old.size, size) });
+      });
+    }
+    return stands;
   }
 
   /** 正在交手時傳回注視點，否則為 null */
@@ -172,10 +211,23 @@ export class BattleShow {
       const distance = (PUSHES[e.kind] ?? 0) * (e.strong ? 2 : 1) * swing;
       if (distance) push(e.id, e.direction, distance);
     }
+    const events = running(this.events, (e) => e.ticks ?? MAGIC_TICKS);
+    for (const { kind, from, to, progress } of events) {
+      if (kind === 'bump') offsets.set('hero', { x: (to[0] - from[0]) * BUMP_PUSH * Math.sin(Math.PI * progress), y: (to[1] - from[1]) * BUMP_PUSH * Math.sin(Math.PI * progress) });
+    }
+    const sizes = new Map<string, number>();
+    const next = this.stands[Math.min(tick + 1, this.stands.length - 1)]!;
+    for (const [id, stand] of this.stands[tick]!) {
+      const then = next.get(id)!;
+      const [x, y] = [mix(stand.x, then.x), mix(stand.y, then.y)];
+      const old = offsets.get(id) ?? { x: 0, y: 0 };
+      offsets.set(id, { x: old.x + x, y: old.y + y });
+      sizes.set(id, mix(stand.size, then.size));
+      for (const e of effects) if (e.id === id) { e.x += x; e.y += y; }
+    }
     return {
-      closeness, shake, effects, offsets,
+      closeness, shake, effects, offsets, sizes, events,
       camera: { zoom: 1 + (ZOOM - 1) * closeness, x: mix(a.x, b.x), y: mix(a.y, b.y) },
-      events: running(this.events, (e) => e.ticks ?? MAGIC_TICKS),
       popups: running(this.popups, () => POPUP_TICKS),
       ages: new Map([...this.starts[tick]!].map(([id, start]) => [id, time - start])),
     };

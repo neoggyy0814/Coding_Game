@@ -336,6 +336,10 @@ export function drawEvent(ctx: CanvasRenderingContext2D, { kind, from, to, progr
     }
     ctx.translate(x, y);
     sparks(ctx, 5, 10, tile * 0.9, tile * 0.06, progress, '#ffe45c');
+  } else if (kind === 'bump') {
+    if (progress < 0.5) { ctx.restore(); return; }
+    ctx.translate(((from[0] + to[0]) / 2 + 0.5) * tile, ((from[1] + to[1]) / 2 + ground - 0.5) * tile);
+    sparks(ctx, 3, 8, tile * 0.42, tile * 0.06, progress * 2 - 1, '#fff6c8');
   } else {
     // 冰凍、照明、探知、傳送與找到陷阱：往外擴散的光圈
     const [color, reach] = ({ freeze: ['#9fe2ff', 0.9], light: ['#ffe9a0', 6], detect: ['#a9b8ff', 9], inspect: ['#a9e4ff', 0.8], teleport: ['#cf9bff', 0.9], reveal: ['#ff8a5c', 0.6], warcry: ['#ff9a3c', 2.2], heal: ['#8ff0a4', 0.9], trap: ['#e2b274', 0.6], disarm: ['#ffe45c', 0.8], sprung: ['#ff5a3c', 0.8], chest: ['#ffe45c', 0.9] } as const)[kind];

@@ -351,3 +351,33 @@ test('角色資料隨播放變化；觀察敵人後才列出它的資料', async
   expect(await page.locator('#foes').innerText()).not.toBe(before[1]);
   await page.screenshot({ path: info.outputPath('inspect.png') });
 });
+
+test('多敵人：擠到同一格仍看得清楚，指定座標的火球打中整格，撞到敵人會彈回', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 756 });
+  await enterLevel(page, 'test-10');
+  const seek = async (tick: number, name: string) => {
+    await page.locator('#seek').evaluate((el: HTMLInputElement, t) => { el.value = String(t); el.dispatchEvent(new Event('input')); }, tick);
+    await page.waitForTimeout(100);
+    await page.locator('#stage').screenshot({ path: info.outputPath(`${name}.png`) });
+  };
+  const run = async (code: string) => {
+    await typeCode(page, code);
+    await page.click('#run');
+    await expect(page.locator('#seek')).toBeEnabled({ timeout: 30_000 });
+    await expect(page.locator('#stop')).toBeHidden();
+  };
+  await run('hero.moveRight(2)\nhero.waitMoment(1.5)\nhero.moveRight()\nprint(hero.x)');
+  await seek(12, 'coming');
+  await seek(33, 'crowd');
+  await seek(55, 'bump');
+  await seek(57, 'bump-hit');
+  await page.locator('#seek').evaluate((el: HTMLInputElement) => { el.value = el.max; el.dispatchEvent(new Event('input')); });
+  await expect(page.locator('#output')).toHaveText('3');
+
+  await page.click('#back');
+  await page.selectOption('#level', 'test-10');
+  await page.selectOption('#job', 'mage');
+  await page.click('#depart');
+  await run('hero.waitMoment(2)\nhero.castSkill("fireball", hero.x + 1, hero.y)\nprint([e for e in [hero.findNearest().health]])');
+  await seek(61, 'fire');
+});

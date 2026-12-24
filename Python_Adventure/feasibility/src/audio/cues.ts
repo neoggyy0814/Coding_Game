@@ -12,6 +12,8 @@ const STAGGER_DELAY_TICKS = 3;
 const BLOCK_VOICE_TICKS = 10;
 const OPENING_VOICE_TICKS = 6;
 const CHARGE_WARN_TICKS = 20;
+/** 往前衝到最遠、撞上的時刻 */
+const BUMP_TICK = 5;
 
 export function soundCues(timeline: Timeline): Cue[] {
   const cues: Cue[] = [];
@@ -58,6 +60,7 @@ export function soundCues(timeline: Timeline): Cue[] {
   }
   for (const { kind, tick } of timeline.events) {
     if (kind === 'arrow') cues.push({ tick, sound: 'swing' });
+    else if (kind === 'bump') cues.push({ tick: tick + BUMP_TICK, sound: 'land' }); // 撞擊另做聲音前暫用
     else if (kind === 'chest') cues.push({ tick, sound: 'equip' }); // 開寶箱另做聲音前暫用
     else if (kind === 'reveal') cues.push({ tick, sound: 'alert' });
   }

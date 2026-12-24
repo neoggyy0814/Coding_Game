@@ -126,6 +126,8 @@ const OBSTACLES: Record<Obstacle, TerrainRule> = {
 };
 /** 寶箱不論有沒有打開都擋路，但不遮住視線，也可以跳過去 */
 const CHEST: TerrainRule = { enter: 'block', damage: 0, hint: '寶箱擋在前面' };
+/** 一格最多站幾個敵人（使用者 2026-12-24 裁決）；勇者不和敵人同格 */
+const CELL_CAPACITY = 4;
 /** 掉進坑洞的深度（地圖格）；走進坑洞的最後幾刻往下掉，不另外花時間 */
 const PIT_DEPTH = 0.35;
 const FALL_TICKS = 4;
@@ -211,8 +213,8 @@ export interface EntityState {
   note: string | null;
 }
 
-/** 畫面要演出、但看不出角色狀態變化的事。reveal 為找到陷阱，sprung 為敵人踩到勇者放的陷阱，chest 為打開寶箱，ticks 為箭與火球飛行的刻數 */
-export interface WorldEvent { kind: 'arrow' | 'chest' | 'reveal' | 'sprung' | Exclude<SkillId, 'shield'>; from: Cell; to: Cell; ticks?: number }
+/** 畫面要演出、但看不出角色狀態變化的事。reveal 為找到陷阱，sprung 為敵人踩到勇者放的陷阱，chest 為打開寶箱，bump 為撞到走不過去的格子又彈回來，ticks 為箭與火球飛行的刻數 */
+export interface WorldEvent { kind: 'arrow' | 'chest' | 'bump' | 'reveal' | 'sprung' | Exclude<SkillId, 'shield'>; from: Cell; to: Cell; ticks?: number }
 /** spent：這一刻失效的陷阱 */
 export interface Frame { tick: number; changed: EntityState[]; spent?: Cell; events?: WorldEvent[] }
 export type Outcome = 'running' | 'won' | 'lost' | 'timeUp';
@@ -280,6 +282,8 @@ export class World {
   private readonly enemies: Enemy[];
   /** 盾已舉好，擋得住攻擊 */
   private guarding = false;
+  /** 剛才擋下攻擊的時間與方向；同一刻從同方向來的攻擊也擋得住 */
+  private blocked: { tick: number; direction: Direction } | null = null;
   /** 跳躍的落點；敵人不會走進去 */
   private landing: Cell | null = null;
   /** 已失效的陷阱 */
@@ -362,6 +366,11 @@ export class World {
 
   private hasEnemy(x: number, y: number): boolean {
     return this.enemies.some((e) => this.holds(e, [x, y]));
+  }
+
+  /** 已經站滿敵人；正要走進來的也算 */
+  private isFull(cell: Cell): boolean {
+    return this.enemies.filter(({ state, step }) => state.health > 0 && sameCell(step?.to ?? cellOf(state), cell)).length >= CELL_CAPACITY;
   }
 
   /** 活著的敵人站在這一格，或正要走過這一格 */
@@ -485,7 +494,7 @@ export class World {
 
   // ── 動作：花費遊戲時間，返回時動作已完成 ──
 
-  /** 走一格；前方不能通過、有敵人或掉在坑洞裡時，仍花時間但留在原地，回傳是否成功 */
+  /** 走一格；前方不能通過、有敵人或掉在坑洞裡時，仍花時間但彈回原地，回傳是否成功 */
   move(direction: Direction, line = 0): boolean {
     this.begin(line, 'move', [direction]);
     const [dx, dy] = DELTA[direction];
@@ -498,7 +507,8 @@ export class World {
     if (blocked) {
       this.hero.action = 'idle';
       if (obstacle?.enter === 'block') this.suffer(obstacle.damage);
-      this.hero.say = obstacle?.hint ?? null;
+      this.hero.say = obstacle ? obstacle.hint ?? null : '前面有敵人';
+      if (!this.trapped) this.events.push({ kind: 'bump', from: [x, y], to: [x + dx, y + dy], ticks: STEP_TICKS - 1 });
       for (let i = 1; i <= STEP_TICKS; i++) {
         if (i === STEP_TICKS) this.hero.say = null;
         this.advance();
@@ -710,8 +720,10 @@ export class World {
         this.readyAt.set(id, this.tick + 1 + rule.cooldown * TURN_TICKS);
         if (flight) {
           const [x, y] = flight.to;
-          const hit = this.enemies.find((e) => e.state.health > 0 && occupies(e.state, [x, y]));
-          if (hit) this.hitEnemy(hit, rule.damage!);
+          const there = this.enemies.filter((e) => e.state.health > 0 && occupies(e.state, [x, y]));
+          // 指定座標時打中那一格的所有敵人；指定敵人時只打一個，路上先碰到別人就打那一個
+          const hits = target!.enemy ? [there.find((e) => e === target!.enemy) ?? there[0]] : there;
+          for (const enemy of hits) if (enemy) this.hitEnemy(enemy, rule.damage!);
         } else if (chest) this.unlock(chest, false);
         else this.release(id as InstantSkill, rule, target);
       }
@@ -721,7 +733,7 @@ export class World {
     return true;
   }
 
-  /** 火球飛到哪一格：遇到第一個敵人就停，牆會擋住 */
+  /** 火球飛到哪一格：遇到第一個有敵人的格子就停，牆會擋住 */
   private pathEnd(target: Cell): Cell {
     let end = cellOf(this.hero);
     for (const { cell, corners } of this.lineTo({ x: target[0], y: target[1] })) {
@@ -792,10 +804,12 @@ export class World {
       this.hero.height = this.terrainAt(...to).enter === 'hold' ? -PIT_DEPTH : 0;
       this.enter(...to);
     } else {
-      const enemy = target!.enemy ?? this.enemies.find((e) => e.state.health > 0 && sameCell(cellOf(e.state), to));
-      if (!enemy || enemy.state.health <= 0) return;
-      this.hitEnemy(enemy, damage);
-      if (id === 'freeze' && enemy.state.health > 0) {
+      // 指定座標時打中那一格的所有敵人
+      const hits = target!.enemy ? [target!.enemy] : this.enemies.filter((e) => sameCell(cellOf(e.state), to));
+      for (const enemy of hits) {
+        if (enemy.state.health <= 0) continue;
+        this.hitEnemy(enemy, damage);
+        if (id !== 'freeze' || enemy.state.health <= 0) continue;
         enemy.state.action = 'frozen';
         enemy.frozenUntil = this.tick + 1 + FREEZE_TURNS * TURN_TICKS;
       }
@@ -1087,10 +1101,10 @@ export class World {
     if (x !== Math.round(state.x)) state.facing = x > state.x ? 'right' : 'left';
   }
 
-  /** 敵人往目標走一格，回傳是否走得動；不會走進障礙、勇者、跳躍落點或其他敵人的格子 */
+  /** 敵人往目標走一格，回傳是否走得動；不會走進障礙、勇者、跳躍落點或站滿敵人的格子 */
   private startStep(enemy: Enemy, goal: Cell, options: RouteOptions): boolean {
     const from = cellOf(enemy.state);
-    const to = this.nextStep(from, goal, (cell) => !this.isSafe(...cell) || this.hasEnemy(...cell) ||
+    const to = this.nextStep(from, goal, (cell) => !this.isSafe(...cell) || this.isFull(cell) ||
       occupies(this.hero, cell) || (this.landing !== null && sameCell(this.landing, cell)), options);
     if (!to) return false;
     enemy.step = { from, to, ticks: 0, total: stepTicks(from, to) };
@@ -1152,9 +1166,11 @@ export class World {
       if (this.hero.height > 0) enemy.dodged = true;
       else {
         enemy.resolved = true;
-        if (this.guarding) {
+        const direction = this.directionTo(state);
+        if (this.guarding || (this.blocked?.tick === this.tick && this.blocked.direction === direction)) {
           this.guarding = false;
-          this.hero.facing = this.directionTo(state);
+          this.blocked = { tick: this.tick, direction };
+          this.hero.facing = direction;
           this.showNote(this.hero, '擋下');
         } else this.hurt(this.hero, this.isCharged(enemy) ? enemy.charge!.damage : Math.max(1, state.attack - this.hero.defense));
       }

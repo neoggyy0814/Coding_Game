@@ -184,21 +184,24 @@ export class Stage {
     ctx.clip();
   }
 
-  private drawHealth(e: StageEntity, x: number, y: number): void {
-    const { ctx, tile } = this;
+  private drawHealth(e: StageEntity, x: number, y: number, size: number): void {
+    const { ctx } = this;
+    const tile = this.tile * size;
     const top = y - tile * topOf(e);
     ctx.fillStyle = '#1f2937';
-    ctx.fillRect(x - tile * 0.35, top, tile * 0.7, tile * 0.08);
+    // 同格時留出間隔，才分得出是誰的生命條
+    const width = tile * (size < 0.95 ? 0.56 : 0.7);
+    ctx.fillRect(x - width / 2, top, width, tile * 0.08);
     ctx.fillStyle = '#22c55e';
-    ctx.fillRect(x - tile * 0.35, top, (tile * 0.7 * e.health) / e.maxHealth, tile * 0.08);
+    ctx.fillRect(x - width / 2, top, (width * e.health) / e.maxHealth, tile * 0.08);
   }
 
   /** 角色離地越高，陰影越小、越淡，但位置不變 */
-  private drawShadow(e: StageEntity, remains: number): void {
+  private drawShadow(e: StageEntity, remains: number, scale: number): void {
     if (e.height < 0) return; // 掉在坑洞裡
     const { ctx, tile } = this;
     const lift = Math.min(1, e.height / 2);
-    const size = (e.kind === 'hero' ? 1 : 1.2 - hopHeight(e)) * (1 - lift * 0.4);
+    const size = scale * (e.kind === 'hero' ? 1 : 1.2 - hopHeight(e)) * (1 - lift * 0.4);
     ctx.fillStyle = `rgba(20, 30, 25, ${0.35 * remains * (1 - lift * 0.4)})`;
     ctx.beginPath();
     ctx.ellipse((e.x + 0.5) * tile, (e.y + GROUND_LINE) * tile, tile * 0.32 * size, tile * 0.11 * size, 0, 0, Math.PI * 2);
@@ -209,7 +212,8 @@ export class Stage {
   private drawEnemy(level: LevelData, e: StageEntity, x: number, y: number, seconds: number, age: number, moment?: Moment): void {
     const { ctx, enemySprite: sprite } = this;
     let [action, elapsed]: [string, number] = [e.action, age];
-    let size = 1;
+    const scale = moment?.sizes.get(e.id) ?? 1;
+    let size = scale;
     // 只有向右的圖；上下移動時面向右
     const facing = e.facing === 'left' ? 'left' : 'right';
     if (e.health > 0 && (action === 'prepare' || action === 'charge')) {
@@ -219,7 +223,7 @@ export class Stage {
       elapsed = Math.min(1, progress / PREPARED) * (sprite.clip('prepare', facing).ticks ?? 0);
       if (action === 'charge') {
         action = 'prepare';
-        size += (CHARGED.scale - 1) * progress;
+        size += scale * (CHARGED.scale - 1) * progress;
         x += Math.sin(age * 4) * CHARGED.shake * progress * this.tile;
         drawChargeGlow(ctx, x, y - this.tile * 0.5, this.tile, progress);
       }
@@ -227,7 +231,7 @@ export class Stage {
     for (const f of moment?.effects ?? []) {
       if (f.id !== e.id || e.health <= 0) continue;
       if (f.kind === 'strike') {
-        if (f.strong) size = CHARGED.scale - (CHARGED.scale - 1) * f.progress;
+        if (f.strong) size = scale * (CHARGED.scale - (CHARGED.scale - 1) * f.progress);
         if (f.age < LUNGE_TICKS) { [action, elapsed] = ['attack', f.age]; break; }
       }
       if (f.kind === 'hit' && f.age < HURT_TICKS) [action, elapsed] = ['hurt', f.age];
@@ -295,7 +299,8 @@ export class Stage {
     const ageOf = (e: StageEntity) => moment?.ages.get(e.id) ?? 0;
     const remains = (e: StageEntity) => (e.kind === 'enemy' && e.health <= 0 ? Math.min(1, Math.max(0, (DEFEAT.stay - ageOf(e)) / DEFEAT.fade)) : 1);
     // 陰影先畫，才不會蓋住其他角色
-    for (const e of entities) this.drawShadow(e, remains(e));
+    const sizeOf = (e: StageEntity) => moment?.sizes.get(e.id) ?? 1;
+    for (const e of entities) this.drawShadow(e, remains(e), sizeOf(e));
 
     // 依地面位置排序，較下方的角色蓋住較上方的角色
     for (const e of [...entities].sort((a, b) => a.y - b.y)) {
@@ -319,17 +324,18 @@ export class Stage {
         ctx.restore();
       } else {
         const age = ageOf(e);
+        const size = tile * sizeOf(e);
         ctx.globalAlpha = remains(e);
         this.drawEnemy(level, e, x, y - hopHeight(e) * tile, seconds, age, moment);
         ctx.globalAlpha = 1;
-        if (e.action === 'frozen' && e.health > 0) drawIce(ctx, x, y, tile, age);
-        if (moment && e.health > 0 && e.action === 'prepare') drawWarning(ctx, x + tile * 0.42, y - tile * 0.42, tile, age);
-        if (moment && e.health > 0 && e.action === 'charge') drawCaption(ctx, '蓄力！', x, y - tile * 1.85, tile, age);
-        if (moment && e.action === 'alert') drawWarning(ctx, x, y - tile * (topOf(e) + 0.08), tile, age, '#fff');
-        if (moment && e.health > 0 && e.action === 'opening') drawStars(ctx, x, y - tile * 0.72, tile, age);
+        if (e.action === 'frozen' && e.health > 0) drawIce(ctx, x, y, size, age);
+        if (moment && e.health > 0 && e.action === 'prepare') drawWarning(ctx, x + size * 0.42, y - size * 0.42, size, age);
+        if (moment && e.health > 0 && e.action === 'charge') drawCaption(ctx, '蓄力！', x, y - size * 1.85, size, age);
+        if (moment && e.action === 'alert') drawWarning(ctx, x, y - size * (topOf(e) + 0.08), size, age, '#fff');
+        if (moment && e.health > 0 && e.action === 'opening') drawStars(ctx, x, y - size * 0.72, size, age);
       }
-      if (level.enemies.length > 0 && (e.health > 0 || !moment)) this.drawHealth(e, x, y);
-      const top = y - tile * topOf(e);
+      if (level.enemies.length > 0 && (e.health > 0 || !moment)) this.drawHealth(e, x, y, sizeOf(e));
+      const top = y - tile * sizeOf(e) * topOf(e);
       const note = (moment ? null : e.note) ?? (e.action === 'opening' ? '破綻' : null);
       if (note) {
         ctx.font = `bold ${tile * 0.26}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
@@ -359,7 +365,7 @@ export class Stage {
       for (const p of moment.popups) {
         const e = entities.find((n) => n.id === p.id)!;
         const above = e.action === 'opening' ? 0.42 : 0.1; // 讓開「破綻」兩字
-        drawPopup(ctx, p, (e.x + 0.5) * tile, (e.y + GROUND_LINE - topOf(e) - above) * tile, tile);
+        drawPopup(ctx, p, (e.x + 0.5) * tile, (e.y + GROUND_LINE - topOf(e) * sizeOf(e) - above) * tile, tile);
       }
     }
     ctx.restore();
