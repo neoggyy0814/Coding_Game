@@ -375,6 +375,13 @@ test('多敵人：擠到同一格仍看得清楚，指定座標的火球打中�
   await expect(page.locator('#output')).toHaveText('3');
 
   await page.click('#back');
+  await page.selectOption('#level', 'test-11');
+  await page.click('#depart');
+  await run('hero.moveRight()\nhero.moveUp()\nprint(hero.health)');
+  await seek(17, 'spikes');
+  await expect(page.locator('#health-value')).toHaveText('95');
+
+  await page.click('#back');
   await page.selectOption('#level', 'test-10');
   await page.selectOption('#job', 'mage');
   await page.click('#depart');

@@ -694,6 +694,25 @@ test('撞到敵人或牆：花半回合、彈回原地並提示，程式繼續',
   assert.equal(world.move('down'), true);
 });
 
+test('帶刺的牆：每撞一次扣 10，可改寫；擋住視線、不能跳過，自動接近時會避開', () => {
+  const tiles = ['#######', '#.!...#', '#.....#', '#######'];
+  const make = (change: Partial<LevelData> = {}) => new World({ ...level, tiles, hero: { x: 1, y: 1, health: 100 }, goal: { x: 0, y: 0 }, enemies: [{ id: 'e', name: '敵人', health: 10, patrol: [[5, 1]] }], ...change }, { shoes: 'normal' });
+  const world = make();
+  assert.equal(world.findEnemy(), null);
+  assert.equal(world.move('right'), false);
+  world.move('right');
+  assert.deepEqual([world.hero.x, world.hero.health, world.tick], [1, 80, 20]);
+  assert.equal(says(world)[0], '好痛！牆上有刺');
+  assert.throws(() => world.jumpForward(), /太高/);
+  world.move('down');
+  world.attack('e');
+  assert.equal(world.hero.health, 80);
+  const strong = make({ obstacles: { '!': { damage: 25 } } });
+  strong.move('right');
+  assert.equal(strong.hero.health, 75);
+  assert.deepEqual(replay(strong.level, strong.commands, strong.gear).frames, strong.frames);
+});
+
 /** 長廊：敵人只能從右邊來，都擠到勇者右邊那一格 */
 const crowd = (count: number, gear: Partial<Gear> = {}, foe: Partial<Foe> = {}) => new World({
   ...level, tiles: ['########', '#......#', '########'], hero: { x: 1, y: 1, health: 100 }, goal: { x: 0, y: 0 }, timeLimitSeconds: 200,

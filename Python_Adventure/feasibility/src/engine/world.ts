@@ -15,6 +15,8 @@ const TURN_TICKS = TICKS_PER_SECOND;
 const HALF_TURN = TURN_TICKS / 2;
 /** 直走一格；斜走一格為兩倍。勇者與敵人相同 */
 const STEP_TICKS = HALF_TURN;
+/** 往前衝到最遠、撞上東西的時刻 */
+export const BUMP_TICK = STEP_TICKS / 2;
 const ATTACK_TICKS = HALF_TURN;
 const ATTACK_HIT_TICK = 5;
 const SAY_TICKS = TURN_TICKS;
@@ -115,10 +117,11 @@ export interface TerrainRule {
   /** 走不過去時，勇者頭上顯示的提示 */
   hint?: string;
 }
-export type Obstacle = '#' | 'o' | '^' | '*' | '~';
+export type Obstacle = '#' | '!' | 'o' | '^' | '*' | '~';
 const GROUND: TerrainRule = { enter: 'pass', damage: 0 };
 const OBSTACLES: Record<Obstacle, TerrainRule> = {
   '#': { enter: 'block', damage: 0, hint: '前面被擋住了' },
+  '!': { enter: 'block', damage: 10, hint: '好痛！牆上有刺' },
   'o': { enter: 'hold', damage: 20, hint: '掉進坑洞了，要跳躍才能離開' },
   '^': { enter: 'pass', damage: 20, once: true },
   '*': { enter: 'pass', damage: 10 },
@@ -143,7 +146,7 @@ export interface LevelData {
   name: string;
   /** 整張背景圖的檔名；有背景時不畫格子與終點圈 */
   background?: string;
-  /** 每列一個字串：. 地面、# 牆等高的障礙物、o 坑洞、^ 陷阱、* 荊棘、~ 水面；只有 # 會遮住視線、不能跳過 */
+  /** 每列一個字串：. 地面、# 牆等高的障礙物、! 帶刺的牆、o 坑洞、^ 陷阱、* 荊棘、~ 水面；只有 # 和 ! 會遮住視線、不能跳過 */
   tiles: string[];
   /** 敵方藏起來的陷阱；找出來或踩到之前，畫面上看不到，勇者也不會避開。盜賊一開始就看得見 */
   hiddenTraps?: [number, number][];
@@ -334,7 +337,7 @@ export class World {
 
   /** 高的障礙物：遮蔽視線，也不能跳過 */
   isWall(x: number, y: number): boolean {
-    return this.tileAt(x, y) === '#';
+    return ['#', '!'].includes(this.tileAt(x, y));
   }
 
   private terrainAt(x: number, y: number): TerrainRule {
@@ -506,10 +509,10 @@ export class World {
     this.hero.facing = direction;
     if (blocked) {
       this.hero.action = 'idle';
-      if (obstacle?.enter === 'block') this.suffer(obstacle.damage);
       this.hero.say = obstacle ? obstacle.hint ?? null : '前面有敵人';
       if (!this.trapped) this.events.push({ kind: 'bump', from: [x, y], to: [x + dx, y + dy], ticks: STEP_TICKS - 1 });
       for (let i = 1; i <= STEP_TICKS; i++) {
+        if (i === BUMP_TICK && obstacle?.enter === 'block') this.suffer(obstacle.damage);
         if (i === STEP_TICKS) this.hero.say = null;
         this.advance();
       }

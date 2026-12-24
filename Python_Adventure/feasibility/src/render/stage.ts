@@ -127,7 +127,7 @@ export class Stage {
   private drawGrid(level: LevelData, spent: Cell[]): void {
     const { ctx, tile } = this;
     level.tiles.forEach((row, y) => [...row].forEach((cell, x) => {
-      ctx.fillStyle = cell === '#' ? '#5d6b63' : (x + y) % 2 ? '#b9d8a0' : '#c4e0ad';
+      ctx.fillStyle = cell === '#' || cell === '!' ? '#5d6b63' : (x + y) % 2 ? '#b9d8a0' : '#c4e0ad';
       ctx.fillRect(x * tile, y * tile, tile + 1, tile + 1);
       const used = spent.some(([sx, sy]) => sx === x && sy === y);
       this.drawObstacle(cell, (x + 0.5) * tile, (y + 0.6) * tile, used);
@@ -139,7 +139,7 @@ export class Stage {
     ctx.stroke();
   }
 
-  /** 坑洞、陷阱、荊棘、水面的臨時圖；失效的陷阱變平、變淡 */
+  /** 帶刺的牆、坑洞、陷阱、荊棘、水面的臨時圖；失效的陷阱變平、變淡 */
   private drawObstacle(cell: string, x: number, y: number, used: boolean): void {
     const { ctx, tile } = this;
     if (cell === '~') {
@@ -153,6 +153,24 @@ export class Stage {
         ctx.quadraticCurveTo(x + (dx - 0.1) * tile, y + (dy - 0.09) * tile, x + dx * tile, y + dy * tile);
         ctx.quadraticCurveTo(x + (dx + 0.1) * tile, y + (dy + 0.09) * tile, x + (dx + 0.2) * tile, y + dy * tile);
         ctx.stroke();
+      }
+      return;
+    }
+    if (cell === '!') {
+      // 整面往四周伸出的尖刺，和一般的牆分得出來
+      const [cx, cy] = [x, y - tile * 0.1];
+      ctx.fillStyle = '#7d3b34';
+      ctx.fillRect(cx - tile * 0.34, cy - tile * 0.34, tile * 0.68, tile * 0.68);
+      ctx.fillStyle = '#e9edf2';
+      ctx.strokeStyle = '#2a1409';
+      ctx.lineWidth = tile * 0.02;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) for (const along of [-0.22, 0, 0.22]) {
+        const [ax, ay] = [cx + (dx * 0.34 + dy * along) * tile, cy + (dy * 0.34 + dx * along) * tile];
+        ctx.beginPath();
+        ctx.moveTo(ax - dy * tile * 0.09, ay - dx * tile * 0.09);
+        ctx.lineTo(ax + dx * tile * 0.17, ay + dy * tile * 0.17);
+        ctx.lineTo(ax + dy * tile * 0.09, ay + dx * tile * 0.09);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
       }
       return;
     }

@@ -1,0 +1,25 @@
+{
+  "id": "test-11",
+  "name": "撞擊測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#..!.....#",
+    "#.!!!..~.#",
+    "#........#",
+    "#...!....#",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 3, "health": 100 },
+  "enemies": [
+    { "id": "slime", "name": "史萊姆", "health": 10, "damage": 10, "patrol": [[7, 4]] }
+  ],
+  "goal": { "x": 8, "y": 3 },
+  "timeLimitSeconds": 120,
+  "objective": "打倒史萊姆，再走到綠圈。別撞到帶刺的牆",
+  "hints": [
+    "紅色帶刺的牆撞一次扣 10 生命，灰色的牆和水面不扣。",
+    "撞到之後會留在原地，下一行程式照常執行。",
+    "從中間那一列一直往右走，就不會撞到。"
+  ],
+  "starterCode": "hero.moveRight()\nhero.moveUp()\nprint(\"生命\", hero.health)\nhero.moveRight(3)\nhero.moveUp(2)\n"
+}
