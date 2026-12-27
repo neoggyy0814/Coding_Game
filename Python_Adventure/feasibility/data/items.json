@@ -550,7 +550,7 @@
         "warrior"
       ],
       "health": 15,
-      "price": 300,
+      "price": 500,
       "source": "商店",
       "icon": "icon_head_knight.webp",
       "grants": [
@@ -779,7 +779,7 @@
         "thief",
         "monk"
       ],
-      "price": 1500,
+      "price": 600,
       "source": "商店",
       "icon": "icon_gloves_timer.webp",
       "grants": [
@@ -802,7 +802,7 @@
         "monk"
       ],
       "price": 2000,
-      "source": "商店",
+      "source": "結局獎勵",
       "icon": "icon_gloves_magic.webp",
       "grants": [
         "loop",
@@ -1045,7 +1045,7 @@
         "monk"
       ],
       "price": 2500,
-      "source": "商店",
+      "source": "結局獎勵",
       "icon": "icon_glasses_mystic.webp",
       "sight": 99,
       "skill": "inspect",
@@ -1133,7 +1133,7 @@
         "monk"
       ],
       "price": 1500,
-      "source": "商店",
+      "source": "未開放",
       "icon": "icon_scroll_teleport.webp",
       "skill": "teleport"
     },

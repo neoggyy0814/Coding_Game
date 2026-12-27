@@ -84,10 +84,10 @@
   ],
   "overlays": [{ "image": "castle_pillar.webp", "at": [985, 512], "width": 104 }],
   "shelves": [
-    { "goods": ["potion_health", "potion_mana", "key", "body_leather", "scroll_detect", "dagger_silver", "gloves_magic", "gloves_timer", "glasses_mystic"] },
+    { "goods": ["potion_health", "potion_mana", "key", "body_leather", "scroll_detect", "dagger_silver", "gloves_timer"] },
     { "goods": ["head_iron", "head_knight", "gloves_iron", "sword_knight", "shield_knight", "body_knight"] },
     { "goods": ["head_flat", "head_feather", "arrow_steel", "bow_long", "body_feather"] },
-    { "goods": ["head_triangle", "body_robe", "head_magic", "staff_silver", "body_magic", "scroll_shield", "scroll_teleport"] },
+    { "goods": ["head_triangle", "body_robe", "head_magic", "staff_silver", "body_magic", "scroll_shield"] },
     { "goods": ["smoke_bomb"] }
   ]
 }

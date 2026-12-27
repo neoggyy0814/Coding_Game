@@ -11,10 +11,10 @@ test('煙霧彈：在村莊商店買，盜賊的指令與技能清單才列出�
   await page.setViewportSize({ width: 1366, height: 768 });
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
   await withSave(page, {
-    version: 9, cleared: ROAD, events: ['village-arrived', 'village-elder', 'reminded-thief'], gold: 100, owned: ['dagger', 'amulet_adventurer', 'gloves_timer'], job: 'thief',
+    version: 12, cleared: ROAD, events: ['village-arrived', 'village-elder', 'reminded-thief'], gold: 100, owned: ['dagger', 'amulet_adventurer', 'gloves_timer'], job: 'thief',
     members: { hero: { worn: { body: 'body_cloth' }, codes: {}, cleared: ROAD }, thief: { worn: THIEF, codes: {}, cleared: [] } },
   });
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
   const enter = (name: string) => page.locator('.map-node', { hasText: name }).evaluate((el: HTMLElement) => el.click());
   await page.goto('./');
   await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });

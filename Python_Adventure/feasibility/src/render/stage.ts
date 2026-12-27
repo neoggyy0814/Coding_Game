@@ -280,6 +280,7 @@ export class Stage {
   waiting = false;
 
   /** 上一次畫出的、觀察過的敵人；較前面的排在後面 */
+  readonly optionalChests: FoeBox[] = [];
   foes: FoeBox[] = [];
 
   /** 寶箱與帶刺石牆的各種款式 */
@@ -782,12 +783,12 @@ export class Stage {
     const fog = this.fog.getContext('2d')!;
     fog.globalCompositeOperation = 'source-over';
     fog.clearRect(0, 0, width, height);
-    fog.fillStyle = 'rgba(38, 46, 62, .94)';
+    fog.fillStyle = '#000';
     fog.fillRect(0, 0, width, height);
     fog.globalCompositeOperation = 'destination-out';
     for (const [x, y, range] of [[hero.x, hero.y, FOG_SIGHT], ...lights.map(([lx, ly]) => [lx, ly, LIGHT_RANGE] as const)] as const) {
-      const [cx, cy, radius] = [(x + 0.5) * tile, (y + 0.5) * tile, (range + 0.6) * tile];
-      const hole = fog.createRadialGradient(cx, cy, radius * 0.75, cx, cy, radius);
+      const [cx, cy, radius] = [(x + 0.5) * tile, (y + 0.5) * tile, (range + 0.2) * tile];
+      const hole = fog.createRadialGradient(cx, cy, range * tile, cx, cy, radius);
       hole.addColorStop(0, '#000');
       hole.addColorStop(1, 'rgba(0, 0, 0, 0)');
       fog.fillStyle = hole;
@@ -807,7 +808,7 @@ export class Stage {
   }
 
   private inFog(e: StageEntity, hero: StageEntity, lights: Cell[]): boolean {
-    return Math.hypot(e.x - hero.x, e.y - hero.y) > FOG_SIGHT + 0.6 && lights.every(([x, y]) => Math.hypot(e.x - x, e.y - y) > LIGHT_RANGE + 0.6);
+    return Math.abs(e.x - hero.x) + Math.abs(e.y - hero.y) > FOG_SIGHT && lights.every(([x, y]) => Math.abs(e.x - x) + Math.abs(e.y - y) > LIGHT_RANGE);
   }
 
   /** 系統要求減少動態時，泛紅固定不變 */
@@ -841,6 +842,7 @@ export class Stage {
   /** seconds 只供待機等循環動作使用，與遊戲進度無關；moment 為戰鬥演出，沒有時畫平時的畫面；adjust 換成玩家自己縮放的視角 */
   draw(level: LevelData, states: StageEntity[], seconds: number, moment?: Moment, ground: Ground = NO_CHANGE, adjust: (auto: View) => View = (auto) => auto): void {
     const { ctx, tile } = this;
+    this.optionalChests.length = 0;
     if (this.waiting) return ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     const bulkOf = (e: StageEntity) => (e.kind === 'hero' ? 1 : this.enemySprites[lookOf(level, e.id)].info.bulk ?? 1);
     const entities = states.filter((e) => e.action !== 'hidden').map((e) => {
@@ -856,7 +858,7 @@ export class Stage {
       const reach = SLAM.reach * tile * (1 - slam.age / SLAM.shake);
       ctx.translate(Math.sin(slam.age * 2.6) * reach * 0.6, Math.cos(slam.age * 3.4) * reach);
     }
-    if (moment) this.aim(this.still ? { ...moment, shake: { x: 0, y: 0 } } : moment, Math.max(...entities.map(bulkOf)), adjust);
+    if (moment) this.aim(level.fog ? { ...moment, camera: { zoom: 1, x: 0, y: 0 }, shake: { x: 0, y: 0 } } : this.still ? { ...moment, shake: { x: 0, y: 0 } } : moment, Math.max(...entities.map(bulkOf)), adjust);
     const view = ctx.getTransform();
     const hero = entities.find((e) => e.kind === 'hero');
     this.foes = [];
@@ -892,6 +894,12 @@ export class Stage {
       const wall = niche && this.props[niche === 'tower' ? 'nicheTower' : 'niche']?.[0];
       if (wall) ctx.drawImage(wall.image, (x + 0.5 - wall.width / 2) * tile, (y - NICHE_TOP) * tile, wall.width * tile, wall.width * tile);
       const opened = level.openedChests?.includes(id) || ground.opened.some(([ox, oy]) => ox === x && oy === y);
+      if (!opened && /^v1-(09c-5|10b|13[a-e])$/.test(level.id) && level.chests![i]!.lock !== 'magic') {
+        const size = tile * 0.78;
+        const left = (x + 0.11) * tile * view.a + view.e;
+        const bottom = (y + GROUND_LINE) * tile * view.d + view.f;
+        this.optionalChests.push({ id, name: '要用鑰匙打開，不開也能過關', left, right: left + size * view.a, top: bottom - size * view.d, bottom });
+      }
       this.drawProp(prop, opened ? prop.opened : prop.image, x, y + (level.chests![i]!.look ? PIGGY_LINE : GROUND_LINE), level.chests![i]!.look ? 0.5 : 0.36);
     });
 
@@ -926,7 +934,8 @@ export class Stage {
     }
     if (level.npc) this.drawNpc(level.npc, ground.gear !== undefined);
     // 依地面位置排序，較下方的角色蓋住較上方的角色；同一排時高大的在後面，才不會擋住勇者
-    for (const e of [...entities].sort((a, b) => a.y - b.y || bulkOf(b) - bulkOf(a))) {
+    const visible = (e: StageEntity) => !level.fog || !hero || e.kind === 'hero' || !this.inFog(e, hero, ground.lights);
+    for (const e of entities.filter(visible).sort((a, b) => a.y - b.y || bulkOf(b) - bulkOf(a))) {
       const x = (e.x + 0.5) * tile;
       const y = (e.y + GROUND_LINE - e.height) * tile;
       if (e.kind === 'hero') {
@@ -1025,7 +1034,6 @@ export class Stage {
     if (level.npc && ground.reply) this.drawSaying(ground.reply, (level.npc.x + 0.5) * tile, (level.npc.y + GROUND_LINE - NPC_HEIGHT - 0.4) * tile);
     for (const draw of inHand) draw();
     this.drawNames(names);
-    if (level.fog) this.drawFog(hero!, ground.lights);
     if (moment) {
       for (const e of moment.events) drawEvent(ctx, e, tile, GROUND_LINE, this.arrow, e.kind === 'arrow' ? this.releaseOf(level, entities.find((n) => n.id === (e.by ?? 'hero'))!) : undefined);
       if (slam) {
@@ -1033,16 +1041,18 @@ export class Stage {
         const down = slam.direction === 'down' ? 0.5 : slam.direction === 'up' ? -0.5 : 0.08;
         drawDust(ctx, (slam.x + 0.5 + side * SLAM.front) * tile, (slam.y + GROUND_LINE + down) * tile, tile * slam.reach * 0.8, slam.progress);
       }
-      for (const f of moment.effects) drawEffect(ctx, f, (f.x + 0.5) * tile, (f.y + GROUND_LINE) * tile, tile);
+      for (const f of moment.effects) if (!level.fog || states.some(e => e.id === f.id && visible(e))) drawEffect(ctx, f, (f.x + 0.5) * tile, (f.y + GROUND_LINE) * tile, tile);
       for (const p of moment.popups) {
         const e = states.find((n) => n.id === p.id)!; // 躲進煙霧那一刻仍要看到傷害
+        if (!visible(e)) continue;
         const above = (e.action === 'opening' ? 0.42 : 0.1) + (nameOf(level, e) ? NAME_HEIGHT : 0); // 讓開「破綻」兩字
         drawPopup(ctx, p, (e.x + 0.5) * tile, (e.y + GROUND_LINE - this.topOf(e, lookOf(level, e.id)) * sizeOf(e) - above) * tile, tile, -view.f / view.d);
       }
     }
+    if (level.fog && hero) this.drawFog(hero, ground.lights);
     ctx.restore();
     if (alarmed) drawAlarm(ctx, seconds, this.still);
-    if (!moment) return;
+    if (!moment || level.fog) return;
     drawVignette(ctx, moment.closeness);
     const heavy = moment.effects.find((f) => f.kind === 'hurt' && f.strong);
     if (heavy) {

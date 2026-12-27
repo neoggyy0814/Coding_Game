@@ -1,9 +1,10 @@
 /** 由播放紀錄推得每個音效該在哪一刻響起；只供播放使用，不影響模擬結果。 */
+import { voiceOf } from './voices.ts';
 import { PREPARING } from '../render/battle.ts';
 import { BUMP_TICK } from '../engine/world.ts';
 import type { StageEntity, Timeline } from '../render/stage.ts';
 
-export interface Cue { tick: number; sound: string }
+export interface Cue { tick: number; sound: string; reply?: boolean }
 
 /** 每走半格一聲腳步 */
 const STEP_LENGTH = 0.5;
@@ -59,7 +60,11 @@ export function soundCues(timeline: Timeline, { machines = new Set(), slammers =
     }
     before = now;
   }
-  for (const { kind, tick } of timeline.events) {
+  for (const { kind, tick, text } of timeline.events) {
+    if (kind === 'reply' && text) {
+      const sound = voiceOf(['son', text]);
+      if (sound) cues.push({ tick, sound, reply: true });
+    }
     if (kind === 'arrow' || kind === 'lightwave' || kind === 'whirlwind') cues.push({ tick, sound: 'swing' });
     else if (kind === 'bump') cues.push({ tick: tick + BUMP_TICK - 1, sound: 'land' }); // 撞擊另做聲音前暫用
     else if (kind === 'chest' || kind === 'gear' || kind === 'drinkHealth' || kind === 'drinkMana') cues.push({ tick, sound: 'equip' }); // 開寶箱與喝藥水另做聲音前暫用

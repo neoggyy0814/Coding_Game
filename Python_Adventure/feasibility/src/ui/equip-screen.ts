@@ -4,6 +4,7 @@
  */
 import { POTIONS, SKILLS } from '../engine/skills.ts';
 import equipmentInfo from '../../../assets/equipment/equipment.json';
+import { loadoutPortrait } from './loadout-portrait.ts';
 import { SwapBar } from './swap-bar.ts';
 import { HEROES, figureOf, heroFile, infoOf, type Figure } from '../render/hero.ts';
 import type { EquipmentInfo } from '../render/sprite.ts';
@@ -48,6 +49,10 @@ export function changesText(item: Item, worn: Item | undefined): string {
 /** 職業選單的選項；還沒加入的不能選，walked 為已經算走過這一關的人，也不能選 */
 export const jobOptions = ({ job, trial, joined }: Loadout, barred: (job: Job) => string | null = () => null): string => JOBS.map(({ id, name }) =>
   `<option value="${id}"${id === job ? ' selected' : ''}${trial || joined.includes(id) ? (id !== job && barred(id) ? ` disabled>${name}（${barred(id)}）` : `>${name}`) : ` disabled>${name}（${PARTY.includes(id) ? '還沒加入' : '之後開放'}）`}</option>`).join('');
+
+export function equipmentPortrait(figure: Figure, worn: Outfit, urls: Record<string, string>): string {
+  return loadoutPortrait(figure, ITEMS[worn.main ?? '']?.held, ITEMS[worn.off ?? '']?.held, urls);
+}
 
 /** 展示圖是單格圖的兩倍大 */
 const PORTRAIT_SCALE = 2;
@@ -266,7 +271,7 @@ export class EquipScreen {
     this.mark();
     const figure = figureOf(job, this.hero);
     this.swap.render(this.hero);
-    show('portrait', portrait(figure, worn, this.urls));
+    show('portrait', equipmentPortrait(figure, worn, this.urls));
     const held = (id?: string) => (id ? ITEMS[id]!.name : '空手');
     this.root.querySelector('#portrait')!.setAttribute('aria-label', `${this.loadout.jobInfo.name}，主手${held(worn.main)}，副手${held(worn.off)}`);
   }

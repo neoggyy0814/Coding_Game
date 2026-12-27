@@ -5,23 +5,13 @@ import { roundEvent, roundOf } from '../map/hunt.ts';
 import { OWNED_GOLD, PARTY, type Job, type Loadout } from './loadout.ts';
 
 const GAME = 'python-adventure';
-/** 改動內容格式時加 1，並在 parseSave 處理舊版 */
-const VERSION = 11;
-const OLD_GLOVES: Record<string,string> = { 'v1-09a':'gloves_cloth','v1-10a':'gloves_leather','v1-camp':'gloves_timer' };
-/** 第 3 版以前的三個關卡現在是測試關；過關得到的裝備不記在存檔裡，讀入舊版時補回來 */
-const OLD_REWARDS: Record<string, string[]> = { 'level-01': ['amulet_adventurer', 'sword_wood'], 'level-02': ['shoes_normal'], 'level-03': ['gloves_cloth'] };
-/** 第 7 版以前，這些東西是進入哪一關才送；沒進去過的，讀入時補上前一關寶箱裡的 */
-const OLD_GIFTS: Record<string, string> = { glasses_near: 'v1-09a', shoes_normal: 'v1-09b', gloves_cloth: 'v1-10a', gloves_leather: 'v1-11a', gloves_timer: 'v1-12a', shield_wood: 'v1-11b', key: 'v1-10b' };
-/** 第 10 版起，這一關的寶箱多了戒指 */
-const RING = { level: 'v1-09b', item: 'ring_mana' };
-/** 第 9 版以前，近視眼鏡在這一關的寶箱；之後改在村長家說密語得到 */
-const GLASSES = { level: 'v1-08', item: 'glasses_near' };
-/** V1.2 記在自己的一份；第一次開啟時由最近一版的存檔複製過來，之後各版互不影響 */
-const STORAGE_KEY = 'python-adventure-save-1.2';
-const OLDER_KEYS = ['python-adventure-save-1.1', 'python-adventure-save'];
+/** 改動內容格式時加 1；較舊的版本一律不讀，訊息見 parseSave */
+const VERSION = 12;
+/** V1.3 記在自己的一份，不讀也不改舊版的存檔 */
+const STORAGE_KEY = 'python-adventure-save-1.3';
 /** 測試模式另外記一份，不碰正式存檔 */
 let storageKey = STORAGE_KEY;
-export function useTestSave(): void { storageKey = 'python-adventure-test-save'; }
+export function useTestSave(): void { storageKey = 'python-adventure-test-save-1.3'; }
 export const MAX_SAVE_SIZE = 3_000_000;
 export const MAX_CODE_LENGTH = 20_000;
 const MAX_COUNT = 999_999;
@@ -71,8 +61,6 @@ export interface SaveData {
   /** 和村民、城堡的人各說過幾次話；第 10 版才有 */
   talks: Record<string, number>;
 }
-/** 舊存檔過了關、但還沒拿到的寶箱內容；gold 為已經有了而改給的金幣 */
-export interface Restock { items: string[]; keys: number; gold: number }
 
 /** 內容不能用；訊息直接給學生看 */
 export class SaveError extends Error {}
@@ -87,11 +75,12 @@ export function serialize(data: SaveData): string {
 }
 
 /** 檔案可能被改過或來自別的程式：逐項檢查，不認得的關卡、寶箱與道具略過 */
-export function parseSave(text: string, levels: LevelData[]): SaveData & { restock?: Restock } {
+export function parseSave(text: string, levels: LevelData[]): SaveData {
   let raw: Record<string, unknown> | null = null;
   try { raw = JSON.parse(text); } catch { /* 下面一併處理 */ }
   if (typeof raw !== 'object' || raw?.game !== GAME) throw new SaveError('這不是這個遊戲的存檔，請選別的檔案。');
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, VERSION].includes(raw.version as number)) throw new SaveError('這個存檔的版本和現在的遊戲不同，不能使用。');
+  if (Number.isInteger(raw.version) && Number(raw.version) >= 1 && Number(raw.version) < VERSION) throw new SaveError('這是舊版遊戲的存檔，V1.3 要從頭開始，不能匯入。');
+  if (raw.version !== VERSION) throw new SaveError('這個存檔的版本和現在的遊戲不同，不能使用。');
 
   const strings = (value: unknown) => new Set<string>(Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
   const record = (value: unknown) => new Map(Object.entries(typeof value === 'object' && value ? value : {}).filter((e): e is [string, string] => typeof e[1] === 'string'));
@@ -106,8 +95,7 @@ export function parseSave(text: string, levels: LevelData[]): SaveData & { resto
     };
     return { worn: Object.fromEntries(record(from.worn)), codes: programs(from.codes), ...(from.passed !== undefined && { passed: programs(from.passed) }), cleared: known(strings(from.cleared)) };
   };
-  // 第 6 版以前只有勇者，欄位直接寫在最外層
-  const own = (typeof raw.members === 'object' && raw.members && (raw.version as number) >= 7 ? raw.members : { hero: raw }) as Record<string, unknown>;
+  const own = (typeof raw.members === 'object' && raw.members ? raw.members : {}) as Record<string, unknown>;
   const members: SaveData['members'] = {};
   for (const job of PARTY) if (job === 'hero' || Object.hasOwn(own, job)) members[job] = member(own[job]);
   // 分不出是誰過的關，算在勇者身上；過關金幣每個職業各領一次，不會重給
@@ -116,42 +104,16 @@ export function parseSave(text: string, levels: LevelData[]): SaveData & { resto
   // 以前沒有另外留下過關的程式：過了的關卡先帶入現有的那一份
   const past = strings(raw.events);
   for (const own of Object.values(members)) own.passed ??= Object.fromEntries(Object.entries(own.codes).filter(([id]) => own.cleared.includes(id) || past.has(`quest-${id}`) || (roundOf(id) > 0 && past.has(roundEvent(roundOf(id))))));
-  const earlier = (raw.version as number) < 4 ? Object.keys(OLD_REWARDS).flatMap((id) => (cleared.has(id) ? OLD_REWARDS[id]! : [])) : [];
-  const owned = [...new Set([...(raw.version === 1 ? record(raw.worn).values() : strings(raw.owned)), ...earlier])];
-  // 第 8 版的工作手套在第 11A 關的寶箱，之後改到盜賊關；拿過的留著
-  if (raw.version === 8 && cleared.has('v1-11a')) owned.push('gloves_timer');
-  const had = new Set(owned);
-  // 紅箱獎勵依目前的關卡重算。舊版已領的護手另存，補發仍按原版內容計算。
-  if ((raw.version as number) <= 10) {
-    for (const [id,item] of Object.entries(OLD_GLOVES)) if (cleared.has(id) && !owned.includes(item)) owned.push(item);
-    if (members.archer) {
-      if (!owned.includes('gloves_cloth')) owned.push('gloves_cloth');
-      members.archer.worn.gloves ??= 'gloves_cloth';
-    }
-  }
-  if ((raw.version as number) < 10 && cleared.has(GLASSES.level) && !owned.includes(GLASSES.item)) owned.push(GLASSES.item);
-  const restock: Restock = { items: [], keys: 0, gold: 0 };
-  // 第 10 版以前，第 9B 關的寶箱只有鑰匙；過了的補上戒指，鑰匙不再給
-  if ((raw.version as number) < 10 && cleared.has(RING.level) && !owned.includes(RING.item)) restock.items.push(RING.item);
+  const owned = [...strings(raw.owned)];
   const gifts = strings(raw.gifts);
-  if ((raw.version as number) < 8) for (const { id, gearChest: current } of levels) if (current && cleared.has(id)) {
-    const gearChest = OLD_GLOVES[id] ? {items:[OLD_GLOVES[id]!],keys:0} : current;
-    for (const item of [...(id === GLASSES.level ? [GLASSES.item] : []), ...gearChest.items ?? []]) {
-      if (!OLD_GIFTS[item] || gifts.has(OLD_GIFTS[item])) continue;
-      if (had.has(item)) restock.gold += OWNED_GOLD;
-      else restock.items.push(item);
-    }
-    if (!gifts.has(OLD_GIFTS.key!)) restock.keys += gearChest.keys ?? 0;
-  }
   const bottles = (typeof raw.potions === 'object' && raw.potions ? raw.potions : {}) as Record<string, unknown>;
   return {
     hero: raw.hero === 'heroine' || raw.hero === '' ? raw.hero : 'hero',
     cleared: known(cleared),
     job: PARTY.find((job) => job === raw.job && members[job]) ?? 'hero',
     members,
-    gold: count(raw.gold) + restock.gold,
-    // 第 1 版所有裝備都在背包，鑰匙是測試用的：只留下穿在身上的
-    keys: (raw.version === 1 ? 0 : count(raw.keys)) + restock.keys,
+    gold: count(raw.gold),
+    keys: count(raw.keys),
     potions: { health: count(bottles.health), mana: count(bottles.mana), ...(count(bottles.smoke) && { smoke: count(bottles.smoke) }) },
     owned,
     opened: levels.flatMap((l) => (l.chests ?? []).map((c) => chestKey(l.id, c.id))).filter((key) => opened.has(key)),
@@ -161,7 +123,6 @@ export function parseSave(text: string, levels: LevelData[]): SaveData & { resto
     perfect: known(strings(raw.perfect)),
     talks: Object.fromEntries(Object.entries(typeof raw.talks === 'object' && raw.talks ? raw.talks : {}).filter(([id]) => /^[a-z0-9-]{1,40}$/.test(id)).slice(0, 50).map(([id, times]) => [id, count(times)])),
     events: [...strings(raw.events)].filter((id) => /^[a-z0-9-]{1,40}$/.test(id)).slice(0, 200),
-    ...((restock.items.length || restock.keys || restock.gold) && { restock }),
   };
 }
 
@@ -171,17 +132,8 @@ export function storeSave(data: SaveData): void {
 }
 export function loadSave(levels: LevelData[]): ReturnType<typeof parseSave> | null {
   try {
-    let text = localStorage.getItem(storageKey);
-    if (text === null && storageKey === STORAGE_KEY) {
-      text = OLDER_KEYS.map((key) => localStorage.getItem(key)).find((old) => old !== null) ?? null;
-      if (text !== null) localStorage.setItem(storageKey, text);
-    }
-    if (text === null) return null;
-    const save = parseSave(text, levels);
-    // 舊格式先留一份，之後存檔會換成新格式
-    const { version } = JSON.parse(text) as { version: number };
-    if (version < VERSION && localStorage.getItem(`${storageKey}-v${version}`) === null) localStorage.setItem(`${storageKey}-v${version}`, text);
-    return save;
+    const text = localStorage.getItem(storageKey);
+    return text === null ? null : parseSave(text, levels);
   } catch { return null; }
 }
 

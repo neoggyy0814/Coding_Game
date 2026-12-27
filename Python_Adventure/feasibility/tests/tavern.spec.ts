@@ -6,7 +6,7 @@ const FIRST = ['v1-01', 'v1-02', 'v1-03', 'v1-04', 'v1-05', 'v1-06', 'v1-07', 'v
 const MET = ['village-arrived', 'village-elder'];
 const KIT = { owned: ['sword_wood', 'shield_wood', 'amulet_adventurer'], worn: { body: 'body_cloth', main: 'sword_wood', off: 'shield_wood', accessory1: 'amulet_adventurer' } };
 
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const person = (page: Page, job: string) => page.locator(`#tavern-screen [data-job=${job}]`);
 const talk = (page: Page) => page.locator('#dialogue');
 
@@ -258,7 +258,7 @@ test('換職業過同一關：程式分開，過關金幣與路上的金幣不�
 });
 
 test('換人後身上沒有武器：補上他帶來的武器、箭與墜飾，已經有的不換', async ({ page }) => {
-  await openVillage(page, { version: 8, owned: [...KIT.owned, 'bow_short', 'arrow_wood', 'glasses_near'], members: { hero: { worn: KIT.worn, codes: {}, cleared: FIRST }, archer: { worn: { body: 'body_cloth' }, codes: {}, cleared: [] }, warrior: { worn: { main: 'sword_wood', accessory2: 'glasses_near' }, codes: {}, cleared: [] } } });
+  await openVillage(page, { version: 12, owned: [...KIT.owned, 'bow_short', 'arrow_wood', 'glasses_near', 'gloves_cloth'], members: { hero: { worn: KIT.worn, codes: {}, cleared: FIRST }, archer: { worn: { body: 'body_cloth', gloves: 'gloves_cloth' }, codes: {}, cleared: [] }, warrior: { worn: { main: 'sword_wood', accessory2: 'glasses_near' }, codes: {}, cleared: [] } } });
   await page.click('#village-back');
   await page.click('#map-equip');
   await swapTo(page, 'archer');
@@ -272,7 +272,7 @@ test('換人後身上沒有武器：補上他帶來的武器、箭與墜飾，�
 });
 
 const PARTY_KIT = {
-  version: 8, owned: ['sword_wood', 'amulet_adventurer', 'bow_short', 'arrow_wood'],
+  version: 12, owned: ['sword_wood', 'amulet_adventurer', 'bow_short', 'arrow_wood'],
   members: {
     hero: { worn: { body: 'body_cloth', main: 'sword_wood', accessory1: 'amulet_adventurer' } },
     warrior: { worn: { body: 'body_cloth', main: 'sword_wood', accessory1: 'amulet_adventurer' } },
@@ -339,7 +339,7 @@ test('過關獎勵每個職業各領一次：戰士重玩勇者過的 9B 得到 
   test.setTimeout(180_000);
   // 存檔裡分不出是誰過的關，算在勇者身上
   const { hero, ...others } = PARTY_KIT.members;
-  await withSave(page, { ...PARTY_KIT, members: { hero: { worn: { ...hero.worn, shoes: 'shoes_normal' } }, ...others }, version: 10, cleared: [...FIRST, 'v1-09b'], seen: ['v1-09b'], events: [...MET, 'reminded-warrior'], gold: 100, owned: [...PARTY_KIT.owned, 'ring_mana'], picked: ['v1-09b/4,3', 'v1-09b/7,3'], perfect: ['v1-09b'], job: 'warrior' });
+  await withSave(page, { ...PARTY_KIT, members: { hero: { worn: { ...hero.worn, shoes: 'shoes_normal' } }, ...others }, version: 12, cleared: [...FIRST, 'v1-09b'], seen: ['v1-09b'], events: [...MET, 'reminded-warrior'], gold: 100, owned: [...PARTY_KIT.owned, 'ring_mana'], picked: ['v1-09b/4,3', 'v1-09b/7,3'], perfect: ['v1-09b'], job: 'warrior' });
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('./');
   await page.locator('.map-node', { hasText: '9B' }).evaluate((el: HTMLElement) => el.click());

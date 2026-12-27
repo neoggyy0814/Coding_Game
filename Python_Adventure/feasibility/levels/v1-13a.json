@@ -23,7 +23,7 @@
   "lentPotions": { "health": 3 },
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
-  "objective": "修好寫錯的程式，打倒所有大史萊姆，走到右邊出現的紅寶箱",
+  "objective": "打倒所有大史萊姆，走到塔門前的紅色寶箱",
   "hints": [
     "先按執行，看看哪裡怪怪的。這段程式有兩個地方寫錯。",
     "一直喝藥水，是哪一行叫你喝的？生命「少於」40 才需要喝。",

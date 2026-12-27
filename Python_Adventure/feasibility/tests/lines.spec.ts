@@ -10,7 +10,7 @@ const talk = (page: Page) => page.locator('#dialogue');
 async function enter(page: Page, node: string, job: string, cleared: string[], worn: Record<string, string> = {}): Promise<void> {
   const own = { codes: {}, cleared };
   await withSave(page, {
-    version: 10, cleared, seen: cleared, job, gold: 100, perfect: [], gifts: [], talks: {}, events: ['village-arrived', 'village-elder', 'castle-king', 'tower-story', 'guard-passed', `reminded-${job}`],
+    version: 12, cleared, seen: cleared, job, gold: 100, perfect: [], gifts: [], talks: {}, events: ['village-arrived', 'village-elder', 'castle-king', 'tower-story', 'guard-passed', `reminded-${job}`],
     owned: ['sword_wood', 'staff_wood', 'dagger', 'amulet_adventurer', 'shoes_normal', 'shoes_upgraded', 'gloves_leather', 'scroll_light'],
     members: { hero: { ...own, worn: { ...DRESS, main: 'sword_wood', ...worn } }, mage: { ...own, worn: { ...DRESS, main: 'staff_wood' } }, thief: { ...own, worn: { ...DRESS, main: 'dagger' } } },
   });

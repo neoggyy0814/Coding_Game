@@ -1,0 +1,26 @@
+{
+  "minis": {
+    "a": { "image": "hobgoblin_mini_a.webp", "party": "hobgoblin_mini_a_party.webp", "body": 0.72 },
+    "b": { "image": "hobgoblin_mini_b.webp", "party": "hobgoblin_mini_b_party.webp", "body": 0.29 }
+  },
+  "sprites": {
+    "goblin_idle": {
+      "image": "goblin_party_idle_right_sheet_256.webp",
+      "frames": 4,
+      "size": 256,
+      "foot": 236
+    },
+    "goblin_walk": {
+      "image": "goblin_party_walk_right_sheet_256.webp",
+      "frames": 6,
+      "size": 256,
+      "foot": 236
+    },
+    "hobgoblin_idle": {
+      "image": "hobgoblin_party_idle_right_sheet_400.webp",
+      "frames": 4,
+      "size": 400,
+      "foot": 368
+    }
+  }
+}

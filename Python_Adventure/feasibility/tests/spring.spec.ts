@@ -2,7 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { answerTip, openGame, typeCode, withSave, pressEnter, pressEscape } from './helpers.ts';
 
-const KEY = 'python-adventure-save-1.2';
+const KEY = 'python-adventure-save-1.3';
 const PATH = ['v1-01', 'v1-02', 'v1-03', 'v1-04', 'v1-05', 'v1-06', 'v1-07', 'v1-08', 'v1-09b', 'v1-10b', 'v1-11b'];
 const BASE = { body: 'body_cloth', accessory1: 'amulet_adventurer' };
 const JOBS = [
@@ -22,7 +22,7 @@ async function win(page: Page, { job, main, off }: { job: string; main: string; 
   page.on('pageerror', (e) => problems.push(e.message));
   const own = { codes: {}, cleared: PATH };
   await withSave(page, {
-    version: 10, cleared: PATH, seen: [...PATH, 'v1-12b'], job, gold: 100, perfect: [], potions: { health: 9 }, gifts: [], talks: {}, events: ['village-arrived', 'village-elder', `reminded-${job}`],
+    version: 12, cleared: PATH, seen: [...PATH, 'v1-12b'], job, gold: 100, perfect: [], potions: { health: 9 }, gifts: [], talks: {}, events: ['village-arrived', 'village-elder', `reminded-${job}`],
     owned: ['sword_wood', 'amulet_adventurer', 'bow_short', 'arrow_wood', 'dagger', 'staff_wood', 'shoes_normal', 'gloves_leather', 'shield_wood', 'body_plate'],
     members: { hero: { ...own, worn: { ...BASE, main: 'sword_wood' } }, [job]: { ...own, worn: { ...BASE, main, ...(off && { off }) } } },
   });

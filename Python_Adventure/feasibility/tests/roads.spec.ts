@@ -14,7 +14,7 @@ async function start(page: Page, save: object): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready);
   return problems;
 }
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const node = (page: Page, name: string) => page.locator('.map-node', { hasText: name });
 const walkTo = (page: Page, name: string) => node(page, name).evaluate((el: HTMLElement) => el.click());
 /** 從地圖進入關卡，略過開場 */
@@ -73,7 +73,7 @@ for (const [width, height] of [[1366, 768], [1920, 1080]] as const) test(`八關
 
 test('第 9A 關：從村莊路牌進入，穿上眼鏡，倒下提示，過關後開放 10A', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  const problems = await start(page, {});
+  const problems = await start(page, { owned: [...KIT.owned, 'glasses_near'] });
   await walkTo(page, '10A 重複的階梯');
   await expect(page.locator('#map-objective')).toHaveText('過了第九關 A才能進去。', { timeout: 20_000 });
   await walkTo(page, '村莊');
@@ -122,7 +122,7 @@ while hero.x < 8:
 
 test('第 10A 關：超過 16 行只顯示提示，用循環過關', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
-  const problems = await start(page, { version:11, cleared: [...FIRST, 'v1-09a'] });
+  const problems = await start(page, { version: 12, cleared: [...FIRST, 'v1-09a'] });
   await walkTo(page, '10A 重複的階梯');
   const reminder = page.locator('#dialogue');
   await expect(reminder).toContainText('聽說酒館的弓箭手',{timeout:20000});
@@ -178,7 +178,7 @@ test('第 12A 關：學會聖光斬以後重玩，打倒巨魔立刻過關', asy
 });
 
 test('10A 背包只有其他護手時用該雙名稱提醒與穿戴',async({page})=>{
-  await start(page,{version:11,cleared:[...FIRST,'v1-09a'],owned:[...KIT.owned,'gloves_timer']});
+  await start(page,{version: 12,cleared:[...FIRST,'v1-09a'],owned:[...KIT.owned,'gloves_timer']});
   await walkTo(page,'10A 重複的階梯');
   await expect(page.locator('#dialogue')).toContainText('工作手套還在背包裡喔！',{timeout:20000});
   await page.getByRole('button',{name:'戴上手套'}).click();

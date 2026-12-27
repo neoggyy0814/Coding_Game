@@ -8,7 +8,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** 每一版的測試頁放在自己的資料夾、用自己的連接埠；瀏覽器依網址分開存檔，兩版互不影響。沒有指定時開 V1.1 */
 const PAGES = {
   'V1.1': { dir: 'dist', port: 4173, fixed: true }, // 等待驗收，內容固定（標籤 v1.1），不由現在的原始碼建置
-  'V1.2': { dir: 'dist-v1.2', port: 4175 },
+  'V1.2': { dir: 'dist-v1.2', port: 4175, fixed: true },
+  'V1.3': { dir: 'dist-v1.3', port: 4176 },
 };
 const version = process.argv[2] ?? 'V1.1';
 const page = PAGES[version];

@@ -16,7 +16,7 @@ test('地圖景物走近時的大小：到上限就不再變大，走遠照常�
 test('地圖：泉水在 11B、12B、12A、城堡看起來大小相稱', async ({ page }, info) => {
   const cleared = [...Array.from({ length: 8 }, (_, i) => `v1-0${i + 1}`), 'v1-09a', 'v1-10a', 'v1-11a', 'v1-camp', 'v1-12a', 'v1-09b', 'v1-10b', 'v1-11b', 'v1-12b'];
   await page.setViewportSize({ width: 1600, height: 850 });
-  await withSave(page, { version: 10, perfect: [], gifts: [], talks: {}, cleared, seen: cleared, owned: ['sword_wood'], worn: { body: 'body_cloth', main: 'sword_wood' }, gold: 100, events: ['village-arrived', 'village-elder', 'castle-king'] });
+  await withSave(page, { version: 12, perfect: [], gifts: [], talks: {}, cleared, seen: cleared, owned: ['sword_wood'], worn: { body: 'body_cloth', main: 'sword_wood' }, gold: 100, events: ['village-arrived', 'village-elder', 'castle-king'] });
   await openGame(page);
   await page.locator('#map-clip').focus();
   for (let n = 0; n < 12; n++) await page.keyboard.press('ArrowDown'); // 從後面往前看

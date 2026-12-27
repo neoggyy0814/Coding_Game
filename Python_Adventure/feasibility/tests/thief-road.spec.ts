@@ -9,13 +9,13 @@ function party(stages: number, job = 'thief', extra: Record<string, unknown> = {
   const own = (cleared: string[], worn: Record<string, string>) => ({ worn, codes: {}, passed: {}, cleared });
   const dress = { body: 'body_cloth', main: 'dagger', accessory1: 'amulet_adventurer' };
   return {
-    version: 10, perfect: [], gifts: [], talks: {}, cleared: [...DONE, ...road(stages)], seen: [...DONE, ...road(6)], gold: 100, job,
+    version: 12, perfect: [], gifts: [], talks: {}, cleared: [...DONE, ...road(stages)], seen: [...DONE, ...road(6)], gold: 100, job,
     owned: ['sword_wood', 'amulet_adventurer', 'glasses_near', 'shoes_normal', 'dagger', 'staff_wood', 'gloves_leather'],
     events: ['village-arrived', 'village-elder', 'castle-king', 'tower-story', 'reminded-thief', 'reminded-mage'],
     members: { hero: own(DONE, { body: 'body_cloth', main: 'sword_wood' }), mage: own([], { body: 'body_cloth', main: 'staff_wood' }), thief: own(road(stages), dress) }, ...extra,
   };
 }
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const talk = (page: Page) => page.locator('#dialogue');
 const cellar = (page: Page) => page.locator('.map-node.cellar');
 const stop = (page: Page, n: number) => page.locator(`.map-stop[aria-label^="盜賊之路 ${n}/6"]`);

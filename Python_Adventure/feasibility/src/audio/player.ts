@@ -3,7 +3,9 @@
  * 尚未製作的音效沒有檔案，播放時直接略過。
  */
 import { SYNTH, SYNTH_RATE } from './synth.ts';
-import VOICE_LINES from './voice-lines.json';
+import { voiceOf, type Spoken } from './voices.ts';
+export { voiceOf, type Spoken };
+import { VoiceBuffers } from './voices.ts';
 
 export type Music = 'equip' | 'level' | 'battle_light' | 'battle_heroic' | 'world';
 export type Jingle = 'clear' | 'fail';
@@ -39,11 +41,6 @@ function loadSettings(): SoundSettings {
   } catch { return { ...DEFAULTS }; }
 }
 
-/** 誰說了哪一句 */
-export type Spoken = [who: string, text: string];
-/** 同一句話由不同的人說，語音不一樣；沒有語音時為 undefined */
-export const voiceOf = ([who, text]: Spoken): string | undefined => (VOICE_LINES as Record<string, Record<string, string>>)[who]?.[text];
-
 export class AudioPlayer {
   readonly settings = loadSettings();
   private context: AudioContext | null = null;
@@ -51,15 +48,16 @@ export class AudioPlayer {
   private effectVolume!: GainNode;
   /** 警報聲另外接一段，有人說話時才能壓低 */
   private sirenVolume!: GainNode;
-  private readonly buffers = new Map<string, Promise<AudioBuffer>>();
+  private readonly buffers = new VoiceBuffers();
   /** 目前想播的音樂；載入完成時若已改變就不播 */
   private wanted: Music | null = null;
   private current: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   /** 正在說或等著說的台詞；同一時間只說一句 */
-  private line: { source: AudioBufferSourceNode | null } | null = null;
+  private line: { name: string; source: AudioBufferSourceNode | null } | null = null;
   private ambience: { name: string; source: AudioBufferSourceNode } | null = null;
   /** 正在說的是不是劇情對話 */
   private telling = false;
+  private pending: Spoken | null = null;
   /** 這一關會說的話 */
   private soon: Spoken[] = [];
   private readonly lastVariant = new Map<string, string>();
@@ -90,6 +88,7 @@ export class AudioPlayer {
     this.applyVolume();
     // 音效很小，先全部備妥，第一次觸發才不會延遲；音樂與語音要播時才載入
     for (const name of Object.keys(audioUrls)) if (!/^(bgm|voice)_/.test(name)) this.load(name).catch(() => {});
+    if (this.pending) this.tell(this.pending);
     this.prepare(this.soon);
     if (this.wanted) void this.startMusic(this.wanted);
   }
@@ -100,6 +99,7 @@ export class AudioPlayer {
       buffer = SYNTH[name] ? Promise.resolve(this.synthesize(name)) : fetch(audioUrls[name]!).then((r) => r.arrayBuffer()).then((data) => this.context!.decodeAudioData(data));
       this.buffers.set(name, buffer);
     }
+    this.buffers.touch(name, this.line?.name);
     return buffer;
   }
 
@@ -161,8 +161,8 @@ export class AudioPlayer {
   speak(name: string, delay = 0): void {
     this.hush();
     if (!this.context || this.settings.muted || !audioUrls[name]) return;
-    const line: { source: AudioBufferSourceNode | null } = { source: null };
-    this.line = line;
+    const line = this.line = { name, source: null as AudioBufferSourceNode | null };
+
     const start = this.context.currentTime + delay;
     this.load(name).then((buffer) => {
       if (this.line !== line) return; // 載入期間已改說別句或停止
@@ -175,6 +175,7 @@ export class AudioPlayer {
 
   /** 立即停止說話 */
   hush(): void {
+    this.pending = null;
     if (!this.line) return;
     this.line.source?.stop();
     this.line = null;
@@ -191,6 +192,7 @@ export class AudioPlayer {
 
   /** 對話換到這一句：停掉上一句，有語音就說；沒有語音的只有字幕。null 為對話結束 */
   tell(line: Spoken | null): void {
+    if (!this.context) { this.pending = line; return; }
     const name = line ? voiceOf(line) : undefined;
     if (name) this.speak(name, name === 'voice_alarm_1' ? BROADCAST_DELAY : 0);
     else if (this.telling) this.hush();

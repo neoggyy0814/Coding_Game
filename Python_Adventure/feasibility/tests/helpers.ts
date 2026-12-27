@@ -5,13 +5,11 @@ import data from '../data/items.json' with { type: 'json' };
 export async function withSave(page: Page, save: Record<string, unknown> = {}): Promise<void> {
   // 沒寫 members 時，最外層的 worn、codes、cleared 就是勇者的
   const own = { worn: data.trial.worn, codes: {}, cleared: [], ...save };
-  // 過了第 9B 關就拿過戒指，免得開啟時跳出「補上」的說明；要測補發時自己寫 version
-  if (!('version' in save) && Array.isArray(save.cleared) && save.cleared.includes('v1-09b') && Array.isArray(save.owned)) save = { ...save, owned: [...save.owned, 'ring_mana'] };
   const text = JSON.stringify({
-    game: 'python-adventure', version: 8, members: { hero: { worn: own.worn, codes: own.codes, cleared: own.cleared } }, hero: 'hero', cleared: [], job: 'hero', opened: [], picked: [], seen: [], events: [], gold: 0, keys: 0,
+    game: 'python-adventure', version: 12, members: { hero: { worn: own.worn, codes: own.codes, cleared: own.cleared } }, hero: 'hero', cleared: [], job: 'hero', opened: [], picked: [], seen: [], events: [], gold: 0, keys: 0,
     owned: data.items.map((item) => item.id), ...save,
   });
-  await page.addInitScript((value) => { if (window === top && localStorage.getItem('python-adventure-save') === null) localStorage.setItem('python-adventure-save', value); }, text);
+  await page.addInitScript((value) => { if (window === top && localStorage.getItem('python-adventure-save-1.3') === null) localStorage.setItem('python-adventure-save-1.3', value); }, text);
 }
 
 /** 開啟遊戲等 Python 就緒；沒有存檔時先選男勇者 */

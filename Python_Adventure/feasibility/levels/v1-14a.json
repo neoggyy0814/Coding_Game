@@ -14,22 +14,22 @@
   "fog": true,
   "hero": { "x": 1, "y": 1, "health": 100 },
   "enemies": [
-    { "id": "strong1", "name": "強壯哥布林", "health": 40, "damage": 35, "defense": 0, "patrol": [[4, 1]], "attack": "instant", "chase": true, "scale": 1.2, "speed": "strong", "look": "goblin" },
-    { "id": "strong2", "name": "強壯哥布林", "health": 40, "damage": 35, "defense": 0, "patrol": [[6, 4]], "attack": "instant", "chase": true, "scale": 1.2, "speed": "strong", "look": "goblin" },
-    { "id": "goblin1", "name": "哥布林", "health": 20, "damage": 12, "defense": 0, "patrol": [[8, 2]], "attack": "instant", "speed": "normal", "look": "goblin" }
+    {"id":"goblin_archer1","name":"哥布林弓手","health":20,"damage":35,"defense":0,"patrol":[[4,1]],"attack":"instant","speed":"normal","look":"goblin_archer","bow":{"range":5}},
+    {"id":"goblin_archer2","name":"哥布林弓手","health":20,"damage":35,"defense":0,"patrol":[[6,4]],"attack":"instant","speed":"normal","look":"goblin_archer","bow":{"range":5}},
+    {"id":"goblin_archer3","name":"哥布林弓手","health":20,"damage":35,"defense":0,"patrol":[[8,1]],"attack":"instant","speed":"normal","look":"goblin_archer","bow":{"range":5}}
   ],
   "goal": { "x": 8, "y": 1 },
   "gearChest": { "items": ["ring_power"] },
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
-  "objective": "照亮魔法塔，打倒所有敵人，走到寶箱",
+  "objective": "塔裡一片漆黑。打倒所有敵人，走到寶箱",
   "hints": [
-    "太暗了！hero.castSkill(\"light\") 可以照亮附近 6 格。先看清楚，再寫要怎麼走。",
-    "敵人要出招時，enemy.preparing 會是 True。看到了就退一步。",
-    "退的方向要是走過來的路，不然會撞牆。"
+    "暗處有弓手！副手可以拿盾牌擋箭，也可以裝照明術看清楚。",
+    "看得見弓手時，enemy.preparing 為 True 表示牠正在瞄準。橫移躲箭，試試等半回合再走。",
+    "箭從哪裡來，就面向哪裡舉盾。"
   ],
   "reward": { "gold": 50 },
-  "uses": { "items": ["gloves_leather", "scroll_light"] },
+  "uses": { "items": ["gloves_leather"] },
   "heroSpeaks": ["mage"],
   "intro": [
     ["mage", "停電，啊……不對，魔力都被草莓吸走了。"],
@@ -40,6 +40,6 @@
     ["*", "寶箱裡有一枚力量戒指。"],
     ["mage", "原來戒指在這裡！我找了它兩年。"]
   ],
-  "byJob": { "archer": { "moreHints": ["「設置」會把陷阱放在自己腳下，敵人踩到才有用。想想看，怎麼讓牠自己走過來？"] } },
-  "starterCode": "hero.castSkill(\"light\")\n"
+  "byJob": { "archer": { "moreHints": ["弓手不會走過來踩陷阱。裝照明術就不能帶箭，想想怎麼躲過箭再靠近。"] } },
+  "starterCode": ""
 }

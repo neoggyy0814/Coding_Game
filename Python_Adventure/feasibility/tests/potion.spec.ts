@@ -21,7 +21,7 @@ test('藥水：有帶才列出指令，過關才扣，再看一次不重複扣',
   await typeCode(page, 'hero.jumpPosition(4, 3)\nhero.usePotion("mana")\nhero.waitMoment()');
   await page.click('#run');
   await expect(page.locator('#message')).toContainText('還沒', { timeout: 30_000 });
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!).potions.mana);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!).potions.mana);
   expect(await saved(), '沒過關不扣').toBe(2);
   await typeCode(page, 'hero.jumpPosition(4, 3)\nhero.usePotion("mana")\nhero.moveRight()');
   await page.click('#run');

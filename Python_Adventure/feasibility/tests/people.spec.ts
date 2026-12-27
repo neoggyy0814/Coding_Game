@@ -4,12 +4,12 @@ import people from '../data/villagers.json' with { type: 'json' };
 
 const CAVE = Array.from({ length: 8 }, (_, i) => `v1-0${i + 1}`);
 /** 第 10 版的存檔：眼鏡還沒拿 */
-const NEW = { version: 10, perfect: [], gifts: [], talks: {} };
+const NEW = { version: 12, perfect: [], gifts: [], talks: {} };
 const PLAIN = { body: 'body_cloth', main: 'sword_wood', accessory1: 'amulet_adventurer' };
 const OWNED = ['sword_wood', 'amulet_adventurer', 'shoes_normal'];
 const talk = (page: Page) => page.locator('#dialogue');
 const village = (page: Page) => page.locator('#village-screen');
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const click = (page: Page, town: string, place: string) => page.locator(`#${town}-screen [data-place=${place}]`).click();
 async function visit(page: Page, town: string): Promise<void> {
   const node = page.locator(`.map-node.${town}`);
@@ -105,7 +105,7 @@ test('第 9A 關：眼鏡在背包時提醒，可以直接戴上', async ({ page
 });
 
 test('村民：依序輪流，第 20 次玩笑、第 21 次彩蛋，不顯示次數，重新整理後接著算', async ({ page }, info) => {
-  await withSave(page, { cleared: CAVE, events: ['village-arrived', 'village-elder'], owned: OWNED, worn: PLAIN, version: 10, perfect: [], gifts: [], talks: { kid: 18, uncle: 1 } });
+  await withSave(page, { cleared: CAVE, events: ['village-arrived', 'village-elder'], owned: OWNED, worn: PLAIN, version: 12, perfect: [], gifts: [], talks: { kid: 18, uncle: 1 } });
   await openGame(page);
   await visit(page, 'village');
   await page.waitForTimeout(500);
@@ -338,7 +338,7 @@ for (const job of ['hero', 'warrior', 'archer', 'thief', 'monk', 'mage']) test('
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const cleared = [...CAVE, 'v1-09a', 'v1-10a', 'v1-11a', 'v1-camp', 'v1-12a'];
   const members = Object.fromEntries(['hero', job].map(id => [id, { cleared, codes: {}, worn: id === 'mage' ? { head: 'head_magic', body: 'body_cloth' } : { body: 'body_cloth' } }]));
-  await withSave(page, { ...NEW, version: 11, job, cleared, members, owned: [...OWNED, 'head_magic'], events: ['village-arrived', 'village-elder', 'village-left', 'castle-king', 'reminded-' + job] });
+  await withSave(page, { ...NEW, version: 12, job, cleared, members, owned: [...OWNED, 'head_magic'], events: ['village-arrived', 'village-elder', 'village-left', 'castle-king', 'reminded-' + job] });
   await openGame(page);
   for (const town of ['village', 'castle']) {
     await visit(page, town);

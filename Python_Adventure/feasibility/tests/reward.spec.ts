@@ -100,7 +100,7 @@ test('過關畫面：跳過動畫不會誤按、不重複發錢；重看不再�
 test('過關畫面：寶箱另外列出，一起結算；減少動態時直接顯示結果', async ({ page }, info) => {
   // 正式關卡還沒有寶箱：測試時在第一關的路旁放一個
   await page.route('**/assets/index-*.js', async (route) => {
-    const file = new URL(`../../${process.env.PAGE_DIR ?? 'dist-v1.2'}/assets/${route.request().url().split('/').pop()}`, import.meta.url);
+    const file = new URL(`../../${process.env.PAGE_DIR ?? 'dist-v1.3'}/assets/${route.request().url().split('/').pop()}`, import.meta.url);
     const body = (await readFile(file, 'utf8')).replace(/id:(["'`])v1-01\1,[^\]]*\]/, (text) => text.replace('id:', 'chests:[{id:"a",x:4,y:4}],id:')
       .replace(/(###\.{3}####(["'`]),\2)##########/, '$1####.#####'));
     expect(body).toMatch(/chests:\[\{id:"a",x:4,y:4\}\],id:.v1-01.[^\]]*####\.#####/);
@@ -154,7 +154,7 @@ test('第八關錢袋首次與再戰', async ({page}) => {
       await page.waitForTimeout(350);
       await expect(screen(page).locator('h3').filter({hasText:'敵人掉落'})).toHaveText(turn==='首次'?'敵人掉落':'敵人掉落已領過');
       await expect(screen(page)).toContainText('大哥布林的錢袋');
-      await page.screenshot({path:'../../Codex_1227_截圖/1_後_8_'+turn+width+'.png'});
+      await page.screenshot({path:'test-results/過關截圖/1_後_8_'+turn+width+'.png'});
     }
     await expect(sum(page)).toHaveText('220');
     await pressEscape(page);
@@ -169,7 +169,7 @@ function party(stages: number, job = 'thief', extra: Record<string, unknown> = {
   const own = (cleared: string[], worn: Record<string, string>) => ({ worn, codes: {}, passed: {}, cleared });
   const dress = { body: 'body_cloth', main: 'dagger', accessory1: 'amulet_adventurer' };
   return {
-    version: 10, perfect: [], gifts: [], talks: {}, cleared: [...DONE, ...road(stages)], seen: [...DONE, ...road(6)], gold: 100, job,
+    version: 12, perfect: [], gifts: [], talks: {}, cleared: [...DONE, ...road(stages)], seen: [...DONE, ...road(6)], gold: 100, job,
     owned: ['sword_wood', 'amulet_adventurer', 'glasses_near', 'shoes_normal', 'dagger', 'staff_wood', 'gloves_leather'],
     events: ['village-arrived', 'village-elder', 'castle-king', 'tower-story', 'reminded-thief', 'reminded-mage'],
     members: { hero: own(DONE, { body: 'body_cloth', main: 'sword_wood' }), mage: own([], { body: 'body_cloth', main: 'staff_wood' }), thief: own(road(stages), dress) }, ...extra,

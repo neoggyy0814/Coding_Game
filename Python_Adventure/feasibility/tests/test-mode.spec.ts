@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { answerTip, typeCode, withSave, pressEnter, pressEscape } from './helpers.ts';
 
 /** 測試模式：跳關、加金幣、直接過關；正式存檔完全不變 */
-const OFFICIAL = { version: 9, hero: 'heroine', cleared: ['v1-01', 'v1-02'], worn: { body: 'body_cloth' }, owned: [], gold: 7, codes: { 'v1-03': 'hero.moveUp()' } };
-const read = (page: Page, key = 'python-adventure-save-1.2') => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
-const testing = (page: Page) => read(page, 'python-adventure-test-save');
+const OFFICIAL = { version: 12, hero: 'heroine', cleared: ['v1-01', 'v1-02'], worn: { body: 'body_cloth' }, owned: [], gold: 7, codes: { 'v1-03': 'hero.moveUp()' } };
+const read = (page: Page, key = 'python-adventure-save-1.3') => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
+const testing = (page: Page) => read(page, 'python-adventure-test-save-1.3');
 const bar = (page: Page) => page.locator('#test-bar');
 
 async function start(page: Page): Promise<string[]> {

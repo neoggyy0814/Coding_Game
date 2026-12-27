@@ -3,7 +3,7 @@ import { closeReward, enterLevel, openGame, typeCode, withSave } from './helpers
 
 /** 「我的程式」：每關、每次討伐、每個職業各留最後一次過關的程式 */
 const CAVE = Array.from({ length: 8 }, (_, i) => `v1-0${i + 1}`);
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const WIN = 'hero.moveRight(2)  # 第一次';
 
 test('我的程式：過關留下那一份，之後改寫、按重設都不受影響；關卡裡看完回到原本的程式', async ({ page }, info) => {
@@ -42,7 +42,7 @@ test('我的程式：過關留下那一份，之後改寫、按重設都不受�
   await expect.poll(async () => (await saved(page)).members.hero.passed['v1-01'], { timeout: 30_000 }).toBe('hero.moveRight(2)  # 第二次');
 });
 
-test('我的程式：舊存檔帶入現有的；地圖上點 9C 的數字打開那一次，不同職業分開', async ({ page }, info) => {
+test('我的程式：未記錄過關程式時帶入現有的；地圖上點 9C 的數字打開那一次，不同職業分開', async ({ page }, info) => {
   const wear = { body: 'body_cloth', main: 'sword_wood' };
   const long = Array.from({ length: 40 }, (_, i) => `hero.moveRight(${i})`).join('\n');
   await withSave(page, {

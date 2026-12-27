@@ -1,3 +1,5 @@
+import { lit, towerCode } from './tower.programs.ts';
+import { probe, started, quiet, sounds } from './voice-probe.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { closeReward, openGame, skipTalk, typeCode, withSave, pressEnter } from './helpers.ts';
 
@@ -14,9 +16,9 @@ async function jump(page: Page, to: string, job?: string): Promise<void> {
 
 test('第 14A 關：魔法師加入後出現，迷霧裡用照明術；過關後接到第 15A 關', async ({ page }, info) => {
   const problems = errorsOf(page);
-  const worn = { body: 'body_knight', main: 'sword_knight', gloves: 'gloves_leather' };
+  const worn = { body: 'body_knight', main: 'sword_wood', off: 'scroll_light', gloves: 'gloves_leather' };
   await withSave(page, {
-    version: 10, perfect: [], gifts: [], talks: {}, cleared: DONE, seen: DONE, gold: 100, owned: ['sword_knight', 'body_knight', 'staff_wood', 'gloves_leather', 'glasses_near', 'scroll_light', 'amulet_adventurer', 'shoes_normal'],
+    version: 12, perfect: [], gifts: [], talks: {}, cleared: DONE, seen: DONE, gold: 100, owned: ['sword_wood', 'sword_knight', 'body_knight', 'staff_wood', 'gloves_leather', 'glasses_near', 'scroll_light', 'amulet_adventurer', 'shoes_normal'],
     events: ['village-arrived', 'village-elder', 'castle-king', 'tower-story'],
     members: { hero: { worn, codes: {}, cleared: DONE }, mage: { worn: { body: 'body_cloth', main: 'staff_wood' }, codes: {}, cleared: [] } },
   });
@@ -31,9 +33,7 @@ test('第 14A 關：魔法師加入後出現，迷霧裡用照明術；過關後
   await page.screenshot({ path: info.outputPath('dark.png') });
   await skipTalk(page);
   await expect(page.locator('#run')).toBeEnabled({ timeout: 60_000 });
-  // 強壯哥布林看到人就追過來：站著等牠們走近再打；最後那隻不會追，自己走過去
-  const clear = 'for i in range(30):\n    enemy = hero.findNearest()\n    if enemy and hero.distanceTo(enemy) <= 1:\n        hero.attackEnemy(enemy)\n    elif enemy:\n        hero.waitMoment(0.5)\n';
-  await typeCode(page, `hero.castSkill("light")\nhero.moveRight()\nhero.moveDown(3)\nhero.moveRight(2)\n${clear}hero.moveUp(3)\nhero.moveRight(2)\nhero.moveDown()\n${clear}hero.moveDown(2)\nhero.moveRight(2)\nenemy = hero.findNearest()\nwhile enemy:\n    hero.attackEnemy(enemy)\n    enemy = hero.findNearest()\nhero.moveUp(2)`);
+  await typeCode(page, towerCode(lit));
   await page.click('#run');
   await page.waitForTimeout(2500);
   await page.screenshot({ path: info.outputPath('light.png') });
@@ -52,10 +52,11 @@ test('第 14A 關：魔法師加入後出現，迷霧裡用照明術；過關後
   expect(problems).toEqual([]);
 });
 
-test('結局：選錯草莓變大，選對後走完派對與合照', async ({ page }, info) => {
+test('結局：選錯草莓變大，選對後走完派對與過關', async ({ page }, info) => {
   const problems = errorsOf(page);
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
   await openGame(page);
+  await probe(page);
   await jump(page, '結局');
   const screen = page.locator('#ending-screen');
   await expect(screen).toBeVisible();
@@ -76,7 +77,7 @@ test('結局：選錯草莓變大，選對後走完派對與合照', async ({ pa
   await expect(talk(page)).toContainText('大史萊姆變回小史萊姆', { timeout: 10_000 });
   await page.waitForTimeout(500);
   await shot('gate');
-  const lines = ['請進。記得擦鞋。', '大家一起吃！', '不好意思地拿了一袋錢', '好像沒那麼想要錢了', '還有第二塊嗎', '最上面那顆草莓', '我是排隊拿的', '國王您咬到舌頭了？', '別動！我來治療！', '原來我的恢復術不只盆栽有效！', '這次我會吃飽就好', '都是你自己寫出來的'];
+  const lines = ['請進。記得擦鞋。', '大家一起吃！', '國王您咬到舌頭了？', '別動！我來治療！', '原來我的恢復術不只盆栽有效！', '不好意思，這些錢還給你。', '好像沒那麼想要錢了', '還有第二塊嗎', '最上面那顆草莓', '我是排隊拿的', '這次我會吃飽就好', '天空突然傳來了聲音。', '都是你自己寫出來的'];
   const heard: string[] = [];
   for (let n = 0; n < lines.length; n++) {
     const before = await talk(page).locator('p').textContent();
@@ -85,10 +86,14 @@ test('結局：選錯草莓變大，選對後走完派對與合照', async ({ pa
       await expect(screen.locator('[data-id=king] .heal b')).toBeVisible();
       await expect(talk(page).getByRole('button', { name: '下一步' })).toBeHidden();
       await page.waitForTimeout(550);
+      await quiet(page);
       await shot('heal');
       await page.keyboard.press('Enter');
     }
     await expect(talk(page).locator('p')).not.toHaveText(before!);
+    if (n >= 2 && n <= 4) await started(page, '5-084' + 'abc'[n - 2] + '_monk');
+    if (n === 5) await expect(screen.locator('.pouch')).toBeVisible();
+    await expect(talk(page).locator('p')).toContainText(lines[n]!);
     heard.push((await talk(page).locator('p').textContent())!);
     if (n === 0) { await page.waitForTimeout(500); await shot('troll'); }
     if (n === 3) { await page.waitForTimeout(500); await shot('party'); }
@@ -99,13 +104,20 @@ test('結局：選錯草莓變大，選對後走完派對與合照', async ({ pa
   await talk(page).getByRole('button', { name: '對話紀錄' }).click();
   await expect(page.locator('#talk-log li', { hasText: /治療|恢復術/ }).locator('p')).toHaveText(['別動！我來治療！', '原來我的恢復術不只盆栽有效！']);
   await expect(page.locator('#talk-log')).toContainText('國王您咬到舌頭了？');
+  for (const text of ['不好意思，這些錢還給你。','天空突然傳來了聲音。']) {
+    const line = page.locator('#talk-log li',{hasText:text});
+    await expect(line).toBeVisible();
+    await expect(line.getByRole('button')).toHaveCount(0);
+  }
+  await page.locator('#talk-log li',{hasText:'別動！我來治療！'}).getByRole('button',{name:'再聽一次'}).click();
+  await expect.poll(async()=> (await sounds(page)).filter(v=>v.name==='voice_5-084b_monk').length).toBe(2);
   await page.keyboard.press('Escape');
   await pressEnter(page);
-  await expect(screen.locator('.the-end')).toBeVisible();
+  await expect(page.locator('#reward-screen')).toContainText('之後所有關卡都能重玩。');
   await expect(screen.locator('.cast .portrait')).toHaveCount(6);
   await page.waitForTimeout(500);
   await shot('photo');
-  await screen.getByRole('button', { name: '回到地圖' }).click();
+  await page.locator('#reward-screen').getByRole('button', { name: '回到地圖' }).click();
   await expect(page.locator('#map-screen')).toBeVisible();
   expect(problems).toEqual([]);
 });
@@ -132,8 +144,12 @@ test('結局：減少動態時，治療的光只淡入淡出；重看時照樣�
     await page.screenshot({ path: info.outputPath(`${time}.png`) });
     await expect(line).toHaveText('原來我的恢復術不只盆栽有效！');
     await expect(light).toHaveCount(0);
-    for (let n = 0; n < 9 && await talk(page).isVisible(); n++) await pressEnter(page);
-    await screen.getByRole('button', { name: '回到地圖' }).click();
+    for (const text of ['不好意思','沒關係','第二塊','射下','排隊','吃飽','天空突然','一步一步']) {
+      await pressEnter(page);
+      await expect(line).toContainText(text);
+    }
+    await pressEnter(page);
+    await page.locator('#reward-screen').getByRole('button', { name: '回到地圖' }).click();
     await expect(page.locator('#map-screen')).toBeVisible();
   }
   expect(problems).toEqual([]);

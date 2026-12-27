@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Python 程式冒險遊戲｜技術測試頁</title>
+<title>Python 程式冒險遊戲 V1.3</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./src/style.css">
 </head>
@@ -142,7 +142,6 @@
   <img class="view" alt=""><img class="berry" alt="比房間還大的草莓" hidden>
   <div class="cast"></div>
   <div class="spell paper" role="group" aria-label="補上最後一行" hidden><pre></pre><div><p aria-live="polite"></p><div class="choices"></div></div></div>
-  <div class="the-end" hidden><h1 class="title">完</h1><p class="navy">之後所有關卡都能重玩。</p><button class="go title leave">回到地圖</button></div>
 </section>
 
 <section id="level-screen" class="screen" aria-label="關卡畫面" hidden>
@@ -241,7 +240,7 @@
     <div id="program-list" role="group" aria-label="過關的關卡"></div>
     <div id="program-view"><pre id="program-code" tabindex="0" role="region" aria-label="過關時的程式，只能看" hidden></pre><button id="copy-program" class="blue" hidden>複製</button><p id="program-status" role="status"></p></div>
   </div></div>
-  <div id="settings-save" role="tabpanel" aria-labelledby="set-save"><button class="open-log blue">對話紀錄</button><div id="save-controls">
+  <div id="settings-save" role="tabpanel" aria-labelledby="set-save"><button class="open-log blue">對話紀錄</button><div id="save-controls"><small class="version">V1.3</small>
     <p>進度會自動記在這台電腦的瀏覽器。換電腦前先匯出，到新的電腦再匯入。</p>
     <div><button id="export-save" class="blue">匯出存檔</button><button id="import-save" class="blue">匯入存檔</button><button id="restart-game" class="blue">重新開始</button></div>
     <p id="save-status" role="status"></p>
@@ -251,6 +250,7 @@
 </main></div>
 
 <div id="test-bar" hidden><b>測試模式</b> 不會動到正式存檔 <button id="test-clear">直接過關</button> <button id="test-gold">金幣加 500</button> <button id="test-lightning">取得閃電</button> <button id="test-leave">離開測試模式</button></div>
+<div id="boot-failed" role="alert" hidden><p>Python 沒有載入成功，現在不能執行程式。請檢查網路，再按「重新載入」。<br>試了幾次還是不行，請改用新版的 Chrome 或 Edge，或告訴老師。</p><button onclick="location.reload()">重新載入</button></div>
 <details id="tools">
   <summary>測試工具 <span id="status" role="status">正在載入 Python…</span></summary>
   <p id="jump" hidden><b>測試模式</b> <label>跳到 <select id="jump-to"></select></label> <label>上場的人 <select id="jump-job"></select></label> <label><input type="checkbox" id="jump-all"> 夥伴都加入</label> <button id="jump-go">跳過去</button><br>用另外一份進度，前面的關卡、裝備與金幣都補齊，不會動到正式存檔。</p>

@@ -14,7 +14,7 @@ import { SUPPLIES } from './shop.ts';
 import { settleChests, settleCoins, settleDrops, settleJobReward, settleReward, type HeroId, type SaveData } from './save.ts';
 
 export const TEST_TOOLS = import.meta.env?.VITE_TEST_MODE !== 'off';
-const FLAG = 'python-adventure-test-mode';
+const FLAG = 'python-adventure-test-mode-1.3';
 const read = (): string | null => { try { return sessionStorage.getItem(FLAG); } catch { return null; } };
 export const testing = TEST_TOOLS && typeof sessionStorage !== 'undefined' && read() !== null;
 

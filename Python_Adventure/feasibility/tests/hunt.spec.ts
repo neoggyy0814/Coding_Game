@@ -3,7 +3,7 @@ import { typeCode, withSave, skipTalk, pressEnter, pressEscape } from './helpers
 
 const CLEARED = ['v1-01', 'v1-02', 'v1-03', 'v1-04', 'v1-05', 'v1-06', 'v1-07', 'v1-08'];
 const MET = ['village-arrived', 'village-elder'];
-const STRONG = { owned: ['sword_wood', 'sword_iron', 'shield_iron', 'body_chain', 'head_leather', 'amulet_adventurer', 'gloves_leather'], worn: { body: 'body_chain', main: 'sword_iron', off: 'shield_iron', head: 'head_leather', accessory1: 'amulet_adventurer' } };
+const STRONG = { owned: ['sword_wood', 'sword_iron', 'shield_iron', 'body_chain', 'head_leather', 'amulet_adventurer', 'gloves_leather', 'glasses_near'], worn: { body: 'body_chain', main: 'sword_iron', off: 'shield_iron', head: 'head_leather', accessory1: 'amulet_adventurer' } };
 /** 找到就打，看不到就往出口走 */
 const program = (x: number, y: number) => `while True:
     enemy = hero.findNearest()
@@ -27,7 +27,7 @@ async function start(page: Page, save: object): Promise<string[]> {
   await page.evaluate(() => document.fonts.ready);
   return problems;
 }
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!) as { gold: number; events: string[] });
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!) as { gold: number; events: string[] });
 const node = (page: Page, name: string) => page.locator('.map-node', { hasText: name });
 const walkTo = (page: Page, name: string) => node(page, name).evaluate((el: HTMLElement) => el.click());
 

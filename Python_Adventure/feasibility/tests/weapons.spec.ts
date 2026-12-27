@@ -5,7 +5,7 @@ import { answerTip, typeCode, withSave, skipTalk, pressEscape } from './helpers.
 const ROAD_B = ['v1-01', 'v1-02', 'v1-03', 'v1-04', 'v1-05', 'v1-06', 'v1-07', 'v1-08', 'v1-09b', 'v1-10b', 'v1-11b'];
 const EVENTS = ['village-arrived', 'village-elder', 'reminded-warrior', 'reminded-archer', 'reminded-thief', 'reminded-monk'];
 const BASE = { body: 'body_cloth', accessory1: 'amulet_adventurer' };
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 
 async function open(page: Page, save: Record<string, unknown>): Promise<string[]> {
   const problems: string[] = [];
@@ -74,7 +74,7 @@ const FIGHTS = [
 for (const { level, job, name, worn, code, skill } of FIGHTS) test(`${name}以前過了 12B，讀檔補上專用武器，${skill}放得出來`, async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   const own = { codes: {}, cleared: [...ROAD_B, 'v1-12b'] };
-  const problems = await open(page, { version: 8, cleared: [...own.cleared, 'v1-09a'], job, members: { hero: { ...own, worn: { ...BASE, main: 'sword_wood' } }, [job]: { ...own, worn } } });
+  const problems = await open(page, { version: 12, cleared: [...own.cleared, 'v1-09a'], job, members: { hero: { ...own, worn: { ...BASE, main: 'sword_wood' } }, [job]: { ...own, worn } } });
   await enter(page, level);
   await page.click('#skills-button');
   await expect(page.locator('#skill-list')).toContainText(skill);

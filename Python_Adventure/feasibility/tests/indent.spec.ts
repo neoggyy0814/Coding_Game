@@ -126,7 +126,7 @@ test('縮排色塊：平常不顯示；滑鼠指著或插入點在縮排旁時�
 
 test('我的程式：縮排色塊只在滑鼠指著縮排時出現，複製的文字不變', async ({ page }) => {
   const program = 'while True:\n    if True:\n        hero.moveRight(2)\n   x = 1\n';
-  await withSave(page, { version: 10, cleared: ['v1-01'], members: { hero: { worn: {}, codes: {}, cleared: ['v1-01'], passed: { 'v1-01': program } } } });
+  await withSave(page, { version: 12, cleared: ['v1-01'], members: { hero: { worn: {}, codes: {}, cleared: ['v1-01'], passed: { 'v1-01': program } } } });
   await enterLevel(page, 'v1-02');
   await page.click('#to-settings');
   await page.click('#tab-programs');

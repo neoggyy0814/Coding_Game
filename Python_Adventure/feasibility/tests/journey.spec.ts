@@ -1,8 +1,8 @@
-/** 裝備寶箱：全新存檔從第 1 關玩到兩條路的最後一關，中途換職業；舊存檔補發；同伴穿得到共用裝備 */
+/** 裝備寶箱：全新存檔從第 1 關玩到兩條路的最後一關，中途換職業；拒絕舊存檔；同伴穿得到共用裝備 */
 import { expect, test, type Page } from '@playwright/test';
 import { openGame, swapTo, typeCode, withSave, skipTalk, pressEnter, pressEscape } from './helpers.ts';
 
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const talk = (page: Page) => page.locator('#dialogue');
 const reward = (page: Page) => page.locator('#reward-screen');
 const gearCards = (page: Page) => reward(page).locator('section', { hasText: '裝備寶箱' });
@@ -168,30 +168,29 @@ test('全新存檔：第 1 關玩到 12A、12B，夥伴與寶箱道具逐關核�
   await pressEscape(page);
   await shot('12B-open');
   save = await saved(page);
-  expect([save.cleared.length, save.version]).toEqual([18, 11]);
+  expect([save.cleared.length, save.version]).toEqual([18, 12]);
   expect(problems).toEqual([]);
 });
 
-test('舊存檔：過了關但沒拿過的，讀入時補上一次；已經有的改給 50 金幣', async ({ page }, info) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await withSave(page, { version: 7, cleared: [...FIRST, 'v1-09a', 'v1-09b', 'v1-10b'], gifts: ['v1-09a', 'v1-09b'], events: MET, gold: 100, owned: ['glasses_near', 'shoes_normal', 'shield_wood', 'amulet_adventurer'], members: { hero: { worn: { body: 'body_cloth', main: 'sword_wood' } } } });
-  await page.goto('./');
-  const box = page.locator('#map-gift');
-  await expect(box).toContainText('魔力戒指、布手套、1 把鑰匙、50 金幣');
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: info.outputPath('restock.png') });
-  await pressEnter(page);
-  await expect(box).toBeHidden();
-  const save = await saved(page);
-  expect([save.version, save.gold, save.keys, save.members.hero.worn]).toEqual([11, 150, 1, { body: 'body_cloth', main: 'sword_wood', gloves: 'gloves_cloth', accessory1: 'ring_mana' }]);
+test('舊存檔不補發、不改金幣與裝備', async ({page})=>{
+  await openGame(page);
+  await expect.poll(async()=>(await saved(page))?.hero).toBe('hero'); // 選好的勇者隔一下才存
+  await page.click('#map-save');
+  const before=await saved(page);
+  for(let version=1;version<=11;version++) {
+    const old={...before,version,cleared:[...FIRST,'v1-09a','v1-09b','v1-10b'],gold:100};
+    await page.locator('#save-file').setInputFiles({name:'舊版.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
+    await expect(page.locator('#save-status')).toContainText('V1.3 要從頭開始');
+    expect(await saved(page)).toEqual(before);
+  }
   await page.reload();
-  await page.waitForTimeout(500);
-  await expect(box).toBeHidden();
-  expect((await saved(page)).gold).toBe(150);
+  await expect(page.locator('#map-screen')).toBeVisible();
+  await expect(page.locator('#map-gift')).toBeHidden();
+  expect(await saved(page)).toEqual(before);
 });
 
 const PARTY_KIT = {
-  version: 11, owned: ['amulet_adventurer', 'bow_short', 'arrow_wood','glasses_near','gloves_cloth'],
+  version: 12, owned: ['amulet_adventurer', 'bow_short', 'arrow_wood','glasses_near','gloves_cloth'],
   members: Object.fromEntries(['hero', 'warrior', 'archer'].map((job) => [job, { cleared: ['v1-09a'], worn: { body: 'body_cloth', accessory1: 'amulet_adventurer', ...(job === 'archer' ? { main: 'bow_short', off: 'arrow_wood' } : { main: 'sword_wood' }) } }])),
 };
 for (const job of ['hero', 'warrior', 'archer'] as const) test(`共用裝備：${job} 在背包看得到布手套，點一下就戴上`, async ({ page }) => {
@@ -213,11 +212,15 @@ for (const job of ['warrior', 'archer'] as const) test(`共用裝備：${job} �
   await expect.poll(async ()=>(await saved(page)).members[job].worn.gloves).toBe('gloves_cloth');
 });
 
-test('第七版穿著的布手套不被補發護手換掉',async({page})=>{
-  await withSave(page,{version:7,cleared:[...FIRST,'v1-09a','v1-10a','v1-11a','v1-camp'],events:MET,keys:2,owned:['gloves_cloth'],members:{hero:{worn:{gloves:'gloves_cloth'}}}});
-  await page.goto('./');
-  await expect(page.locator('#map-gift')).toContainText('工作手套',{timeout:20000});
+test('拒絕第七版，不動本版布手套與鑰匙',async({page})=>{
+  await withSave(page,{version: 12,cleared:[...FIRST,'v1-09a','v1-10a','v1-11a','v1-camp'],events:MET,keys:2,owned:['gloves_cloth'],members:{hero:{worn:{gloves:'gloves_cloth'}}}});
+  await openGame(page);
+  await page.click('#map-save');
+  const before=await saved(page);
+  await page.locator('#save-file').setInputFiles({name:'七.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...before,version:7}))});
+  await expect(page.locator('#save-status')).toContainText('舊版遊戲');
+  expect(await saved(page)).toEqual(before);
   const save=await saved(page);
-  expect([save.version,save.members.hero.worn.gloves,save.keys]).toEqual([11,'gloves_cloth',2]);
-  expect(save.owned).toEqual(expect.arrayContaining(['gloves_cloth','gloves_leather','gloves_timer']));
+  expect([save.version,save.members.hero.worn.gloves,save.keys]).toEqual([12,'gloves_cloth',2]);
+  expect(save.owned).toEqual(['gloves_cloth']);
 });

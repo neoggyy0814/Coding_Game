@@ -7,7 +7,7 @@ const SAVE = {
   worn: { body: 'body_cloth', main: 'sword_wood', accessory1: 'amulet_adventurer', shoes: 'shoes_normal' }, gold: 100, events: ['village-arrived', 'village-elder', 'castle-king', 'tower-story'],
 };
 const done = (...levels: string[]) => levels.flatMap((id) => [`quest-${id}`, `quest-${id}-won`, `quest-${id}-paid`]);
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const hall = (page: Page) => page.locator('#castle-screen');
 const talk = (page: Page) => page.locator('#dialogue');
 async function toKing(page: Page): Promise<void> {

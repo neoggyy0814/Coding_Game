@@ -1,16 +1,17 @@
+import { probe, started } from './voice-probe.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { openGame, skipTalk, typeCode, withSave, pressEnter, pressEscape } from './helpers.ts';
 
 const DONE = ['v1-01', 'v1-02', 'v1-03', 'v1-04', 'v1-05', 'v1-06', 'v1-07', 'v1-08', 'v1-09a', 'v1-10a', 'v1-11a', 'v1-camp', 'v1-12a', 'v1-13a', 'v1-14a'];
 const talk = (page: Page) => page.locator('#dialogue');
-const events = (page: Page): Promise<string[]> => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!).events);
+const events = (page: Page): Promise<string[]> => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!).events);
 const watch = (page: Page) => { const list: string[] = []; page.on('pageerror', (e) => list.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') list.push(m.text()); }); return list; };
 
 /** 走到 15A 的存檔 */
 async function start(page: Page, job: string, { more = [], off, cleared = [] }: { more?: string[]; off?: string; cleared?: string[] } = {}): Promise<void> {
   const tools = { gloves: 'gloves_timer', accessory1: 'amulet_adventurer' };
   await withSave(page, {
-    version: 10, perfect: [], gifts: [], talks: {}, cleared: [...DONE, ...cleared], seen: DONE, gold: 100, job,
+    version: 12, perfect: [], gifts: [], talks: {}, cleared: [...DONE, ...cleared], seen: DONE, gold: 100, job,
     owned: ['sword_wood', 'staff_wood', 'gloves_leather', 'gloves_timer', 'glasses_near', 'scroll_light', 'amulet_adventurer', 'shoes_normal', 'ring_power', ...(off ? [off] : [])],
     events: ['village-arrived', 'village-elder', 'castle-king', 'tower-story', 'guard-passed', ...more],
     members: {
@@ -128,7 +129,7 @@ test('15A：再輸只多一行提醒，超過時間也算；勇者輸了不會�
   await page.waitForTimeout(600);
   await expect(talk(page)).toBeHidden();
   await page.click('#back');
-  await page.evaluate(() => { const key = 'python-adventure-save-1.2'; const save = JSON.parse(localStorage.getItem(key)!); addEventListener('pagehide', () => localStorage.setItem(key, JSON.stringify({ ...save, job: 'hero', events: save.events.filter((e: string) => e !== 'lightning-help') }))); });
+  await page.evaluate(() => { const key = 'python-adventure-save-1.3'; const save = JSON.parse(localStorage.getItem(key)!); addEventListener('pagehide', () => localStorage.setItem(key, JSON.stringify({ ...save, job: 'hero', events: save.events.filter((e: string) => e !== 'lightning-help') }))); });
   await page.reload();
   await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
   await toGolem(page);
@@ -174,7 +175,7 @@ test('15A：沒有閃電就打贏，演完結局回到地圖小妖精才來讚�
   await skipTalk(page);
   await page.locator('#castle-screen [data-place=cook]').click();
   await expect(talk(page)).toContainText('魔力就像麵粉', { timeout: 20_000 });
-  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
   expect([save.owned.filter((id: string) => id === 'scroll_lightning').length, save.members.mage.worn.off]).toEqual([1, 'scroll_light']);
   expect(problems).toEqual([]);
 });
@@ -194,3 +195,24 @@ test('15A 倒下：共用的一句下面，加上職業的一句，每次換一�
     await page.click('#fallen-retry');
   }
 });
+
+for (const saved of [true, false]) for (const praise of [true, false]) {
+  test(`妖精實際播放：${saved ? '陽陽' : '露露'}，${praise ? '讚美' : '求助'}`, async ({ page }) => {
+    await probe(page);
+    const more = saved ? ['fairy-saved'] : [];
+    if (praise) more.push('lightning-praise', 'ending-seen');
+    await start(page, 'mage', { more, cleared: praise ? ['v1-15a'] : [] });
+    await page.mouse.click(1, 1);
+    if (!praise) {
+      await toGolem(page);
+      await skipTalk(page);
+      await lose(page);
+      await page.click('#fallen-retry');
+    }
+    await expect(talk(page).locator('p')).toBeVisible({ timeout: 20000 });
+    await started(page, (praise ? '5-046' : saved ? '5-034' : '5-037') + (saved ? '_yangyang' : '_lulu'));
+    await listen(page);
+    for (const id of praise ? ['046', '047', '049', '050'] : [saved ? '034' : '037', '043', '045'])
+      await started(page, '5-' + id + (saved ? '_yangyang' : '_lulu'));
+  });
+}

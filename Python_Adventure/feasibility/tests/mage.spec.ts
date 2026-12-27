@@ -3,10 +3,10 @@ import { answerTip, closeReward, openGame, skipTalk, typeCode, withSave, pressEn
 
 const TO_CASTLE = ['v1-01', 'v1-02', 'v1-03', 'v1-04', 'v1-05', 'v1-06', 'v1-07', 'v1-08', 'v1-09a', 'v1-10a', 'v1-11a', 'v1-camp', 'v1-12a'];
 const SAVE = {
-  version: 10, perfect: [], gifts: [], talks: {}, cleared: TO_CASTLE, seen: TO_CASTLE, owned: ['sword_wood', 'amulet_adventurer', 'glasses_near', 'shoes_normal'],
+  version: 12, perfect: [], gifts: [], talks: {}, cleared: TO_CASTLE, seen: TO_CASTLE, owned: ['sword_wood', 'amulet_adventurer', 'glasses_near', 'shoes_normal'],
   worn: { body: 'body_cloth', main: 'sword_wood', accessory1: 'amulet_adventurer' }, gold: 100, keys: 1, events: ['village-arrived', 'village-elder', 'castle-king'],
 };
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const talk = (page: Page) => page.locator('#dialogue');
 const inHall = (page: Page, id: string) => page.locator(`#castle-screen [data-place=${id}]`).click();
 async function goTo(page: Page, name: string): Promise<void> {
@@ -69,6 +69,7 @@ test('魔法塔：衛兵擋路，國王說完才讓路；修好程式過關，�
   await expect(page.locator('.cm-content')).toContainText('hero.usePotion("health")');
   await page.waitForTimeout(600);
   await shot('13a');
+  await expect(page.locator('.chest-tip')).toHaveCount(1);
   await expect(page.locator('#run')).toBeEnabled({ timeout: 60_000 });
   await typeCode(page, `chest = hero.findItem()\nhero.openChest(chest)\n${FIXED}`);
   await page.click('#run');
@@ -77,6 +78,8 @@ test('魔法塔：衛兵擋路，國王說完才讓路；修好程式過關，�
   await expect(talk(page)).toContainText('結果它連我也不讓進');
   await page.waitForTimeout(300);
   await shot('mage-ask');
+  await expect(page.locator('.chest-tip')).toHaveCount(0);
+  if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/塔門開箱後魔法師空手.png'});
   await talk(page).getByRole('button', { name: '我先準備一下' }).click();
   await expect(talk(page)).toContainText('我連自己的塔都進不去');
   await pressEnter(page);

@@ -7,7 +7,7 @@ test('世界地圖：過關後打勾，點第二關走過去直接進入，不�
   page.on('pageerror', (e) => errors.push(e.message));
   // 八關都做好了：測試時拿掉最後一關的關卡檔
   await page.route('**/assets/index-*.js', async (route) => {
-    const body = await readFile(new URL(`../../${process.env.PAGE_DIR ?? 'dist-v1.2'}/assets/${route.request().url().split('/').pop()}`, import.meta.url), 'utf8');
+    const body = await readFile(new URL(`../../${process.env.PAGE_DIR ?? 'dist-v1.3'}/assets/${route.request().url().split('/').pop()}`, import.meta.url), 'utf8');
     const without = body.replace(/,levelId:(["'`])v1-08\1/, '');
     expect(without).not.toBe(body);
     await route.fulfill({ body: without, contentType: 'text/javascript' });

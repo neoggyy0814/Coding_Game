@@ -349,6 +349,7 @@ function drawLevel(now: number): void {
   else stage.draw(played, entities, now / 1000, show.at(position, closeUp), timeline.groundAt(position), (auto) => hand.blend(auto, handView));
   const locked = playing || busy;
   panel.update(entities, locked);
+  updateChestTips();
   foeCard.update(stage.foes, entities, locked, now);
   const { health, maxHealth, mana = 0, maxMana = 0 } = entities.find((e) => e.id === 'hero')!;
   $('health-fill').style.width = `${(health / maxHealth) * 100}%`;
@@ -681,6 +682,27 @@ const map = new MapScreen(route, mapImages, sprite, levels, {
   gift: (node) => node.place === 'castle' && quests.knows('quests-won'),
 });
 const panel = new SidePanel(loadout, imageUrls, (code) => editor.insert(code), (job) => void changeJob(job), (id, job) => (!isFormal(id) || !isBarred(id, job) ? null : isOwnFight(id, job) ? `對手就是${JOBS.find((j) => j.id === job)!.name}` : '已經走過'), () => cleared.has(route.node('village').opensAfter!));
+const chestTips: HTMLButtonElement[] = [];
+function updateChestTips(): void {
+  const canvas = stage.canvas;
+  const scale = canvas.clientWidth / canvas.width;
+  stage.optionalChests.forEach(({ name, left, right, top, bottom }, i) => {
+    if (!chestTips[i]) {
+      const button = document.createElement('button');
+      button.className = 'chest-tip';
+      button.ariaLabel = name;
+      button.onclick = () => button.focus();
+      button.onkeydown = e => { if (e.key === 'Escape') button.blur(); };
+      canvas.after(button);
+      chestTips.push(button);
+    }
+    const tip = chestTips[i]!;
+    tip.hidden = right <= 0 || left >= canvas.width || bottom <= 0 || top >= canvas.height;
+    tip.classList.toggle('west', left > canvas.width / 2);
+    Object.assign(tip.style, { left: left * scale + 'px', top: top * scale + 'px', width: (right - left) * scale + 'px', height: (bottom - top) * scale + 'px' });
+  });
+  while (chestTips.length > stage.optionalChests.length) chestTips.pop()!.remove();
+}
 const foeCard = new FoeCard(stage.canvas.parentElement!, stage.canvas, (code) => panel.place(code));
 /** 手上拿的東西 */
 const heldBy = ({ main, off }: Loadout['worn']) => ({ sword: equipment.get(ITEMS[main ?? '']?.held ?? ''), shield: equipment.get(ITEMS[off ?? '']?.held ?? '') });
@@ -1016,11 +1038,6 @@ function applyProgress(save?: ReturnType<typeof parseSave>): void {
   for (const id of save?.gifts ?? []) if (isFormal(id)) gifts.add(id);
   loadout.learned = learnedFrom(gifts);
   loadout.restore(save, earnedItems(levels, cleared, clearedBy));
-  const keptGloves = loadout.worn.gloves;
-  for (const item of save?.restock?.items ?? []) {
-    if (keptGloves && ITEMS[item]?.part === '護手') continue;
-    loadout.putOn(item);
-  }
   if (save?.hero) void changeHero(save.hero);
   else heroId = null;
   restart();
@@ -1039,7 +1056,6 @@ const savePanel = new SavePanel({
     const save = parseSave(text, levels);
     applyProgress(save);
     openGame(furthest());
-    showRestock(save);
   },
   restart: () => {
     applyProgress();
@@ -1047,14 +1063,6 @@ const savePanel = new SavePanel({
   },
 });
 applyProgress(saved);
-/** 以前過的關卡後來才有裝備寶箱：補上，說明一次 */
-function showRestock(save?: ReturnType<typeof parseSave>): void {
-  if (!save?.restock) return;
-  const { items, keys, gold } = save.restock;
-  storeSave(progress());
-  const things = [...items.map((id) => ITEMS[id]!.name), ...(keys ? [`${keys} 把鑰匙`] : []), ...(gold ? [`${gold} 金幣`] : [])];
-  void presentGift($('map-gift'), { title: '補上寶箱裡的裝備', icon: imageUrls['chest_gear_open.webp']!, text: `走過的關卡現在有裝備寶箱，裡面的東西都給你：${things.join('、')}。`, note: '按「更換裝備」就看得到。' });
-}
 
 /** 裝備只能在進入關卡前更換，因此進入關卡時才套用並清除上次的播放 */
 let destination = level;
@@ -1321,6 +1329,7 @@ function showShop(trial: boolean): void {
   shopScreen.open(trial ? null : stockOnShelves(towns[inTown], cleared, loadout.joined, (id) => ITEMS[id]?.jobs ?? SUPPLIES.find((s) => s.id === id)?.jobs), !trial && inTown === 'castle' ? 'castle_merchant_face.webp' : undefined);
   $('shop-back').lastChild!.textContent = trial ? '回到地圖' : `回到${route.node(inTown).name}`;
   showScreen('shop');
+  if (!trial) audio.tell(['shop_' + inTown, '歡迎光臨！慢慢看。']);
 }
 $('village-back').onclick = $('castle-back').onclick = leaveTown;
 $('try-shop').onclick = () => {
@@ -1345,7 +1354,7 @@ for (const [id, name] of [['health-icon', 'icon_health.webp'], ['magic-icon', 'i
 
 /** 依視窗等比縮放，下方留一列給測試工具 */
 function fit(): void {
-  const scale = Math.min(document.documentElement.clientWidth / 1440, (window.innerHeight - 36) / 720);
+  const scale = Math.min(document.documentElement.clientWidth / 1440, (window.innerHeight - (TEST_TOOLS ? 36 : 0)) / 720);
   document.documentElement.style.setProperty('--scale', String(Math.max(0.5, scale)));
 }
 window.addEventListener('resize', fit);
@@ -1367,9 +1376,10 @@ const reward = new RewardScreen($('reward-screen'), imageUrls, (name, volume) =>
 });
 
 const dialogue = new Dialogue($('dialogue'), () => audio.play('page', 0.5), (e) => soundPanel.under(e), {
-  said: (line) => {
+  said: (line, upcoming) => {
     if (line) talkLog.add(line);
     audio.tell(line && [line.speaker.who, line.text]);
+    audio.prepare(upcoming ?? []);
   },
   chose: (label) => talkLog.add({ speaker: { name: '', who: loadout.job }, text: label, chosen: true }),
   log: (closed) => talkLog.open(closed),
@@ -1411,13 +1421,25 @@ const endingScreen = new EndingScreen($('ending-screen'), ending as unknown as E
     $('ending-screen').inert = false;
     return !$('ending-screen').hidden;
   },
-  party: () => loadout.joined.map((job) => ({ job, name: JOBS.find((j) => j.id === job)!.name, html: portrait(figureOf(job, heroId!), loadout.outfitOf(job), imageUrls) })),
+  rescued: () => events.has('fairy-saved'),
+  party: () => loadout.joined.map((job) => ({ job, name: JOBS.find((j) => j.id === job)!.name, figure: figureOf(job, heroId!), html: portrait(figureOf(job, heroId!), {}, imageUrls) })),
   idle: (look) => {
     const { image, frames } = enemyInfo(look as Look).animations.idle.right!;
     return { url: imageUrls[image]!, frames };
   },
   sound: (name) => audio.play(name),
-  leave: () => {
+  finish: async () => {
+    const gifts = ['gloves_magic','glasses_mystic'];
+    const claimed = events.has('ending-gift');
+    if (!claimed) {
+      for (const id of gifts) loadout.gain(id);
+      events.add('ending-gift');
+      storeSave(progress());
+    }
+    const entries = gifts.map(id => ({ source:'獲得', name:ITEMS[id]!.name, icon:ITEMS[id]!.icon, gold:0, claimed, note:claimed ? '已經領過' : '放入背包' }));
+    await showReward('ending', { entries, levelName:'草莓蛋糕派對', objective:'', note:'之後所有關卡都能重玩。', close:'回到地圖',
+      clear:null, chestGold:0, coinGold:0, totalGold:loadout.gold, next:null });
+    if ($('ending-screen').hidden) return;
     events.add(ENDING_SEEN);
     storeSave(progress());
     showMap(map.here);
@@ -1520,8 +1542,8 @@ async function prepareGuest(next: LevelData) {
   const person = companions.find(p => p.job === job);
   if (!person) return null;
   try {
-    const [sprite] = await Promise.all([loadHero(job as Figure, imageUrls), needHeld(heldIn(person.wear))]);
-    return { sprite, equipped: heldBy(person.wear), path: next.outroEnter };
+    const sprite = await loadHero(job as Figure, imageUrls);
+    return { sprite, equipped: {}, path: next.outroEnter };
   } catch { return null; } // 圖片不可用時仍可完成原有對話
 }
 let guestReady: ReturnType<typeof prepareGuest>;
@@ -1641,7 +1663,7 @@ for (const [id, part] of [['replay-intro', 'intro'], ['replay-outro', 'outro']] 
 }
 /** 村莊與城堡的獎金畫面關掉後，接著說後面的話 */
 let rewardClosed = () => {};
-function showReward(town: Town, result: RewardResult): Promise<void> {
+function showReward(town: Town | 'ending', result: RewardResult): Promise<void> {
   $(`${town}-screen`).inert = $('dev-tools').inert = true;
   reward.open(result);
   return new Promise((resolve) => { rewardClosed = resolve; });
@@ -1649,7 +1671,7 @@ function showReward(town: Town, result: RewardResult): Promise<void> {
 function closeReward(): void {
   if (!reward.isOpen) return;
   reward.close();
-  $('level-screen').inert = $('village-screen').inert = $('castle-screen').inert = $('dev-tools').inert = false;
+  $('level-screen').inert = $('village-screen').inert = $('castle-screen').inert = $('ending-screen').inert = $('dev-tools').inert = false;
   if (!$('level-screen').hidden) buttons.run.focus();
   rewardClosed();
   rewardClosed = () => {};
@@ -1737,7 +1759,8 @@ async function finishPlayback(): Promise<void> {
   if (result.error || result.outcome === 'running') audio.music('level');
   else {
     void audio.jingle(result.outcome === 'won' ? 'clear' : 'fail', 'level');
-    audio.speak(result.outcome === 'won' ? 'voice_clear' : 'voice_retry', 1.5);
+    if (result.outcome === 'won') audio.speak('voice_clear', 1.5);
+    else if (!cues.some(cue => cue.reply)) audio.speak('voice_retry', 1.5);
   }
 }
 
@@ -1972,7 +1995,8 @@ buttons.save.onclick = () => {
 
 // ── 測試模式 ──
 
-if (!TEST_TOOLS) { // 給學生的版本：下方只留 Python 的狀態
+if (!TEST_TOOLS) { // 給學生的版本：下方什麼都不顯示；還沒備妥時，執行按鈕寫著「準備中…」
+  $('tools').hidden = true;
   $('dev-tools').hidden = true;
   $('tools').querySelector('summary')!.firstChild!.textContent = '';
 }
@@ -2041,7 +2065,6 @@ if (TEST_TOOLS) {
 
 if (!heroId) openGame();
 else {
-  showRestock(saved);
   const unseen = (cleared.has(GOLEM_LEVEL) && !events.has(ENDING_SEEN)) || praiseDue(events, loadout.owns(LIGHTNING));
   if (unseen && !jumped) showMap(map.here); // 結局或小妖精還沒演完就關掉網頁
 }
@@ -2057,4 +2080,8 @@ try {
   setBusy(false);
 } catch (e) {
   $('status').textContent = `Python 載入失敗：${(e as Error).message}`;
+  if (!TEST_TOOLS) {
+    $('run-label').textContent = '未就緒';
+    $('boot-failed').hidden = false;
+  }
 }

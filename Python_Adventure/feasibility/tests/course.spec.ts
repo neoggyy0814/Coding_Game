@@ -145,7 +145,7 @@ test('從新存檔依序玩第 1～8 關：獎勵、撿到的金幣、對話、�
   await expect(reward).toBeVisible();
   await pressEnter(page);
   await expect(reward.locator('.sum b')).toHaveText('576');
-  const kept = JSON.parse(await page.evaluate(() => localStorage.getItem('python-adventure-save-1.2')!)) as { gold: number; picked: string[] };
+  const kept = JSON.parse(await page.evaluate(() => localStorage.getItem('python-adventure-save-1.3')!)) as { gold: number; picked: string[] };
   expect([kept.gold, kept.picked.length], '存檔裡的金幣與撿過的 28 堆').toEqual([576, 28]);
   await page.waitForTimeout(400);
   await page.screenshot({ path: info.outputPath('level-08-won.png') });

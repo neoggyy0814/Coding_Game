@@ -27,7 +27,7 @@ test('城堡：地圖點城堡走進大廳，見國王、逛商店，從大門�
   const talk = page.locator('#dialogue');
   const hall = page.locator('#castle-screen');
   const place = (id: string) => hall.locator(`[data-place=${id}]`);
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
   const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
   await expect(page.locator('#map-depart')).toHaveText('進入城堡');
   await expect(page.locator('#map-objective')).toContainText('國王住的城堡');
@@ -67,7 +67,7 @@ test('城堡：地圖點城堡走進大廳，見國王、逛商店，從大門�
   await expect(shop).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#shop-back')).toContainText('回到城堡');
   // 還沒有同伴：共用的 9 樣，加上勇者能用的 6 樣
-  await expect(shop.locator('.goods button')).toHaveCount(15);
+  await expect(shop.locator('.goods button')).toHaveCount(13);
   await expect(shop.locator('.goods')).not.toContainText('長弓');
   await shot('castle-shop');
   await shop.locator('[data-good=head_iron]').click();
@@ -92,7 +92,7 @@ test('僧侶加入：答應後換上場，由 9B 接續，城堡商店多出僧�
   await openGame(page);
   const talk = page.locator('#dialogue');
   const hall = page.locator('#castle-screen');
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
   await page.locator('#jump').count();
   const castle = page.locator('.map-node.castle');
   await page.locator('#map-clip').focus();
@@ -127,7 +127,7 @@ test('僧侶加入：答應後換上場，由 9B 接續，城堡商店多出僧�
   await talk.getByRole('button', { name: '換上場' }).click({ timeout: 20_000 });
   await expect(page.locator('#castle-member')).toContainText('僧侶');
   await hall.locator('[data-place=stall]').click();
-  await expect(page.locator('#shop-screen .goods button')).toHaveCount(22, { timeout: 20_000 });
+  await expect(page.locator('#shop-screen .goods button')).toHaveCount(19, { timeout: 20_000 });
   await page.click('#shop-back');
   await page.click('#castle-back');
   await page.reload();
@@ -160,12 +160,13 @@ for (const [name, town] of [['城堡', 'castle'], ['村莊', 'village']] as cons
 
 for(const town of ['village','castle']) test('新商品逐件購買並核對已擁有 '+town,async({page},info)=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await withSave(page,{...SAVE,version:11,gold:6500,events:[...SAVE.events,'castle-king','tower-story']});
+  await withSave(page,{...SAVE,version: 12,gold:6500,events:[...SAVE.events,'castle-king','tower-story']});
   await openGame(page);
   await page.locator('.map-node.'+town).evaluate((e:HTMLElement)=>e.click());
   await page.locator('#'+town+'-screen [data-place='+(town==='castle'?'stall':'shop')+']').click();
   const shop=page.locator('#shop-screen');
-  const goods=town==='castle'?['gloves_timer','glasses_mystic','gloves_magic']:['amulet_guard'];
+  const goods=town==='castle'?['gloves_timer','head_iron','head_knight']:['amulet_guard'];
+  await expect(shop.locator('[data-good=glasses_mystic],[data-good=gloves_magic],[data-good=scroll_teleport]')).toHaveCount(0);
   for(const id of goods){
     const button=shop.locator('[data-good='+id+']');
     await button.click();
@@ -173,6 +174,6 @@ for(const town of ['village','castle']) test('新商品逐件購買並核對已�
     await shop.locator('[data-act=confirm]').click();
     await expect(button).toContainText('已擁有');
   }
-  await expect(shop.locator('.gold')).toHaveText(town==='castle'?'500':'6100');
+  await expect(shop.locator('.gold')).toHaveText(town==='castle'?'5250':'6100');
   await page.screenshot({path:info.outputPath('goods.png')});
 });

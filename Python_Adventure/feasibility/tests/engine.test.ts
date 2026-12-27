@@ -1,3 +1,4 @@
+import { towerPlans, lit } from './tower.programs.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
@@ -1214,18 +1215,9 @@ test('參數總表：職業、價格與新裝備；帽子的射程只加在弓�
   assert.ok(adventurer.has('findNearest') && adventurer.has('lookAt') && adventurer.has('sayWords'));
 });
 
-test('舊存檔（第 1 版）：留下身上的裝備與金幣，其他裝備與測試用的鑰匙收回', () => {
+test('拒絕舊存檔（第 1 版）的裝備與金幣', () => {
   const text = JSON.stringify({ game: 'python-adventure', version: 1, cleared: [], codes: {}, job: 'archer', worn: { main: 'sword_iron', off: 'shield_iron', head: 'nothing', shoes: 'shoes_special', gloves: 'gloves_timer' }, gold: 50, keys: 3, opened: [] });
-  const loadout = new Loadout();
-  loadout.restore(parseSave(text, [level]));
-  assert.equal(loadout.job, 'hero', '其他職業還沒開放');
-  assert.deepEqual(loadout.worn, { main: 'sword_iron', off: 'shield_iron', shoes: 'shoes_special', gloves: 'gloves_timer' });
-  assert.deepEqual([loadout.gold, loadout.keys, loadout.usable], [50, 0, ['body_cloth']]);
-  // 以第 2 版存下來再讀，仍然一樣
-  const data = saveOf(loadout);
-  const again = new Loadout();
-  again.restore(parseSave(serialize(data), [level]));
-  assert.deepEqual(again.saved, loadout.saved);
+  assert.throws(()=>parseSave(text,[level]),/舊版遊戲/);
 });
 
 test('擁有制：從布衣開始，過關才得到裝備；第一次過關才給，重新開始就收回', () => {
@@ -1354,6 +1346,11 @@ test('第 1～8 關走最短路線：共 494 金幣；舊存檔撿過的位置�
   assert.equal(settleCoins(course('v1-05'), course('v1-05').coins!, new Loadout(), old), 14);
 });
 
+test('存檔第 1～11 版一律拒絕，訊息說明要從頭開始', () => {
+  for(let version=1;version<=11;version++) assert.throws(()=>parseSave(JSON.stringify({game:'python-adventure',version}),[course('v1-01')]),/舊版遊戲的存檔，V1\.3 要從頭開始，不能匯入/);
+  for (const version of [0, 13, '11', undefined]) assert.throws(() => parseSave(JSON.stringify({ game: 'python-adventure', version }), [course('v1-01')]), /版本和現在的遊戲不同/);
+});
+
 test('行數上限：註解與空行不算；超過時在出口前一格被追上，結果可以重現', () => {
   const fourth = course('v1-04');
   assert.equal(roughLines('# 說明\n\n  \nhero.moveRight(7)\n  # 縮排的註解\nhero.moveDown(2)  # 後面的註解\n'), 2);
@@ -1379,14 +1376,9 @@ test('行數上限：註解與空行不算；超過時在出口前一格被追�
   }
 });
 
-test('舊存檔：前三個測試關的過關紀錄不算到新關卡，金幣與裝備留著', () => {
+test('舊存檔：拒絕第 3 版的測試關紀錄', () => {
   const levels = ['level-01', 'level-02', 'level-03', 'v1-01', 'v1-02'].map(course);
-  const saved = parseSave(JSON.stringify({ game: 'python-adventure', version: 3, cleared: ['level-01', 'level-03'], codes: {}, job: 'hero', worn: { body: 'body_cloth', main: 'sword_wood' }, gold: 40, keys: 1, owned: ['head_leather'], opened: [], potions: {} }), levels);
-  assert.deepEqual([saved.owned, saved.gold, saved.picked], [['head_leather', 'amulet_adventurer', 'sword_wood', 'gloves_cloth'], 40, []]);
-  const loadout = new Loadout();
-  loadout.restore(saved, earnedItems(levels, []));
-  assert.deepEqual([loadout.worn.main, loadout.usable], ['sword_wood', ['head_leather', 'amulet_adventurer', 'gloves_cloth']]);
-  assert.ok(!saved.cleared.some((id) => id.startsWith('v1-')));
+  assert.throws(()=>parseSave(JSON.stringify({ game: 'python-adventure', version: 3, cleared: ['level-01', 'level-03'], codes: {}, job: 'hero', worn: { body: 'body_cloth', main: 'sword_wood' }, gold: 40, keys: 1, owned: ['head_leather'], opened: [], potions: {} }), levels),/舊版遊戲/);
 });
 
 /** 依序執行；過關或倒下後停止。其他錯誤照樣丟出 */
@@ -1478,10 +1470,10 @@ test('存檔：匯出再匯入完全相同；別的檔案與不合理的內容�
 
   for (const text of ['', 'null', '[]', '{"game":"other"}']) assert.throws(() => parseSave(text, levels), /不是這個遊戲/);
   assert.throws(() => parseSave('{"game":"python-adventure","version":99}', levels), /版本/);
-  const fourth = parseSave(JSON.stringify({ game: 'python-adventure', version: 4, cleared: [level.id], gold: 7 }), levels);
-  assert.deepEqual([fourth.hero, fourth.cleared, fourth.gold, fourth.seen, fourth.events], ['hero', [level.id], 7, [], []], '第 4 版沒有的欄位視為空的');
-  assert.deepEqual(['', 'king', undefined].map((hero) => parseSave(JSON.stringify({ game: 'python-adventure', version: 6, hero }), levels).hero), ['', 'hero', 'hero'], '還沒選的記得還沒選，缺欄位時是男勇者');
-  const odd = parseSave(JSON.stringify({ game: 'python-adventure', version: 2, cleared: ['x', 3], codes: { __proto__: 'x', no: 'x', [level.id]: 5 }, job: 'king', worn: { main: 'nothing', off: 'sword_iron', toString: 'x', head: 'head_iron' }, gold: -5, keys: '9', opened: ['x/y'], seen: ['x'], events: [3, '<b>'], owned: ['nothing', 7, 'toString'] }), levels);
+  const fourth = parseSave(JSON.stringify({ game: 'python-adventure', version: 12, cleared: [level.id], gold: 7 }), levels);
+  assert.deepEqual([fourth.hero, fourth.cleared, fourth.gold, fourth.seen, fourth.events], ['hero', [level.id], 7, [], []], '本版沒有的欄位視為空的');
+  assert.deepEqual(['', 'king', undefined].map((hero) => parseSave(JSON.stringify({ game: 'python-adventure', version: 12, hero }), levels).hero), ['', 'hero', 'hero'], '還沒選的記得還沒選，缺欄位時是男勇者');
+  const odd = parseSave(JSON.stringify({ game: 'python-adventure', version: 12, cleared: ['x', 3], members:{hero:{codes: { __proto__: 'x', no: 'x', [level.id]: 5 }, worn: { main: 'nothing', off: 'sword_iron', toString: 'x', head: 'head_iron' }}}, job:'king', gold: -5, keys: '9', opened: ['x/y'], seen: ['x'], events: [3, '<b>'], owned: ['nothing', 7, 'toString'] }), levels);
   assert.deepEqual([odd.cleared, odd.members.hero!.codes, odd.gold, odd.keys, odd.opened, odd.seen, odd.events], [[], {}, 0, 0, [], [], []]);
   other.restore(odd);
   assert.deepEqual([other.job, other.worn, other.usable, other.saved.owned], ['hero', {}, ['body_cloth'], []]);
@@ -1699,11 +1691,11 @@ test('僧侶加入：打一下就躲，9B、10B、12B 都剩 75，盜賊剩 95�
   assert.equal(follow(course('v1-09b'), gearOf('thief'), 'RJKRJK'), 'lost 0');
 });
 
-test('城堡商店：共用與勇者的 15 樣，同伴加入後多出他們的；價格照道具表', () => {
+test('城堡商店：共用與勇者的 13 樣，同伴加入後多出他們的；價格照道具表', () => {
   for (const { goods } of castle.shelves) for (const id of goods) assert.ok(good(id), id);
   const count = (...party: string[]) => shown(castle, ['hero', ...party]).size;
-  assert.deepEqual([count(), count('warrior'), count('archer'), count('thief'), count('monk'), count('warrior', 'archer', 'thief', 'monk')], [15, 15, 20, 19, 22, 28]);
-  assert.equal(castle.shelves.flatMap((s) => s.goods).length, 28, '同一件只列一次');
+  assert.deepEqual([count(), count('warrior'), count('archer'), count('thief'), count('monk'), count('warrior', 'archer', 'thief', 'monk')], [13, 13, 18, 17, 19, 25]);
+  assert.equal(castle.shelves.flatMap((s) => s.goods).length, 25, '同一件只列一次');
 });
 
 test('村莊走路：中途改去別的地方，也一直走在路上', () => {
@@ -1821,8 +1813,7 @@ test('藥水的庫存：過關才扣，測試場不扣；商店最多買 2 瓶�
   assert.deepEqual(other.potions, { health: 1, mana: 0 });
   const older = JSON.parse(text);
   delete older.potions;
-  assert.deepEqual(parseSave(JSON.stringify({ ...older, version: 2 }), [level]).potions, { health: 0, mana: 0 }, '第 2 版沒有藥水');
-  assert.equal(parseSave(JSON.stringify({ ...older, version: 2 }), [level]).gold, 140);
+  assert.throws(()=>parseSave(JSON.stringify({ ...older, version: 2 }), [level]),/舊版遊戲/);
   const trial = Loadout.trial();
   settlePotions(['health'], trial);
   assert.equal(trial.potions.health, 2);
@@ -1920,10 +1911,11 @@ test('第 9C 關：依打倒數量給金幣，每次只給一回；五次後停�
 
 // ── 換職業的存檔（第 7 版） ──
 
-test('存檔第 7 版：以前的進度全部算勇者的，什麼都不遺失', () => {
+test('拒絕第 6 版，本版保留勇者進度及裝備', () => {
   const levels = [level];
   const old = { game: 'python-adventure', version: 6, hero: 'heroine', cleared: [level.id], codes: { [level.id]: 'hero.moveUp()' }, job: 'hero', worn: { body: 'body_cloth', main: 'sword_wood', off: 'shield_wood' }, gold: 77, keys: 2, potions: { health: 1, mana: 3 }, owned: ['sword_wood', 'shield_wood', 'key'], opened: [], picked: [], seen: [level.id], events: ['village-elder', 'goblin-hunt', 'goblin-hunt-1'] };
-  const save = parseSave(JSON.stringify(old), levels);
+  assert.throws(()=>parseSave(JSON.stringify(old),levels),/舊版遊戲/);
+  const save = parseSave(JSON.stringify({...old,version:12,members:{hero:old}}), levels);
   assert.deepEqual(save.members, { hero: { worn: old.worn, codes: old.codes, passed: old.codes, cleared: [level.id] } });
   assert.deepEqual([save.hero, save.job, save.cleared, save.gold, save.keys, save.potions, save.seen, save.events], ['heroine', 'hero', [level.id], 77, 2, old.potions, [level.id], old.events]);
   assert.deepEqual(parseSave(serialize(save), levels), save);
@@ -2013,7 +2005,7 @@ test('第 9～12 關 B 線：硬打會倒下，躲開、喝藥水或買裝備才
   assert.deepEqual([twelve(huntGear({}), 'K D1 R5 U3 K D3 R2'), twelve(huntGear(DRESSED), 'K D1 R5 U3 K D3 R2'), twelve(huntGear({}, 1), 'K P D1 R5 U3 K D3 R2')], ['won 30', 'won 37', 'won 80']);
 });
 
-test('裝備寶箱：前一關出口給下一關要用的；整份存檔一次，已經有的改給金幣，舊存檔補上', () => {
+test('裝備寶箱：前一關出口給下一關要用的；整份存檔一次，已經有的改給金幣，拒絕舊存檔補發', () => {
   const ids = readdirSync(new URL('../levels/', import.meta.url)).filter((f) => f.startsWith('v1-')).map((f) => f.replace('.json', ''));
   const levels = ids.map(course);
   const chests = Object.fromEntries(levels.filter((l) => l.gearChest).map((l) => [l.id, l.gearChest]));
@@ -2048,23 +2040,16 @@ test('裝備寶箱：前一關出口給下一關要用的；整份存檔一次�
 
   // 第 7 版以前：還沒進去拿過的才補，讀過一次就不再補
   const old = { ...saveOf(new Loadout()), game: 'python-adventure', version: 7, cleared: ['v1-05', 'v1-08', 'v1-09a', 'v1-09b', 'v1-10b'], gifts: ['v1-09a', 'v1-09b'], owned: ['glasses_near', 'shoes_normal', 'shield_wood'], gold: 10 };
-  const read = parseSave(JSON.stringify(old), levels);
-  assert.deepEqual([read.restock, read.gold, read.keys], [{ items: ['ring_mana', 'gloves_cloth'], keys: 1, gold: 50 }, 60, 1]);
-  // 第 9 版過了第 9B 關：只補戒指，不再給鑰匙；讀過一次就不再補
-  const nine = parseSave(JSON.stringify({ ...old, version: 9 }), levels);
-  assert.deepEqual([nine.restock, nine.keys, nine.gold], [{ items: ['ring_mana'], keys: 0, gold: 0 }, 0, 10]);
-  assert.equal(parseSave(serialize(nine), levels).restock, undefined);
-  const packed = new Loadout();
-  packed.restore(nine, earnedItems(levels, nine.cleared));
+  for(const version of [7,8,9]) assert.throws(()=>parseSave(JSON.stringify({...old,version}),levels),/舊版遊戲/);
+  const rest=parseSave(JSON.stringify({...old,version:12,owned:[...old.owned,'gloves_cloth','ring_mana']}),levels);
+  const packed=new Loadout();
+  packed.restore(rest,earnedItems(levels,rest.cleared));
   assert.ok(packed.owns('ring_mana'));
   // 兩格飾品都滿了就放背包，不換掉身上的
   const fullUp = new Loadout();
   for (const id of ['amulet_adventurer', 'glasses_near']) { fullUp.gain(id); fullUp.fillSlot(id); }
   assert.deepEqual([settleReward(course('v1-09b'), new Set(), fullUp, 20).gear!.items, fullUp.worn.accessory1, fullUp.worn.accessory2, fullUp.keys], [[{ id: 'ring_mana', worn: false, gold: 0 }], 'amulet_adventurer', 'glasses_near', 1]);
-  const { restock, ...rest } = read;
-  assert.deepEqual([parseSave(serialize(rest), levels).restock, parseSave(serialize(rest), levels).gold], [undefined, 60]);
-  // 第 8 版由第 11A 關拿到的工作手套留著
-  assert.ok(parseSave(JSON.stringify({ ...old, version: 8, cleared: ['v1-11a'] }), levels).owned.includes('gloves_timer'));
+  assert.equal(parseSave(serialize(rest),levels).gold,10);
   const again = new Loadout();
   again.restore(rest, earnedItems(levels, rest.cleared));
   assert.deepEqual(['sword_wood', 'glasses_near', 'shoes_normal', 'gloves_cloth', 'shield_wood'].map((id) => again.owns(id)), Array(5).fill(true));
@@ -2083,9 +2068,9 @@ test('滿血獎勵：每關一次 30 金幣，重玩可以補領，存檔保留�
 
 test('近視眼鏡改在村長家拿：V1.0 過了第 8 關的留著，沒過的到村長家拿一次；都不重複給', () => {
   const levels = readdirSync(new URL('../levels/', import.meta.url)).map((f) => course(f.replace('.json', '')));
-  const old = (cleared: string[], extra = {}) => parseSave(JSON.stringify({ ...saveOf(new Loadout()), game: 'python-adventure', version: 9, cleared, ...extra }), levels);
-  const [passed, fresh] = [old(['v1-08'], { events: ['village-elder', 'goblin-hunt', 'goblin-hunt-1', 'goblin-hunt-2'], gold: 80 }), old(['v1-07'])];
-  assert.deepEqual([passed.owned.filter((id) => id === 'glasses_near'), passed.restock, passed.gold, roundsDone(new Set(passed.events)), fresh.owned], [['glasses_near'], undefined, 80, 2, []]);
+  const old = (cleared: string[], extra = {}) => parseSave(JSON.stringify({ ...saveOf(new Loadout()), game: 'python-adventure', version: 12, cleared, ...extra }), levels);
+  const [passed, fresh] = [old(['v1-08'], { owned:['glasses_near'], events: ['village-elder', 'goblin-hunt', 'goblin-hunt-1', 'goblin-hunt-2'], gold: 80 }), old(['v1-07'])];
+  assert.deepEqual([passed.owned.filter((id) => id === 'glasses_near'), passed.gold, roundsDone(new Set(passed.events)), fresh.owned], [['glasses_near'], 80, 2, []]);
   const again = parseSave(serialize(passed), levels);
   assert.deepEqual([again.owned, again.gold], [passed.owned, 80]);
   const loadout = new Loadout();
@@ -2453,7 +2438,7 @@ test('測試模式：跳到每個地方，進度都和正常玩到那裡一樣�
     const place = places.find((p) => p.id === id || p.level?.id === id)!;
     const save = saveAt(world, place, { job, everyone, hero: 'hero' });
     const read = parseSave(serialize(save), all);
-    assert.equal(read.restock, undefined, `${id} ${job} 讀回來還要補東西`);
+    assert.deepEqual(parseSave(serialize(read), all), read, `${id} ${job} 讀回來有變`);
     return read;
   };
   for (const place of places) for (const { id: job } of JOBS) if (canPlay(world, place, job)) for (const everyone of [false, true]) {
@@ -2821,12 +2806,12 @@ test('酒館坐姿：每個人都有坐著與起身的圖，格數和時間對�
   for (let i = 1; i < areas.length; i++) assert.ok(areas[i]![0]! >= areas[i - 1]![1]!, '點得到每個人');
 });
 
-test('存檔：過關的程式另外留下，太長的截短；舊存檔只帶入過了的關卡', () => {
+test('存檔：過關的程式另外留下，太長的截短；缺少過關欄位時只帶入過了的關卡', () => {
   const all = readdirSync(new URL('../levels', import.meta.url)).map((f) => priced(JSON.parse(readFileSync(new URL(`../levels/${f}`, import.meta.url), 'utf8')) as LevelFile));
   const codes = { 'v1-01': 'a', 'v1-02': 'b', 'v1-09c-1': 'c', 'v1-09c-2': 'd', 'v1-13b': 'e' };
-  const old = parseSave(JSON.stringify({ game: 'python-adventure', version: 10, cleared: ['v1-01'], events: ['goblin-hunt', 'goblin-hunt-1', 'quest-v1-13b'], members: { hero: { worn: {}, cleared: ['v1-01'], codes } } }), all);
+  const old = parseSave(JSON.stringify({ game: 'python-adventure', version: 12, cleared: ['v1-01'], events: ['goblin-hunt', 'goblin-hunt-1', 'quest-v1-13b'], members: { hero: { worn: {}, cleared: ['v1-01'], codes } } }), all);
   assert.deepEqual(old.members.hero!.passed, { 'v1-01': 'a', 'v1-09c-1': 'c', 'v1-13b': 'e' });
-  const now = parseSave(JSON.stringify({ game: 'python-adventure', version: 10, cleared: ['v1-01'], members: { hero: { worn: {}, cleared: ['v1-01'], codes, passed: { 'v1-01': 'x'.repeat(30_000), nowhere: 'y', 'v1-02': 3 } } } }), all);
+  const now = parseSave(JSON.stringify({ game: 'python-adventure', version: 12, cleared: ['v1-01'], members: { hero: { worn: {}, cleared: ['v1-01'], codes, passed: { 'v1-01': 'x'.repeat(30_000), nowhere: 'y', 'v1-02': 3 } } } }), all);
   assert.deepEqual(Object.entries(now.members.hero!.passed!).map(([id, code]) => [id, code.length]), [['v1-01', 20_000]]);
 });
 
@@ -2950,58 +2935,33 @@ test('暗殺：躲著打中一般敵人一下就倒，頭目與 13C 的大哥布
   assert.ok(course('v1-13c').enemies.filter((e) => e.look === 'goblin_big').every((e) => e.sneak === 'double'));
 });
 
-test('第 14A 關：強壯哥布林看到人就追；硬打、看到要出招就退、弓箭手邊設陷阱邊退；關卡和地圖接得上', () => {
+test('第 14A 關：暗箭、盾牌與照明，六個職業及地圖接續', () => {
   const level = course('v1-14a');
-  const wear: Record<Job, Record<string, string>> = { hero: { main: 'sword_wood' }, warrior: { main: 'sword_wood' }, archer: { main: 'bow_short' }, thief: { main: 'dagger' }, monk: { main: 'staff_wood' }, mage: { main: 'staff_wood' } };
-  assert.deepEqual(level.enemies.map((e) => e.chase === true), [true, true, false]);
-  const ways: Direction[] = ['right', 'down', 'down', 'down', 'right', 'right', 'up', 'up', 'up', 'right', 'right', 'down', 'down', 'down', 'right', 'right', 'up', 'up', 'up'];
-  const opposite: Record<string, Direction> = { up: 'down', down: 'up', left: 'right', right: 'left' };
-  const cells = ways.reduce<[number, number][]>((all, way) => { const [x, y] = all.at(-1)!; return [...all, [x + Number(way === 'right'), y + Number(way === 'down') - Number(way === 'up')]]; }, [[1, 1]]);
-  /** 沿著唯一的路走，敵人來到旁邊就打；careful 為看到要出招就往回退一步 */
-  const run = (job: Job, careful: boolean): number | string => {
-    const loadout = new Loadout();
-    if (job !== 'hero') loadout.join(job, { body: 'body_cloth', ...wear[job] });
-    else for (const item of ['sword_wood']) { loadout.gain(item); loadout.wear(item); }
-    loadout.setJob(job);
-    loadout.gain('scroll_light');
-    loadout.wear('scroll_light');
-    const world = new World(level, loadout.gear);
-    const near = new Set(['strong1', 'strong2']); // 會追的等牠走過來；不追的先走到旁邊
+  const order: Job[] = ['hero', 'warrior', 'archer', 'thief', 'monk', 'mage'];
+  const mains = ['sword_wood', 'sword_wood', 'bow_short', 'dagger', 'staff_wood', 'staff_wood'];
+  assert.deepEqual(level.enemies.map(e => [e.look, e.bow?.range, !!e.chase]), Array(3).fill(['goblin_archer', 5, false]));
+  const run = (job: Job, plan: string, off: string) => {
+    const w = new World(level, huntGear({ main: mains[order.indexOf(job)]!, ...(off && { off }) }, 0, job));
+    assert.equal(w.findEnemy(), null);
+    const directions: Record<string, Direction> = { r:'right', l:'left', d:'down', u:'up' };
     try {
-      world.castSkill('light');
-      for (let at = 0; at < ways.length;) {
-        at = cells.findIndex(([x, y]) => x === world.hero.x && y === world.hero.y); // 攻擊會自己走近一步
-        const enemy = world.findEnemy();
-        if (enemy && world.distance(enemy) <= 1) near.add(enemy.id);
-        if (!enemy || world.distance(enemy) > (careful && near.has(enemy.id) ? 2 : 1)) world.move(ways[at]!);
-        else if (careful && world.distance(enemy) <= 1 && enemy.action === 'prepare') { world.move(opposite[ways[at - 1]!]!); world.wait(0.5); }
-        else world.attack(enemy.id);
+      for (const c of plan) {
+        if (directions[c]) w.move(directions[c]!);
+        else if (c === 'A') w.attack(w.findEnemy()!.id);
+        else if (c === 'L') w.castSkill('light');
+        else if (c === 'F') w.castSkill('fireball', w.findEnemy()!.id);
+        else if (c === 'H') w.castSkill('heal');
+        else if (c === 'T') { assert.equal(w.findEnemy()!.action, 'prepare'); w.lookAt(w.findEnemy()!.id); }
+        else if (c === 'B') w.shieldBlock();
+        else if (c === 'W') w.wait(0.5);
+        else assert.fail(c);
       }
     } catch (e) { if (!(e instanceof WorldEndedError)) throw e; }
-    return world.outcome === 'won' ? world.hero.health : world.outcome;
+    return w.outcome === 'won' ? w.hero.health : w.outcome;
   };
-  const order: Job[] = ['hero', 'warrior', 'archer', 'thief', 'monk', 'mage'];
-  assert.deepEqual(order.map((job) => run(job, false)), [30, 55, 15, 25, 'lost', 'lost']);
-  assert.deepEqual(order.map((job) => run(job, true)), [100, 125, 85, 95, 75, 65]);
-  // 弓箭手：看到第一隻走過來，在腳下設陷阱、沿原路退三步，做兩次
-  const loadout = new Loadout();
-  loadout.join('archer', { body: 'body_cloth', main: 'bow_short' });
-  loadout.setJob('archer');
-  loadout.gain('scroll_light');
-  loadout.wear('scroll_light');
-  const world = new World(level, loadout.gear);
-  world.castSkill('light');
-  for (const way of ways.slice(0, 6)) world.move(way);
-  const first = world.findEnemy()!;
-  assert.equal(world.distance(first), 3);
-  const back: Direction[] = ['left', 'left', 'up', 'up', 'up', 'left'];
-  for (let n = 0; n < 2; n++) {
-    world.castSkill('trap');
-    for (let i = 0; i < 3; i++) world.move(back.shift()!);
-  }
-  world.wait(3);
-  assert.deepEqual([world.hero.health, world.findEnemy()], [85, null]);
-
+  assert.deepEqual(order.map(job => run(job, ['monk','mage'].includes(job) ? 'rdddrruuAAAAurrddAAAAdrruuAAAAu' : 'rdddrruuAAurrddAAdrruuAAu', '')), ['lost',20,'lost','lost','lost','lost']);
+  assert.deepEqual(order.map(job => run(job, towerPlans[job], towerPlans[job].includes('B') ? 'shield_wood' : 'scroll_light')), [100,125,85,95,75,65]);
+  assert.equal(run('hero', lit, 'scroll_light'), 100);
   const map = new WorldRoute(mapNodes);
   const node = map.ofLevel('v1-14a')!;
   assert.deepEqual([map.titleOf(node), node.needs, node.next.map((id) => map.node(id).name)], ['第十四關 A', 'joined-mage', ['停不下來的魔像']]);
@@ -3140,14 +3100,16 @@ test('12B 兩條路通到泉水前，水面格不能走',()=>{
   }
 });
 
-test('版本 11 保留舊護手、加入時的裝備及鑰匙數量',()=>{
+test('拒絕舊護手資料，本版保留加入時的裝備及鑰匙數量',()=>{
   const ids=['v1-09a','v1-10a','v1-camp'];
   const items=['gloves_cloth','gloves_leather','gloves_timer'];
   const levels=ids.map(course);
   for(const version of [7,10]) for(const n of [0,1,2,3]){
     const cleared=ids.slice(0,n);
     const worn=n?{gloves:items[n-1]}:{};
-    const data=parseSave(JSON.stringify({game:'python-adventure',version,cleared,keys:2,members:{hero:{worn},archer:{worn:n===3?worn:{}}}}),levels);
+    const raw={game:'python-adventure',version,cleared,keys:2,members:{hero:{worn},archer:{worn:n===3?worn:{}}}};
+    assert.throws(()=>parseSave(JSON.stringify(raw),levels),/舊版遊戲/);
+    const data=parseSave(JSON.stringify({...raw,version:12,owned:items.slice(0,Math.max(1,n)),members:{hero:{worn},archer:{worn:n===3?worn:{gloves:'gloves_cloth'}}}}),levels);
     assert.equal(data.keys,2);
     assert.equal(data.members.archer!.worn.gloves,n===3?'gloves_timer':'gloves_cloth');
     const kit=new Loadout();
@@ -3156,11 +3118,11 @@ test('版本 11 保留舊護手、加入時的裝備及鑰匙數量',()=>{
     for(const item of items.slice(0,Math.max(1,n))) assert.ok(kit.owns(item),item);
     if(n>0) assert.ok(kit.owns('head_leather'));
     if(n===3) assert.ok(kit.owns('gloves_leather'));
-    assert.equal(parseSave(serialize(data),levels).restock,undefined);
+    assert.deepEqual(parseSave(serialize(data),levels),data);
   }
   for(const [i,id] of ids.entries()) {
-    const data=parseSave(JSON.stringify({game:'python-adventure',version:10,cleared:[id]}),levels);
-    assert.deepEqual(data.owned,[items[i]]);
+    assert.throws(()=>parseSave(JSON.stringify({game:'python-adventure',version:10,cleared:[id]}),levels),/舊版遊戲/);
+    assert.deepEqual(parseSave(JSON.stringify({game:'python-adventure',version:12,owned:[items[i]]}),levels).owned,[items[i]]);
   }
   const kit=new Loadout();
   kit.gain('head_leather');

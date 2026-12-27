@@ -12,12 +12,12 @@ async function start(page: Page, save: object): Promise<string[]> {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
-  await withSave(page, { version: 9, events: MET, gold: 100, worn: WORN, owned: Object.values(WORN), ...save });
+  await withSave(page, { version: 12, events: MET, gold: 100, worn: WORN, owned: Object.values(WORN), ...save });
   await page.goto('./');
   await page.evaluate(() => document.fonts.ready);
   return problems;
 }
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const node = (page: Page, name: string) => page.locator('.map-node', { hasText: name });
 const talk = (page: Page) => page.locator('#dialogue');
 const press = (page: Page, name: string) => talk(page).getByRole('button', { name, exact: true }).click();

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ROAD_PROGRAMS } from './thief-road.programs.ts';
 
 const KEY = process.env.KEY!;
-const V12 = KEY.endsWith('1.2');
+const V12 = KEY.endsWith('1.2') || KEY.endsWith('1.3');
 /** 邊打邊喝藥水，打倒後走下路 */
 const WIN_12B = `def beat():
     enemy = hero.findNearest()
@@ -41,7 +41,9 @@ test('新的進度：選角色、過第 1 關，看不到測試工具', async ({
   const problems = watch(page);
   await openGame(page);
   await expect(page.locator('#dev-tools')).toBeHidden();
-  await expect(page.locator('#tools summary')).toHaveText(/^\s*Python [\d.]+ 已就緒\s*$/);
+  await expect(page.locator('#tools')).toBeHidden();
+  await expect(page.getByText(/Python.*(載入|就緒)/).filter({ visible: true })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true); // 下方沒有留空白
   await expect(page.locator('#jump-to')).toBeHidden();
   await go(page, '01 ');
   await answerTip(page);
@@ -56,12 +58,62 @@ test('新的進度：選角色、過第 1 關，看不到測試工具', async ({
   expect(problems).toEqual([]);
 });
 
-test('以前的存檔：接續進度，12A 小妖精、聖光斬、換人、國王的請託', async ({ page }, info) => {
+/** 不經過選單直接進第 1 關；Python 可以還沒備妥 */
+async function firstLevel(page: Page): Promise<void> {
+  await page.goto('./');
+  await page.locator('#choose-screen').getByRole('button', { name: '男勇者' }).click({ timeout: 30_000 });
+  await expect(page.locator('#map-screen')).toBeVisible();
+  await go(page, '01 ');
+  await answerTip(page);
+  await expect(page.locator('#level-screen')).toBeVisible({ timeout: 20_000 });
+  await skipTalk(page, 4000).catch(() => {});
+}
+
+test('Python 載入很慢：執行按鈕寫著準備中，備妥後就能執行', async ({ page }, info) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/runtime/**', async (route) => { await held; await route.continue(); });
+  await firstLevel(page);
+  await expect(page.locator('#run')).toBeDisabled();
+  await expect(page.locator('#run')).toHaveText('準備中…');
+  await expect(page.locator('#tools')).toBeHidden();
+  await expect(page.locator('#boot-failed')).toBeHidden();
+  await page.screenshot({ path: info.outputPath('slow.png') });
+  release();
+  await expect(page.locator('#run')).toBeEnabled({ timeout: 60_000 });
+  await expect(page.locator('#run')).toHaveText('執行');
+  await typeCode(page, 'hero.moveRight(9)');
+  await page.click('#run');
+  await expect.poll(async () => (await saved(page)).cleared, { timeout: 60_000 }).toContain('v1-01');
+});
+
+test('Python 載入失敗：看得到說明，重新載入後恢復', async ({ page }, info) => {
+  let broken = true;
+  await page.route('**/runtime/**', (route) => (broken ? route.abort() : route.continue()));
+  await firstLevel(page);
+  const failed = page.locator('#boot-failed');
+  await expect(failed).toBeVisible({ timeout: 60_000 });
+  await expect(failed).toContainText('重新載入');
+  await expect(page.locator('#run')).toBeDisabled();
+  await expect(page.locator('#run')).toHaveText('未就緒');
+  await page.screenshot({ path: info.outputPath('failed.png') });
+  broken = false;
+  await failed.getByRole('button', { name: '重新載入' }).click();
+  await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
+  await expect(failed).toBeHidden();
+});
+
+test('V1.2 存檔不影響新進度，本版測試，12A 小妖精、聖光斬、換人、國王的請託', async ({ page }, info) => {
   const problems = watch(page);
   const old = readFileSync(process.env.OLD!, 'utf8');
   await page.addInitScript(([key, text]) => { if (window === top && localStorage.getItem(key!) === null) localStorage.setItem(key!, text!); }, [process.env.OLDKEY!, old]);
   await openGame(page);
   const before = JSON.parse(old);
+  expect(await saved(page)).toMatchObject({gold:0,cleared:[]});
+  expect(await page.evaluate(k=>localStorage.getItem(k),process.env.OLDKEY!)).toBe(old);
+  // 離開網頁時會自動存檔，所以在下一次開啟、遊戲讀檔以前才換上測試用的進度
+  await page.addInitScript(([k,text])=>{ if(window===top&&!sessionStorage.getItem('swapped')) { sessionStorage.setItem('swapped','1'); localStorage.setItem(k!,text!); } },[KEY,JSON.stringify({...before,version:12})]);
+  await openGame(page);
   const now = await saved(page);
   expect([now.cleared.slice(0, before.cleared.length), now.gold]).toEqual([before.cleared, before.gold]);
   expect(await page.evaluate((key) => localStorage.getItem(key), process.env.OLDKEY!) !== null).toBe(true);
@@ -121,7 +173,7 @@ test('V1.2：進地下室過盜賊之路 1/6，進得去 14A，15A 倒下看得�
   const problems = watch(page);
   const DONE = ['v1-01', 'v1-02', 'v1-03', 'v1-04', 'v1-05', 'v1-06', 'v1-07', 'v1-08', 'v1-09a', 'v1-10a', 'v1-11a', 'v1-camp', 'v1-12a', 'v1-13a', 'v1-14a'];
   const own = (cleared: string[], worn: Record<string, string>) => ({ worn, codes: {}, passed: {}, cleared });
-  const save = { game: 'python-adventure', hero: 'hero', opened: [], picked: [], keys: 0, version: 10, perfect: [], gifts: [], talks: {}, cleared: DONE, seen: DONE, gold: 100, job: 'thief',
+  const save = { game: 'python-adventure', hero: 'hero', opened: [], picked: [], keys: 0, version: 12, perfect: [], gifts: [], talks: {}, cleared: DONE, seen: DONE, gold: 100, job: 'thief',
     owned: ['sword_wood', 'amulet_adventurer', 'glasses_near', 'shoes_normal', 'dagger', 'staff_wood', 'gloves_leather', 'gloves_timer'], events: ['village-arrived', 'village-elder', 'castle-king', 'tower-story', 'guard-passed', 'reminded-thief', 'reminded-mage'],
     members: { hero: own(DONE, { body: 'body_cloth', main: 'sword_wood' }), mage: own([], { body: 'body_cloth', main: 'staff_wood' }), thief: own(['v1-13a', 'v1-14a'], { body: 'body_cloth', main: 'dagger', accessory1: 'amulet_adventurer', gloves: 'gloves_timer' }) } };
   await page.addInitScript(([key, text]) => { if (window === top && localStorage.getItem(key!) === null) localStorage.setItem(key!, text!); }, [KEY, JSON.stringify(save)]);
@@ -171,7 +223,7 @@ test('V1.2：魔法師第一次過 12B，接住魔法書後回得了地圖，重
   const DONE = ['v1-01', 'v1-02', 'v1-03', 'v1-04', 'v1-05', 'v1-06', 'v1-07', 'v1-08', 'v1-09b', 'v1-10b', 'v1-11b'];
   const own = { codes: {}, cleared: DONE };
   const dress = { body: 'body_cloth', accessory1: 'amulet_adventurer' };
-  const save = { game: 'python-adventure', hero: 'hero', opened: [], picked: [], keys: 0, version: 10, perfect: [], gifts: [], talks: {}, cleared: DONE, seen: [...DONE, 'v1-12b'], gold: 100, job: 'mage', potions: { health: 9 },
+  const save = { game: 'python-adventure', hero: 'hero', opened: [], picked: [], keys: 0, version: 12, perfect: [], gifts: [], talks: {}, cleared: DONE, seen: [...DONE, 'v1-12b'], gold: 100, job: 'mage', potions: { health: 9 },
     owned: ['sword_wood', 'staff_wood', 'amulet_adventurer', 'shoes_normal', 'gloves_leather', 'body_plate'], events: ['village-arrived', 'village-elder', 'reminded-mage'],
     members: { hero: { ...own, worn: { ...dress, main: 'sword_wood' } }, mage: { ...own, worn: { ...dress, main: 'staff_wood' } } } };
   await page.addInitScript(([key, text]) => { if (window === top && localStorage.getItem(key!) === null) localStorage.setItem(key!, text!); }, [KEY, JSON.stringify(save)]);

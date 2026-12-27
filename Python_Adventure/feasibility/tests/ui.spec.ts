@@ -482,12 +482,13 @@ test('存檔：全部欄位匯出、重新開始、匯入後完全一致；壞�
     return JSON.parse(await readFile(info.outputPath(name), 'utf8')) as Record<string, unknown>;
   };
   const before = await save('before.json');
-  expect(before).toMatchObject({ version: 11, hero: 'hero', seen: ['v1-04', 'v1-06', 'v1-08'], events: ['elder'], gold: 196, keys: 2, potions: { health: 2, mana: 1 } });
+  expect(before).toMatchObject({ version: 12, hero: 'hero', seen: ['v1-04', 'v1-06', 'v1-08'], events: ['elder'], gold: 196, keys: 2, potions: { health: 2, mana: 1 } });
   expect((before.cleared as string[]).length).toBe(8);
   expect(Object.keys(before).sort(), '沒有個人資料的欄位').toEqual(['cleared', 'events', 'game', 'gifts', 'gold', 'hero', 'job', 'keys', 'members', 'opened', 'owned', 'perfect', 'picked', 'potions', 'seen', 'talks', 'version']);
   const status = page.locator('#save-status');
   for (const [text, message] of [
     [JSON.stringify(before).slice(0, 200), '這不是這個遊戲的存檔，請選別的檔案。'],
+    [JSON.stringify({ ...before, version: 11 }), '這是舊版遊戲的存檔，V1.3 要從頭開始，不能匯入。'],
     [JSON.stringify({ ...before, version: 99 }), '這個存檔的版本和現在的遊戲不同，不能使用。'],
   ] as const) {
     await page.locator('#save-file').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) });
@@ -792,7 +793,7 @@ test('執行與停止：播放中可停在目前畫面，不算過關；換速�
   await page.waitForTimeout(500);
   expect(await seek.inputValue(), '停在目前畫面').toBe(at);
   await expect(page.locator('#message')).toHaveText('');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!).cleared)).toEqual([]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!).cleared)).toEqual([]);
   // 拉到最後也只是查看
   await seek.evaluate((el: HTMLInputElement) => { el.value = el.max; el.dispatchEvent(new Event('input')); });
   await page.waitForTimeout(300);

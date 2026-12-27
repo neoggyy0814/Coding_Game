@@ -8,10 +8,10 @@ const WORN: Record<string, object> = {
 };
 const EVENTS = ['village-arrived', 'village-elder', 'village-shop', 'village-tavern', 'castle-arrived', 'castle-king', 'castle-monk', ...Object.keys(WORN).map((job) => `reminded-${job}`)];
 const party = (jobs: string[], hero = 'hero') => ({
-  version: 10, hero, gold: 77, cleared: [...FIRST, 'v1-09a', 'v1-09b', 'v1-10a', 'v1-10b', 'v1-11a', 'v1-11b', 'v1-camp', 'v1-12a', 'v1-12b'], events: EVENTS,
+  version: 12, hero, gold: 77, cleared: [...FIRST, 'v1-09a', 'v1-09b', 'v1-10a', 'v1-10b', 'v1-11a', 'v1-11b', 'v1-camp', 'v1-12a', 'v1-12b'], events: EVENTS,
   members: Object.fromEntries(jobs.map((job) => [job, { worn: WORN[job], codes: { 'v1-09a': `# ${job} 的程式\n` }, cleared: job === 'hero' ? FIRST : ['v1-09a'] }])),
 });
-const saved = (page: Page) => page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('python-adventure-save-1.2') ?? localStorage.getItem('python-adventure-save')!); });
+const saved = (page: Page) => page.evaluate(() => { window.dispatchEvent(new Event('pagehide')); return JSON.parse(localStorage.getItem('python-adventure-save-1.3')!); });
 const names: Record<string, string> = { hero: '勇者', warrior: '戰士', archer: '弓箭手', thief: '盜賊', monk: '僧侶', mage: '魔法師' };
 
 async function open(page: Page, save: Record<string, unknown>): Promise<void> {
@@ -129,8 +129,8 @@ test('村莊：只有勇者時，點卡片說明夥伴在哪裡加入', async ({
   await page.screenshot({ path: info.outputPath('alone.png') });
 });
 
-test('舊存檔沿用原來的勇者，不再問；重新開始才重選', async ({ page }) => {
-  await open(page, { ...party(['hero', 'warrior'], 'heroine'), version: 8 });
+test('本版存檔沿用原來的勇者，不再問；重新開始才重選', async ({ page }) => {
+  await open(page, { ...party(['hero', 'warrior'], 'heroine'), version: 12 });
   await expect(page.locator('#choose-screen')).toBeHidden();
   await expect(page.locator('#face')).toHaveAttribute('src', /face_heroine/);
   await page.click('#map-equip');

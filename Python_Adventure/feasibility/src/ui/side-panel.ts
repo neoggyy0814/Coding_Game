@@ -3,7 +3,8 @@ import { HERO_COMMANDS, keyIndex, listCommands, type Command } from '../editor/c
 import type { EntityState, LevelData } from '../engine/world.ts';
 import { POTIONS, SKILLS, SMOKE_BOMB, type PotionId, type SkillId } from '../engine/skills.ts';
 import { figureOf } from '../render/hero.ts';
-import { LEFT, RIGHT, describe, jobOptions, portrait } from './equip-screen.ts';
+import { sidePortraitFit } from './loadout-portrait.ts';
+import { LEFT, RIGHT, describe, jobOptions, equipmentPortrait } from './equip-screen.ts';
 import { GRANTS, ITEMS, SLOTS, jobImage, type Job, type Loadout, type SlotId } from './loadout.ts';
 import type { HeroId } from './save.ts';
 import { SUPPLIES, stockOf, type Supply } from './shop.ts';
@@ -208,7 +209,10 @@ export class SidePanel {
       const [item, { part, ghost }] = [ITEMS[this.loadout.worn[id] ?? ''], SLOTS[id]];
       return `<button type="button" data-worn="${id}" aria-label="${part}：${item ? [item.name, ...describe(item)].join('，') : '空'}">${item ? this.image(item.icon) : `<img src="${this.urls[ghost]}" alt="" class="ghost">`}</button>`;
     };
-    $('worn').innerHTML = `<div>${LEFT.map(slot).join('')}</div><div class="portrait">${portrait(figureOf(this.loadout.job, this.hero), this.loadout.worn, this.urls)}</div><div>${RIGHT.map(slot).join('')}</div>`;
+    const figure = figureOf(this.loadout.job, this.hero);
+    const { main, off } = this.loadout.worn;
+    const fit = sidePortraitFit(figure, ITEMS[main ?? '']?.held, ITEMS[off ?? '']?.held);
+    $('worn').innerHTML = `<div>${LEFT.map(slot).join('')}</div><div class="portrait" style="${fit}">${equipmentPortrait(figure, this.loadout.worn, this.urls)}</div><div>${RIGHT.map(slot).join('')}</div>`;
     this.showTip(null);
     const special = (c: Command) => (c.needs ? 0 : 1);
     $('commands').innerHTML = listCommands(this.level.hidden, this.level.named).filter(({ needs }) => !needs || this.isShown(needs)).sort((a, b) => special(a) - special(b))

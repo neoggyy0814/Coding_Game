@@ -84,27 +84,32 @@ test('裝備寶箱：停在旁邊打開、高舉裝備，不再彈開', async ({
   }
 });
 
-test('存檔：有 V1.1 的進度時優先帶入，兩份都不變', async ({ page }) => {
-  await withSave(page, { gold: 5 });
-  await page.addInitScript(() => { if (localStorage.getItem('python-adventure-save-1.1') === null) localStorage.setItem('python-adventure-save-1.1', localStorage.getItem('python-adventure-save')!.replace('"gold":5', '"gold":66')); });
+test('存檔：各舊版皆不讀取也不覆蓋', async ({page})=>{
+  const keys=['python-adventure-save','python-adventure-save-1.1','python-adventure-save-1.2'];
+  const old=keys.map((_,i)=>JSON.stringify({game:'python-adventure',version:9+i,hero:'hero',gold:50+i}));
+  await page.addInitScript(({keys,old})=>{if(window===top) keys.forEach((key,i)=>{if(!localStorage.getItem(key)) localStorage.setItem(key,old[i]!);});},{keys,old});
+  await page.goto('./');
+  await expect(page.locator('#choose-screen')).toBeVisible();
+  await page.getByRole('button',{name:'女勇者'}).click();
+  await expect(page.locator('#map-screen')).toBeVisible();
   await openGame(page);
-  await page.reload();
-  await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
-  expect(await page.evaluate(() => ['python-adventure-save-1.2', 'python-adventure-save-1.1', 'python-adventure-save'].map((key) => JSON.parse(localStorage.getItem(key)!).gold))).toEqual([66, 66, 5]);
+  expect(await page.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),keys)).toEqual(old);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('python-adventure-save-1.3')!))).toMatchObject({hero:'heroine',gold:0,cleared:[]});
 });
 
-test('存檔：第一次開啟由 V1.0 複製，之後 V1.0 的那一份不變', async ({ page }) => {
+test('存檔：使用本版進度過關，V1.0 的那一份不變', async ({ page }) => {
   await withSave(page, { gold: 77, cleared: ['v1-01'] });
   await openGame(page);
   const read = (key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+  await page.evaluate(()=>localStorage.setItem('python-adventure-save','舊版'));
   const old = await read('python-adventure-save');
-  expect(JSON.parse((await read('python-adventure-save-1.2'))!)).toMatchObject({ gold: 77, cleared: ['v1-01'] });
+  expect(JSON.parse((await read('python-adventure-save-1.3'))!)).toMatchObject({ gold: 77, cleared: ['v1-01'] });
   await enterLevel(page, 'v1-02');
   await run(page, 'hero.moveRight(9)');
   await page.reload();
   await expect(page.locator('#status')).toContainText('已就緒', { timeout: 60_000 });
   expect(await read('python-adventure-save')).toBe(old);
-  expect(JSON.parse((await read('python-adventure-save-1.2'))!).gold).toBeGreaterThanOrEqual(77);
+  expect(JSON.parse((await read('python-adventure-save-1.3'))!).gold).toBeGreaterThanOrEqual(77);
 });
 
 test('消耗品：背包與技能欄都有，顯示剩餘數量與範例；用完時背包不顯示、技能欄變灰；煙霧彈只有盜賊看得到', async ({ page }, info) => {

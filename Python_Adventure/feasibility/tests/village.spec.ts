@@ -117,7 +117,7 @@ for (const [width, height] of [[1366, 768], [1920, 1080]] as const) {
     const shot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
     const gold = width === 1366 ? 306 : 350;
     await page.setViewportSize({ width, height });
-    await withSave(page, { cleared: CLEARED, owned: ['sword_wood', 'amulet_adventurer'], worn: { body: 'body_cloth', main: 'sword_wood' }, gold, events: ['village-arrived', 'village-elder', ...(gold === 350 ? ['goblin-hunt'] : [])] });
+    await withSave(page, { cleared: CLEARED, owned: ['sword_wood', 'amulet_adventurer', 'glasses_near'], worn: { body: 'body_cloth', main: 'sword_wood' }, gold, events: ['village-arrived', 'village-elder', ...(gold === 350 ? ['goblin-hunt'] : [])] });
     await page.goto('./');
     const place = (id: string) => page.locator(`[data-place=${id}]`);
     await page.locator('.map-node', { hasText: '村莊' }).evaluate((el: HTMLElement) => el.click());

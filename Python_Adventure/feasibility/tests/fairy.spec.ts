@@ -7,7 +7,7 @@ const KIT = { owned: ['sword_wood', 'amulet_adventurer', 'gloves_timer'], worn: 
 const WARRIOR = { hero: { worn: KIT.worn, cleared: PATH, codes: {} }, warrior: { worn: { body: 'body_cloth', main: 'sword_wood', accessory1: 'amulet_adventurer' }, cleared: PATH, codes: {} } };
 const WIN = 'while True:\n    enemy = hero.findNearest()\n    for i in range(3):\n        hero.attackEnemy(enemy)\n    hero.moveLeft()\n    hero.attackEnemy(enemy)';
 const SKILL = 'enemy = hero.findNearest()\nhero.castSkill("holyslash", enemy)';
-const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.2')!));
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('python-adventure-save-1.3')!));
 const talk = (page: Page) => page.locator('#dialogue');
 const reward = (page: Page) => page.locator('#reward-screen');
 async function run(page: Page, code: string): Promise<void> {
@@ -192,7 +192,7 @@ for (const [job, main] of [['hero','sword_wood'],['warrior','sword_wood'],['arch
   await page.setViewportSize({ width: 1440, height: 756 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const worn = { ...KIT.worn, main, ...(job === 'archer' ? { off: 'arrow_wood' } : {}) };
-  await withSave(page, { ...KIT, version: 11, cleared: PATH, seen: [...PATH,'v1-12a'], job,
+  await withSave(page, { ...KIT, version: 12, cleared: PATH, seen: [...PATH,'v1-12a'], job,
     potions: { health: 9, mana: 0 }, events: [...KIT.events, 'reminded-' + job],
     owned: [...new Set([...KIT.owned, main, 'arrow_wood', 'glasses_near', 'gloves_leather'])],
     members: { hero: WARRIOR.hero, [job]: { worn, cleared: PATH, codes: {} } } });

@@ -5,7 +5,7 @@ const CAVE = Array.from({ length: 8 }, (_, i) => `v1-0${i + 1}`);
 const talk = (page: Page) => page.locator('#dialogue');
 const line = (page: Page) => talk(page).locator('p');
 async function village(page: Page, save: Record<string, unknown> = {}): Promise<void> {
-  await withSave(page, { version: 10, perfect: [], gifts: [], talks: {}, cleared: CAVE, owned: ['sword_wood'], worn: { body: 'body_cloth', main: 'sword_wood' }, gold: 100, events: ['village-arrived', 'village-elder'], ...save });
+  await withSave(page, { version: 12, perfect: [], gifts: [], talks: {}, cleared: CAVE, owned: ['sword_wood'], worn: { body: 'body_cloth', main: 'sword_wood' }, gold: 100, events: ['village-arrived', 'village-elder'], ...save });
   await openGame(page);
   await page.locator('.map-node', { hasText: '村莊' }).evaluate((el: HTMLElement) => el.click());
   await expect(page.locator('#village-screen')).toBeVisible({ timeout: 20_000 });
@@ -161,9 +161,10 @@ test('對話紀錄：對話中、村莊、地圖和關卡都能回看；看完�
   await expect(line(page), '回到原來那句').toHaveText(second);
   await skipTalk(page);
   await expect(page.locator('#dialogue.settling')).toHaveCount(0);
-  const before = (await page.evaluate(() => localStorage.getItem('python-adventure-save-1.2')))!;
+  const before = (await page.evaluate(() => localStorage.getItem('python-adventure-save-1.3')))!;
   await talk(page).getByRole('button', { name: '對話紀錄' }).click();
-  await expect(log.getByRole('button')).toHaveText(['關閉']);
+  await expect(log.getByRole('button')).toHaveText(['再聽一次', '再聽一次', '再聽一次', '關閉']);
+  await expect(rows.filter({ has: page.getByRole('button', { name: '再聽一次' }) }).locator('strong')).toHaveText(['村長', '村長', '村長']);
   await page.screenshot({ path: info.outputPath('log.png') });
   await page.keyboard.press('Escape');
   await expect(talk(page).locator('[data-act=yes]')).toBeVisible();
@@ -177,7 +178,7 @@ test('對話紀錄：對話中、村莊、地圖和關卡都能回看；看完�
   await expect(rows.last()).toContainText('想好了再來找我');
   const count = await rows.count();
   await page.keyboard.press('Escape');
-  expect(await page.evaluate(() => localStorage.getItem('python-adventure-save-1.2'))).toBe(before);
+  expect(await page.evaluate(() => localStorage.getItem('python-adventure-save-1.3'))).toBe(before);
   await page.click('#village-back');
   await page.click('#map-save');
   await page.screenshot({ path: info.outputPath('map.png') });

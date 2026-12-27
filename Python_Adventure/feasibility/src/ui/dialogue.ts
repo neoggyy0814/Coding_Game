@@ -16,7 +16,7 @@ const SETTLE = 400;
 
 export interface DialogueEvents {
   /** 顯示了哪一句；演出或對話結束時為 null。用來播放語音和記下來 */
-  said(line: Said | null): void;
+  said(line: Said | null, upcoming?: [string, string][]): void;
   /** 玩家選了哪一個 */
   chose(label: string): void;
   /** 打開對話紀錄；看完時呼叫 closed */
@@ -200,7 +200,12 @@ export class Dialogue {
     const speaker = this.speakerOf(id);
     const { name, face } = speaker;
     this.pause();
-    this.events.said({ speaker, text, ...(code && { code }), ...(this.leave === null && this.steps.findIndex(Array.isArray) === this.at && { first: true }) });
+    const upcoming: [string, string][] = [];
+    for (let i = this.at + 1; i < this.steps.length && upcoming.length < 2; i++) {
+      const next = this.steps[i]!;
+      if (Array.isArray(next)) upcoming.push([this.speakerOf(next[0]).who, next[1]]);
+    }
+    this.events.said({ speaker, text, ...(code && { code }), ...(this.leave === null && this.steps.findIndex(Array.isArray) === this.at && { first: true }) }, upcoming);
     this.part('.talk').classList.toggle('narration', !name);
     this.part('strong').textContent = name;
     this.part('p').textContent = text;
