@@ -1,0 +1,33 @@
+{
+  "id": "v1-05",
+  "name": "第五關　彎彎曲曲",
+  "background": "level05_draft.webp",
+  "tiles": [
+    "##########",
+    "#...#....#",
+    "#.#.#.##.#",
+    "#.#...!..#",
+    "#.########",
+    "#.....####"
+  ],
+  "hero": { "x": 1, "y": 1, "health": 100 },
+  "enemies": [],
+  "goal": { "x": 7, "y": 3 },
+  "gearChest": { "items": ["sword_wood"] },
+  "coins": [
+    { "x": 3, "y": 1, "kind": "coin" },
+    { "x": 3, "y": 3, "kind": "coin" },
+    { "x": 5, "y": 3, "kind": "coin" },
+    { "x": 5, "y": 1, "kind": "coin" },
+    { "x": 8, "y": 1, "kind": "coin" },
+    { "x": 8, "y": 3, "kind": "coin" },
+    { "x": 1, "y": 5, "kind": "coin" },
+    { "x": 5, "y": 5, "kind": "pile" }
+  ],
+  "timeLimitSeconds": 60,
+  "objective": "找出通往出口的路，紅色寶箱就在那裡",
+  "hints": ["先用手指在地圖上走一遍，再寫程式。", "一段路寫一行，轉彎就換下一行。"],
+  "reward": { "gold": 20 },
+  "hidden": ["attackEnemy", "findNearest"],
+  "starterCode": "# 先找路，再寫程式\n"
+}

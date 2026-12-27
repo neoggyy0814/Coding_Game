@@ -1,0 +1,138 @@
+{
+  "id": "v1-13e",
+  "name": "第十三關 E　等一下再出手",
+  "background": "level13e_background_1280.webp",
+  "tiles": [
+    "##########",
+    "#.########",
+    "#........#",
+    "##########",
+    "##########",
+    "##########"
+  ],
+  "hero": {
+    "x": 1,
+    "y": 2,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "strong1",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 50,
+      "defense": 0,
+      "patrol": [[3, 2]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "strong2",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 50,
+      "defense": 0,
+      "patrol": [[5, 2]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "strong3",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 50,
+      "defense": 0,
+      "patrol": [[6, 2]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "strong4",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 50,
+      "defense": 0,
+      "patrol": [[8, 2]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 2
+  },
+  "win": "defeat",
+  "objective": "打倒所有敵人",
+  "chests": [{ "id": "chest1", "x": 1, "y": 1, "niche": true }],
+  "hints": [
+    "if hero.canCast(\"holyslash\"): 先問招式好了沒，好了再 hero.castSkill(\"holyslash\", enemy)。",
+    "聖光斬打 30，守衛還剩 10，放完馬上補一劍。",
+    "不然（else:）就用 hero.waitMoment(0.5) 等一下。"
+  ],
+  "shows": ["canCast"],
+  "uses": {
+    "items": [
+      "gloves_leather"
+    ]
+  },
+  "byJob": {
+    "hero": {
+      "hints": [
+        "還缺一招！回去用勇者打贏巨魔，會有好東西。",
+        "也可以打一下、退一步，再打一下。"
+      ],
+      "learned": {
+        "skill": "holyslash",
+        "hints": [
+          "if hero.canCast(\"holyslash\"): 先問招式好了沒，好了再 hero.castSkill(\"holyslash\", enemy)。",
+          "聖光斬打 30，守衛還剩 10，放完馬上補一劍。",
+          "不然（else:）就用 hero.waitMoment(0.5) 等一下。"
+        ]
+      }
+    },
+    "warrior": {
+      "hints": [
+        "敵人打一下很痛，可是你不靠近，牠們就不會動。",
+        "用 hero.canCast(\"warcry\") 確認招式好了沒。",
+        "不然（else:）就用 hero.waitMoment(0.5) 等一下。"
+      ]
+    },
+    "archer": {
+      "hints": [
+        "敵人打一下很痛，可是你不靠近，牠們就不會動。",
+        "打一下，在牠出手前退一步，再打一下。"
+      ]
+    },
+    "thief": {
+      "hints": [
+        "敵人打一下很痛，可是你不靠近，牠們就不會動。",
+        "打一下，在牠出手前退一步，再打一下。",
+        "有影牙匕首時，用 hero.canCast(\"stealth\") 確認忍足好了沒。"
+      ]
+    },
+    "mage": {
+      "hints": [
+        "敵人打一下很痛，可是你不靠近，牠們就不會動。",
+        "用 hero.canCast(\"fireball\") 確認招式好了沒。",
+        "不然（else:）就用 hero.waitMoment(0.5) 等一下。"
+      ]
+    },
+    "monk": {
+      "hints": [
+        "敵人打一下很痛，可是你不靠近，牠們就不會動。",
+        "打一下，在牠出手前退一步，再打一下。"
+      ]
+    }
+  },
+  "starterCode": "",
+  "timeLimitSeconds": 120,
+  "coins": []
+}

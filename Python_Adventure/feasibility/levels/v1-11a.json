@@ -1,0 +1,92 @@
+{
+  "id": "v1-11a",
+  "name": "第十一關 A　有沒有敵人？",
+  "background": "level11a_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "##########",
+    "#........#",
+    "##########",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "slime1",
+      "name": "大史萊姆",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[3, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime",
+      "scale": 1.6
+    },
+    {
+      "id": "slime2",
+      "name": "史萊姆",
+      "health": 10,
+      "damage": 10,
+      "defense": 0,
+      "patrol": [[4, 2]],
+      "attack": "instant",
+      "speed": "normal",
+      "look": "slime"
+    },
+    {
+      "id": "goblin1",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[5, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "goblin_strong"
+    },
+    {
+      "id": "slime3",
+      "name": "大史萊姆",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[7, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime",
+      "scale": 1.6
+    }
+  ],
+  "goal": { "x": 8, "y": 2 },
+  "coins": [
+    { "x": 2, "y": 2, "kind": "pile" },
+    { "x": 6, "y": 2, "kind": "pile" }
+  ],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打倒所有敵人，再走到出口",
+  "hints": [
+    "看得到敵人時，enemy 裡有東西；看不到時是 None。if enemy: 就是「如果有敵人」。",
+    "有敵人就打，不然（else:）就往右走一步。",
+    "生命太低怎麼辦？也可以用 if hero.health < 40: 來喝藥水。"
+  ],
+  "failTips": {
+    "lost": ["敵人出手前，躲開一格就打不到你", "村莊商店的木盾、皮帽、生命藥水會有幫助"]
+  },
+  "reward": {
+    "gold": 30
+  },
+  "shows": ["if"],
+  "intro": [
+    ["*", "走道很長，看不出敵人有幾隻。"],
+    ["hero", "有敵人就打，沒有就走。這樣就不用數幾下了！"]
+  ],
+  "outro": [
+    ["hero", "敵人有幾隻都不怕，程式自己會判斷。"]
+  ],
+  "starterCode": "while True:\n    enemy = hero.findNearest()\n    if enemy:\n        hero.attackEnemy(enemy)\n    else:\n        # 沒有敵人時要做什麼？\n        hero.sayWords(\"沒有敵人\")\n",
+  "byJob": { "archer": { "starterCode": "while True:\n    enemy = hero.findNearest()\n    if enemy:\n        hero.shootArrow(enemy)\n    else:\n        # 沒有敵人時要做什麼？\n        hero.sayWords(\"沒有敵人\")\n" } }
+}

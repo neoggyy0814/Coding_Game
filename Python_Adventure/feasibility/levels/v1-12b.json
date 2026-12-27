@@ -1,0 +1,70 @@
+{
+  "id": "v1-12b",
+  "name": "第十二關 B　泉水的守衛",
+  "background": "level12b_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#...###.##",
+    "#...###.##",
+    "#........#",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "goblin_big1",
+      "name": "大哥布林",
+      "health": 80,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[3, 4]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "strong",
+      "look": "goblin_big"
+    },
+    {
+      "id": "goblin_archer1",
+      "name": "哥布林弓手",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[8, 1]],
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin_archer",
+      "bow": { "range": 5 }
+    }
+  ],
+  "goal": { "x": 8, "y": 4 },
+  "spring": { "x": 9.46, "y": 4.46, "front": [8, 4] },
+  "coins": [
+    { "x": 4, "y": 1, "kind": "pile" },
+    { "x": 6, "y": 1, "kind": "pile" }
+  ],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打倒大哥布林和弓手，走到精靈之泉",
+  "hints": [
+    "大哥布林會走過來。留在左邊的房間打，弓手就射不到你；不要站到最上面那一排。",
+    "打倒大哥布林後有兩條路：上面有錢堆，踩到盾牌磚就舉盾；下面有牆擋箭，沒有盾也能走。",
+    "大哥布林要打很多下。牠要出手時先退一步或舉盾，生命太低就喝藥水。"
+  ],
+  "reward": {
+    "gold": 50
+  },
+  "jobReward": { "hero": "sword_holy", "warrior": "axe_quake", "archer": "bow_gale", "thief": "dagger_shadow", "monk": "scroll_holy",
+    "mage": "book_magic" },
+  "outro": [
+    ["*", "泉水發出光芒，小妖精把一件寶物送給你。"]
+  ],
+  "intro": [
+    ["goblin_big1", "泉水是我們的浴缸，不准進來！"],
+    ["goblin_archer1", "呃，老大，水是要喝的……"],
+    ["hero", "嗯……我現在有點不想喝了。"]
+  ],
+  "starterCode": "# 先打倒大哥布林，再決定走哪條路\nenemy = hero.findNearest()\nhero.attackEnemy(enemy)\n",
+  "byJob": { "archer": { "starterCode": "# 先打倒大哥布林，再決定走哪條路\nenemy = hero.findNearest()\nhero.shootArrow(enemy)\n" } }
+}

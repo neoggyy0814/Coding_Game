@@ -1,0 +1,72 @@
+{
+  "id": "v1-09b",
+  "name": "第九關 B　跳過小溪",
+  "background": "level09b_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "##########",
+    "#..~..~...",
+    "#..~..~..#",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "slime1",
+      "name": "大史萊姆",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[5, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime_blue",
+      "scale": 1.6
+    },
+    {
+      "id": "slime2",
+      "name": "巨大史萊姆",
+      "health": 80,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[8, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime",
+      "scale": 2.0
+    }
+  ],
+  "goal": { "x": 9, "y": 2 },
+  "gearChest": { "items": ["ring_mana"], "keys": 1 },
+  "coins": [
+    { "x": 4, "y": 3, "kind": "pile" },
+    { "x": 7, "y": 3, "kind": "pile" }
+  ],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "跳過兩條小溪，打倒大史萊姆和巨大史萊姆，再走到出口",
+  "hints": [
+    "走到水邊，用 hero.jumpForward() 往前跳兩格。",
+    "史萊姆不會說名字，用 enemy = hero.findNearest() 找牠。大史萊姆要打 4 下，巨大史萊姆比較耐打，要打 8 下。",
+    "大史萊姆出手前會先預備。打一下就往下躲一格，牠就打不到你。"
+  ],
+  "failTips": {
+    "lost": ["敵人出手前，躲開一格就打不到你", "村莊商店的木盾、皮帽、生命藥水會有幫助"]
+  },
+  "reward": {
+    "gold": 30
+  },
+  "uses": { "items": ["shoes_normal"] },
+  "intro": [
+    ["*", "拿到的皮鞋派上用場了。"],
+    ["hero", "穿著它就能跳過小溪了！"]
+  ],
+  "unready": { "item": "shoes_normal", "line": ["*", "這裡應該可以用皮鞋跳過小溪。"] },
+  "outro": [
+    ["hero", "啊，鞋子濕了……應該等等就乾了吧？"]
+  ],
+  "starterCode": "hero.moveRight()\nhero.jumpForward()\nenemy = hero.findNearest()\nhero.attackEnemy(enemy)\n",
+  "byJob": { "archer": { "starterCode": "hero.moveRight()\nhero.jumpForward()\nenemy = hero.findNearest()\nhero.shootArrow(enemy)\n" } }
+}

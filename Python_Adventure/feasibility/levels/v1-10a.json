@@ -1,0 +1,88 @@
+{
+  "id": "v1-10a",
+  "name": "第十關 A　重複的階梯",
+  "background": "level10a_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#...######",
+    "###...####",
+    "#####...##",
+    "#######.##",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 1, "health": 100 },
+  "enemies": [
+    {
+      "id": "slime1",
+      "name": "大史萊姆",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[3, 1]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime",
+      "scale": 1.6
+    },
+    {
+      "id": "slime2",
+      "name": "大史萊姆",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[5, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime",
+      "scale": 1.6
+    },
+    {
+      "id": "slime3",
+      "name": "大史萊姆",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[7, 3]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime",
+      "scale": 1.6
+    }
+  ],
+  "goal": { "x": 7, "y": 4 },
+  "gearChest": { "keys": 3 },
+  "coins": [],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "maxLines": 16,
+  "chaser": false,
+  "objective": "打倒三隻大史萊姆，走到最下面的出口。用循環就不用一直重寫",
+  "hints": [
+    "每一階做的事都一樣：找敵人、打倒、往右 1 步、往下 1 步。",
+    "把重複的事放進 while True: 下面，每一行前面都要空四格。",
+    "會被打倒嗎？在循環裡打一下就舉盾，或打一下就後退一步，再繼續打。"
+  ],
+  "failTips": {
+    "maxLines": "寫太多行了！把重複的事放進循環",
+    "lost": ["敵人出手前，躲開一格就打不到你", "村莊商店的木盾、皮帽、生命藥水會有幫助"]
+  },
+  "reward": {
+    "gold": 30
+  },
+  "wants": {
+    "grants": "loop", "item": "gloves_cloth",
+    "packed": { "say": [["*", "布手套還在背包裡喔！戴上去，就會列出循環的寫法。"]], "yes": "戴上手套", "no": "直接挑戰" },
+    "missing": { "say": [["*", "聽說酒館的弓箭手有一雙手套，戴上去會列出循環的寫法。要不要回村莊看看？"]], "yes": "回村莊", "no": "直接挑戰" }
+  },
+  "intro": [
+    ["*", "樓梯一階一階，每一階都長得一樣。"],
+    ["hero", "這表示，嗯……同樣的事可以一直重複？"],
+    ["*", "程式最多 16 行。"]
+  ],
+  "outro": [
+    ["hero", "一樣的事，寫一次就好！"]
+  ],
+  "starterCode": "while True:\n    enemy = hero.findNearest()\n    hero.attackEnemy(enemy)\n",
+  "byJob": { "archer": { "starterCode": "while True:\n    enemy = hero.findNearest()\n    hero.shootArrow(enemy)\n" } }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "v1-chief",
+  "name": "村長家的密語",
+  "background": "elder_house_background.webp",
+  "tiles": [
+    "##########",
+    "##########",
+    "##########",
+    "#........#",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 3, "health": 100 },
+  "enemies": [],
+  "npc": { "id": "son", "name": "村長的兒子", "x": 8, "y": 3, "image": "chief_son.webp", "giving": "chief_son_give.webp", "face": "chief_son_face.webp" },
+  "goal": { "x": 7, "y": 3 },
+  "win": { "say": "眼睛亮晶晶", "far": "你說什麼？站太遠了，我聽不到！", "wrong": "不對不對，密語不是這樣說的！" },
+  "timeLimitSeconds": 60,
+  "objective": "走到村長的兒子旁邊，說出密語",
+  "hints": [
+    "先用 hero.moveRight(6) 走到他旁邊。",
+    "說話用 hero.sayWords(\"要說的話\")，密語要放在引號裡。",
+    "密語是：眼睛亮晶晶。一個字都不能錯喔。"
+  ],
+  "reward": { "gold": 0, "items": ["glasses_near"] },
+  "intro": [
+    ["elder", "聽說前面的史萊姆有大有小，看走眼可是會吃虧的。"],
+    ["elder", "我有一副近視眼鏡，戴上去就能看清楚敵人的資訊。"],
+    ["hero", "可以借我嗎？"],
+    ["elder", "送你！不過眼鏡在我兒子那裡，要說對密語他才肯拿出來。"],
+    ["hero", "密語是什麼？"],
+    ["elder", "（小聲）「眼睛亮晶晶」。呃……別笑，是他取的。"]
+  ],
+  "outro": [
+    ["son", "密語正確！拿去吧，近視眼鏡！"],
+    ["hero", "謝謝！那你自己不用戴嗎？"],
+    ["son", "我戴的是散光眼鏡，所以我現在看你……有好幾個！"]
+  ],
+  "starterCode": "# 密語：眼睛亮晶晶\n"
+}

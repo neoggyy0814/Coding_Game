@@ -1,0 +1,50 @@
+{
+  "id": "test-12",
+  "name": "哥布林弓手測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#...#....#",
+    "#...#....#",
+    "#........#",
+    "##########"
+  ],
+  "hero": {
+    "x": 1,
+    "y": 1,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "archer",
+      "name": "哥布林弓手",
+      "look": "goblin_archer",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "bow": {
+        "range": 5
+      },
+      "speed": "normal",
+      "patrol": [
+        [
+          6,
+          1
+        ]
+      ],
+      "chase": true
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 4
+  },
+  "timeLimitSeconds": 120,
+  "objective": "打倒哥布林弓手，再走到出口",
+  "hints": [
+    "弓手和你在同一排或同一列、5 格以內，而且中間沒有牆，才會射箭。",
+    "他拉弓時站著不動，這時最好靠近。射完會往後退一格。",
+    "拿著盾先用 hero.lookAt(enemy) 面向他，再用 hero.shieldBlock() 擋箭；也可以跳起來閃過。"
+  ],
+  "starterCode": "# 一直追，直到打倒弓手\nenemy = hero.findNearest()\nwhile enemy.health > 0:\n    hero.attackEnemy(enemy)\nprint(\"剩下的生命\", hero.health)\n# 接著走到出口\n"
+}

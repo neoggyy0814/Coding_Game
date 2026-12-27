@@ -1,0 +1,18 @@
+{
+  "source": "Art_Assets/delivery/hobgoblin_v01",
+  "frameWidth": 400,
+  "frameHeight": 400,
+  "anchor": { "x": 0.5, "y": 0.922 },
+  "heightInTiles": 2.23,
+  "bulk": 1.45,
+  "face": "hobgoblin_face.webp",
+  "animations": {
+    "idle": { "right": { "image": "hobgoblin_idle_right_sheet_400.webp", "frames": 4, "fps": 4 } },
+    "alert": { "right": { "image": "hobgoblin_alert_right_sheet_400.webp", "frames": 2, "ticks": 10 } },
+    "walk": { "right": { "image": "hobgoblin_walk_right_sheet_400.webp", "frames": 6, "stride": 0.4875 } },
+    "prepare": { "right": { "image": "hobgoblin_prepare_right_sheet_400.webp", "frames": 3, "ticks": 12 } },
+    "attack": { "right": { "image": "hobgoblin_attack_right_sheet_400.webp", "frames": 3, "ticks": 5, "order": [1, 1, 2] } },
+    "hurt": { "right": { "image": "hobgoblin_hurt_right_sheet_400.webp", "frames": 2, "ticks": 5 } },
+    "dead": { "right": { "image": "hobgoblin_defeat_right_sheet_400.webp", "frames": 5, "ticks": 12 } }
+  }
+}

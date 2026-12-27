@@ -2,7 +2,7 @@
  * 世界地圖的風景：以深度換算畫面高度與大小，畫出往遠方延伸的道路。
  */
 import { GROUND_RESOLUTION, GROUND_WIDTH, Ground, PIXELS_PER_ROW } from './ground.ts';
-import { roadPoint, type WorldRoute } from './route.ts';
+import { LANDMARK, roadPoint, type MapNode, type WorldRoute } from './route.ts';
 
 export const VIEW = { width: 1400, height: 570 };
 /** 地平線的深度；深度以關卡為單位，勇者所在為 0 */
@@ -12,12 +12,24 @@ const SLOPE = 0.0843;
 
 export const yAt = (depth: number) => VIEW.height * (HORIZON_Y + SLOPE * (HORIZON - depth) ** 2);
 export const scaleAt = (depth: number) => 1 / (1 + 0.25 * depth);
+/** 地標縮小得更快，遠看完整、走近變大 */
+const landmarkScale = (scale: number) => scale ** 2.2;
+/** 景物走近時最寬是畫面寬的幾成；沒列的用 default。快到時放大得越來越慢，不會突然停住（使用者 2026-12-26） */
+const WIDEST: Record<string, number> = { default: 0.3, spring: 0.225, castle: 0.3 };
+const EASE = 0.75;
+export function widthAt(kind: string, width: number, scale: number, landmark = false): number {
+  const widest = VIEW.width * (WIDEST[kind] ?? WIDEST.default!);
+  const wide = width * (landmark ? landmarkScale(scale) : scale);
+  const room = widest * (1 - EASE);
+  const over = wide - widest * EASE;
+  return over <= 0 ? wide : widest * EASE + room * (1 - Math.exp(-over / room));
+}
 const depthAt = (y: number) => HORIZON - Math.sqrt(Math.max(0, (y / VIEW.height - HORIZON_Y) / SLOPE));
 
 /** 直立景物的圖檔，底部留有固定的空白 */
 const IMAGE_BOTTOM = 24;
 
-interface Prop { kind: string; x: number; row: number; width: number; landmark?: boolean }
+interface Prop { kind: string; x: number; row: number; width: number; landmark?: MapNode }
 
 /** 固定的亂數，每次開啟的結果都相同 */
 function randomFrom(seed: number): () => number {
@@ -29,11 +41,12 @@ function randomFrom(seed: number): () => number {
 function placeProps(route: WorldRoute): Prop[] {
   const random = randomFrom(11);
   const props: Prop[] = [
-    ...route.nodes.flatMap((n) => (n.landmark ? [{ kind: n.landmark.kind, x: n.x + n.landmark.x, row: n.row + 0.75, width: 600, landmark: true }] : [])),
+    ...route.nodes.flatMap((n) => (n.landmark ? [{ ...LANDMARK, ...n.landmark, x: n.x + n.landmark.x, row: n.row + (n.landmark.row ?? LANDMARK.row), landmark: n }] : [])),
     { kind: 'pine', x: -610, row: 0.12, width: 300 }, { kind: 'tree', x: -810, row: 0.95, width: 380 },
     { kind: 'pine', x: 640, row: 0.2, width: 290 }, { kind: 'tree_b', x: 760, row: 1.05, width: 380 },
     { kind: 'blossom', x: -600, row: -0.38, width: 230 }, { kind: 'blossom', x: 600, row: -0.4, width: 240 },
   ];
+  const [road, beside] = [route.nodes.filter((n) => !n.ahead), route.nodes.filter((n) => n.ahead)];
   const roads = route.roads.flatMap((road) => { const count = 20 * (road.to.row - road.from.row); return Array.from({ length: count + 1 }, (_, i) => roadPoint(road, i / count)); });
   /** 景物延伸到最後一關之後，才看不到盡頭；數量依地圖長度增加 */
   const depth = route.lastRow + 5.75;
@@ -44,7 +57,7 @@ function placeProps(route: WorldRoute): Prop[] {
       const x = (random() - 0.5) * 2 * max;
       const row = -0.75 + random() * depth;
       if (Math.abs(x) < min || nearRoad(x, row) < roadGap) continue;
-      if (route.nodes.some((n) => x > n.x - 300 && x < n.x + 420 && Math.abs(row - n.row) < 0.3)) continue;
+      if (road.some((n) => x > n.x - 300 && x < n.x + 420 && Math.abs(row - n.row) < 0.3)) continue;
       if (props.some((p) => Math.hypot(p.x - x, (p.row - row) * 300) < (p.width + width) * 0.36)) continue;
       props.push({ kind, x, row, width: width * (0.85 + random() * 0.3) });
       placed++;
@@ -58,7 +71,9 @@ function placeProps(route: WorldRoute): Prop[] {
   scatter('blossom', 9, 180, 200, 300, 1100);
   scatter('pink', 26, 110, 130, 0, 1000);
   scatter('daisy', 30, 105, 130, 0, 1000);
-  return props.sort((a, b) => b.row - a.row);
+  // 草地上的關卡：最後才清掉擋住橢圓與名牌的，其他景物的位置不變
+  const covers = (p: Prop) => !p.landmark && beside.some((n) => Math.abs(p.x - n.x) < 140 + p.width / 2 && p.row > n.row - 0.75 && p.row < n.row + 0.12);
+  return props.filter((p) => !covers(p)).sort((a, b) => b.row - a.row);
 }
 
 export class Scenery {
@@ -74,6 +89,14 @@ export class Scenery {
     this.ground = new Ground(images.grass!, images.road!, route);
   }
 
+  private hidden: ReadonlySet<MapNode> = new Set();
+  /** 還看不到的地方：路與後方的景物都不畫 */
+  hide(nodes: ReadonlySet<MapNode>): void {
+    if (nodes.size === this.hidden.size && [...nodes].every((n) => this.hidden.has(n))) return;
+    this.hidden = nodes;
+    this.ground.hide(nodes);
+  }
+
   /** camera 為鏡頭左右位置，row 為看到第幾段路 */
   draw(camera: number, row: number): void {
     const { ctx } = this;
@@ -87,16 +110,16 @@ export class Scenery {
   }
 
   private drawProp(p: Prop, camera: number, row: number): void {
+    if (p.landmark && this.hidden.has(p.landmark)) return;
     const { ctx } = this;
     const depth = p.row - row;
-    if (depth < -0.85 || depth > 4.6) return;
+    if (depth < -1.6 || depth > 4.6) return;
     const image = this.images[p.kind]!;
     const scale = scaleAt(depth);
-    // 地標縮小得更快，遠看完整、走近變大
-    const width = p.width * (p.landmark ? scale ** 2.2 : scale);
+    const width = widthAt(p.kind, p.width, scale, p.landmark !== undefined);
     const height = (width * image.height) / image.width;
     const x = VIEW.width / 2 + (p.x - camera) * scale;
-    if (x + width / 2 < 0 || x - width / 2 > VIEW.width) return;
+    if (x + width / 2 < 0 || x - width / 2 > VIEW.width || yAt(depth) - height > VIEW.height) return;
     ctx.globalAlpha = Math.min(1, (4.6 - depth) / 0.8);
     if (depth < HORIZON) {
       ctx.fillStyle = 'rgba(30, 70, 15, .28)';

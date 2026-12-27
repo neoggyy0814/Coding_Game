@@ -1,0 +1,17 @@
+{
+  "source": "Art_Assets/delivery/goblin_v01",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "anchor": { "x": 0.5, "y": 0.922 },
+  "heightInTiles": 1.6,
+  "face": "goblin_face.webp",
+  "animations": {
+    "idle": { "right": { "image": "goblin_idle_right_sheet_256.webp", "frames": 4, "fps": 4 } },
+    "alert": { "right": { "image": "goblin_alert_right_sheet_256.webp", "frames": 2, "ticks": 10 } },
+    "walk": { "right": { "image": "goblin_walk_right_sheet_256.webp", "frames": 6, "stride": 0.3984 } },
+    "prepare": { "right": { "image": "goblin_prepare_right_sheet_256.webp", "frames": 3, "ticks": 12 } },
+    "attack": { "right": { "image": "goblin_attack_right_sheet_256.webp", "frames": 3, "ticks": 5 } },
+    "hurt": { "right": { "image": "goblin_hurt_right_sheet_256.webp", "frames": 2, "ticks": 5 } },
+    "dead": { "right": { "image": "goblin_defeat_right_sheet_256.webp", "frames": 5, "ticks": 12 } }
+  }
+}

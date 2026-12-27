@@ -1,0 +1,133 @@
+{
+  "說明": "村莊的內容（暫定）。座標為 1280×768 畫面上的位置。places 的 rules 由上往下找第一條符合的：when 要完成過這個事件，unless 不能完成過；say 對話、gift 給的道具與說明、event 說完後記下的事件、after 給完道具後的話、open 打開商店（shop）、酒館（tavern，內容在 tavern.json）、進入討伐關卡（hunt）、chat 說一句閒聊（內容在 data/villagers.json，住在這裡的人也在那裡）或 level 指定的關卡（level）；ask 為最後一句的兩個選項，選 no 時只說 refused；gold 為說完後得到的金幣。goblin-hunt 為承接任務，goblin-hunt-1～5 為完成的次數，goblin-hunt-paid 為領過回報的金幣，程式在 src/map/hunt.ts。needs 沒完成時畫面變灰。appears 完成後才出現。lift 為名牌往上移的像素。shelves 為商店上架的商品，after 是過了哪一關才上架；某些職業專用的道具，等其中一個職業加入才看得到，由道具的 jobs 決定。",
+  "background": "village_background.webp",
+  "start": "west",
+  "arrival": { "event": "village-arrived", "say": [["hero", "終於到村莊了！先找村長，聽聽他怎麼說。"]] },
+  "speakers": { "elder": { "name": "村長", "face": "village_elder_face.webp" } },
+  "goals": [
+    { "unless": "village-elder", "text": "點村長，聽聽他怎麼說。", "place": "elder" },
+    { "when": "village-left", "unless": "owns-glasses_near", "text": "村長家的門開了，進去看看。", "place": "home" },
+    { "when": "goblin-hunt-paid", "text": "去商店、酒館看看，或選一條路出發。" },
+    { "when": "goblin-hunt-5", "text": "討伐哥布林 5/5！找村長回報。", "place": "elder" },
+    { "when": "goblin-hunt-4", "text": "討伐哥布林 4/5", "place": "hunt" },
+    { "when": "goblin-hunt-3", "text": "討伐哥布林 3/5", "place": "hunt" },
+    { "when": "goblin-hunt-2", "text": "討伐哥布林 2/5", "place": "hunt" },
+    { "when": "goblin-hunt-1", "text": "討伐哥布林 1/5", "place": "hunt" },
+    { "when": "goblin-hunt", "text": "討伐哥布林 0/5", "place": "hunt" },
+    { "text": "去商店、酒館看看，或選一條路出發。村長好像還有話想說。" }
+  ],
+  "points": {
+    "west": [100, 570], "home-road": [310, 555], "home-door": [290, 440], "elder-side": [505, 505], "shop-road": [645, 545], "shop-door": [650, 440],
+    "board-front": [760, 545], "fork": [905, 540], "castle-bend": [1015, 485], "castle-sign": [1035, 462], "spring-bend": [1005, 610], "spring-sign": [1022, 638], "tavern-door": [925, 440]
+  },
+  "paths": [
+    ["west", "home-road"], ["home-road", "home-door"], ["home-road", "elder-side"], ["elder-side", "shop-road"], ["shop-road", "shop-door"], ["shop-road", "board-front"], ["board-front", "fork"],
+    ["fork", "castle-bend"], ["castle-bend", "castle-sign"], ["fork", "spring-bend"], ["spring-bend", "spring-sign"], ["fork", "tavern-door"]
+  ],
+  "places": [
+    {
+      "id": "home", "name": "村長家", "image": "village_home.webp", "at": [290, 410], "width": 250, "point": "home-door",
+      "rules": [
+        { "unless": "village-elder", "say": [["*", "門關著。村長正站在外面等你。"]] },
+        { "when": "village-left", "open": "level", "level": "v1-chief" },
+        { "say": [["*", "門關著，裡面有人在找東西。"]] }
+      ]
+    },
+    {
+      "id": "shop", "name": "商店", "icon": "icon_shop.webp", "image": "village_shop.webp", "at": [650, 410], "width": 250, "point": "shop-door",
+      "rules": [{ "open": "shop" }]
+    },
+    {
+      "id": "elder", "name": "村長", "image": "village_elder.webp", "at": [430, 470], "width": 96, "point": "elder-side",
+      "rules": [
+        {
+          "unless": "village-elder",
+          "say": [
+            ["elder", "年輕人，你從哥布林的洞窟走出來的？"],
+            ["hero", "呃……我好像拿了他們的錢。"],
+            ["elder", "哈哈！那些錢，本來就是他們從村裡搶走的。你留著買裝備，幫我們趕走路上的怪物吧。"],
+            ["hero", "可是哥布林不肯再說名字，我要怎麼叫出敵人？"],
+            ["elder", "戴上這個冒險者墜飾，它會幫你找出最近的敵人。"]
+          ],
+          "event": "village-elder",
+          "gift": { "item": "amulet_adventurer", "text": "不用知道名字，也能找到敵人！", "code": "enemy = hero.findNearest()\nhero.attackEnemy(enemy)" },
+          "after": [["elder", "接著可以去商店，或選一條路出發。"]]
+        },
+        { "when": "goblin-hunt-paid", "then": "v1-chief", "chat": "elder" },
+        {
+          "when": "goblin-hunt-5",
+          "say": [
+            ["elder", "村外安靜了！你真的做到了！"],
+            ["elder", "這 500 金幣是全村一起湊的，請收下。"]
+          ],
+          "event": "goblin-hunt-paid",
+          "gold": { "amount": 500, "title": "任務完成！", "note": "全村的謝禮" },
+          "after": [
+            ["hero", "還有這條花內褲，不知道是誰的。"],
+            ["*", "村長的臉紅了。"],
+            ["elder", "咳……那是我的，小聲一點。"],
+            ["*", "窗外傳來村民的聲音：「原來是你的！」"]
+          ]
+        },
+        { "when": "goblin-hunt-4", "then": "v1-chief", "say": [["elder", "已經討伐 4 次了，還差 1 次，加油！"]] },
+        { "when": "goblin-hunt-3", "then": "v1-chief", "say": [["elder", "已經討伐 3 次了，還差 2 次，加油！"]] },
+        { "when": "goblin-hunt-2", "then": "v1-chief", "say": [["elder", "已經討伐 2 次了，還差 3 次，加油！"]] },
+        { "when": "goblin-hunt-1", "then": "v1-chief", "say": [["elder", "已經討伐 1 次了，還差 4 次，加油！"]] },
+        { "when": "goblin-hunt", "then": "v1-chief", "say": [["elder", "哥布林就在村外，準備好就出發吧。要小心，後面幾次會越來越難！"]] },
+        {
+          "say": [
+            ["elder", "最近哥布林越來越囂張，偷菜、搶錢，連我晾在外面的衣服都拿走！連那條花……咳，有一條花褲子也不見了！"],
+            ["hero", "連褲子也拿？"],
+            ["elder", "村裡的人都不敢出門了。你能幫忙討伐五次嗎？打倒一隻，村裡就出 10 金幣。聽說大哥布林身上還有一袋錢，打倒了就歸你！"],
+            ["elder", "五次都完成後回來找我，我再送上 500 金幣！"]
+          ],
+          "ask": { "yes": "接受", "no": "等一下", "refused": [["elder", "想好了再來找我。"]] },
+          "event": "goblin-hunt"
+        }
+      ]
+    },
+    {
+      "id": "board", "name": "告示牌", "image": "village_board.webp", "at": [745, 712], "width": 110, "point": "board-front",
+      "rules": [
+        {
+          "say": [
+            ["*", "上面的路：古堡之路。學會看清敵人、重複、判斷。"],
+            ["*", "下面的路：精靈之泉。戰鬥和解謎，盡頭藏著稀有裝備。"],
+            ["*", "兩條都能走，先走哪一條都可以，隨時能換。"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tavern", "name": "酒館", "image": "village_tavern.webp", "at": [925, 410], "width": 250, "point": "tavern-door", "needs": "village-elder",
+      "rules": [{ "unless": "village-elder", "say": [["*", "先去找村長吧。"]] }, { "open": "tavern" }]
+    },
+    {
+      "id": "hunt", "name": "討伐哥布林", "image": "village_sign_goblin.webp", "at": [885, 712], "width": 112, "point": "fork", "appears": "goblin-hunt",
+      "rules": [
+        { "when": "goblin-hunt-paid", "say": [["*", "哥布林都跑光了。"]] },
+        { "when": "goblin-hunt-5", "say": [["*", "哥布林都跑光了，回村莊找村長回報。"]] },
+        { "open": "hunt" }
+      ]
+    },
+    {
+      "id": "castle", "name": "古堡之路", "image": "village_sign_castle.webp", "at": [1130, 360], "width": 130, "point": "castle-sign", "needs": "village-elder",
+      "rules": [
+        { "unless": "village-elder", "say": [["hero", "哥布林不說名字了，先問問村長該怎麼辦。"]] },
+        { "open": "level", "level": "v1-09a" }
+      ]
+    },
+    {
+      "id": "spring", "name": "精靈之泉", "image": "village_sign_spring.webp", "at": [1100, 650], "width": 130, "point": "spring-sign", "needs": "village-elder",
+      "rules": [
+        { "unless": "village-elder", "say": [["hero", "哥布林不說名字了，先問問村長該怎麼辦。"]] },
+        { "open": "level", "level": "v1-09b" }
+      ]
+    }
+  ],
+  "overlays": [{ "image": "villager_laundry.webp", "at": [200, 684], "width": 105 }, { "image": "villager_chicken.webp", "at": [632, 694], "width": 46 }],
+  "shelves": [
+    { "goods": ["shield_wood", "head_leather", "key", "potion_health"] },
+    { "goods": ["sword_iron", "glasses_polarized", "shield_iron", "body_chain", "arrow_iron", "smoke_bomb", "amulet_guard"] }
+  ]
+}

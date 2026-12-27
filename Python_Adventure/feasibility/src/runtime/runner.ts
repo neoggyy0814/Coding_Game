@@ -68,6 +68,7 @@ export class PythonRunner {
   private nextId = 1;
   private bootResolve!: (info: Boot) => void;
   private bootReject!: (error: Error) => void;
+  private counting: { id: number; resolve: (lines: number | null) => void } | null = null;
   private pending: { id: number; timer: number; resolve: (r: RunResult) => void; reject: (e: Error) => void } | null = null;
 
   async start(baseUrl: string): Promise<Boot> {
@@ -103,7 +104,7 @@ export class PythonRunner {
     return this.ready;
   }
 
-  async run(code: string, level: LevelData, gear: Gear = { shoes: null, shield: false }): Promise<RunResult> {
+  async run(code: string, level: LevelData, gear: Partial<Gear> = {}): Promise<RunResult> {
     await this.ready;
     if (this.pending) throw new Error('上一個程式還在執行。');
     const id = this.nextId++;
@@ -114,12 +115,25 @@ export class PythonRunner {
     });
   }
 
+  /** 程式行數（敘述數），與執行時的判定用同一套規則；語法看不懂、或已有更新的一次計算時為 null */
+  async count(code: string): Promise<number | null> {
+    await this.ready;
+    this.counting?.resolve(null);
+    const id = this.nextId++;
+    return new Promise((resolve) => {
+      this.counting = { id, resolve };
+      this.post({ type: 'count', id, code });
+    });
+  }
+
   /** 強制終止背景執行緒並重新建立乾淨的 Python 環境 */
   stop(reason: StopReason = 'user'): void {
     if (!this.pending) return;
     const { reject, timer } = this.pending;
     clearTimeout(timer);
     this.pending = null;
+    this.counting?.resolve(null);
+    this.counting = null;
     this.expectBoot();
     this.post({ type: 'restart' });
     reject(new RunStoppedError(reason));
@@ -141,6 +155,9 @@ export class PythonRunner {
       clearTimeout(this.pending.timer);
       this.pending.resolve(message.result);
       this.pending = null;
+    } else if (message.type === 'count' && message.id === this.counting?.id) {
+      this.counting.resolve(message.lines);
+      this.counting = null;
     } else if (message.type === 'fatal') {
       console.warn('Python 執行環境：', message.message);
       if (this.pending) this.stop('crash'); // 直譯器毀損後不可再用，必須重建

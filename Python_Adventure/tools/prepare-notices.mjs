@@ -27,7 +27,7 @@ const line = '='.repeat(72);
 const sections = [
   `Python 程式冒險遊戲：第三方元件與素材聲明
 
-- 勇者的語音為 AI 合成（VoxCPM2，Apache-2.0，https://github.com/OpenBMB/VoxCPM）。
+- 勇者與劇情角色的語音為 AI 合成（VoxCPM2，Apache-2.0，https://github.com/OpenBMB/VoxCPM）。
 - 音樂為本專案原創，樂器聲使用 MuseScore_General 音色庫（MIT，S. Christian Collins 等人；取自 Frank Wen 的 FluidR3）。
 - 部分揮劍音效以 sfx-skill（MIT，https://github.com/owoevan-dev/sfx-skill）的合成程式製作。
 - 瀏覽器內的 Python 由 Pyodide 提供，使用未修改的官方版本，原始碼：https://github.com/pyodide/pyodide

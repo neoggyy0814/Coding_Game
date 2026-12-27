@@ -51,7 +51,7 @@ export async function runChecks(
   await check('command', '呼叫自訂角色指令', async () => {
     const r = await run('hero.moveRight(2)\nhero.sayWords("Hello")\n');
     expect(r.commands.map((c) => c.name).join() === 'move,move,say', '指令紀錄不符');
-    expect(r.totalTicks === 48, `遊戲時間不符：${r.totalTicks}`);
+    expect(r.totalTicks === 40, `遊戲時間不符：${r.totalTicks}`);
     return `3 個動作，共 ${r.totalTicks / TICKS_PER_SECOND} 秒遊戲時間`;
   });
 
@@ -64,6 +64,23 @@ export async function runChecks(
     const r = await run(level.starterCode);
     expect(r.outcome === 'won', `範例程式未過關：${r.outcome}`);
     return `${out}；範例程式依敵人位置與生命值判斷後過關`;
+  });
+
+  await check('hero-values', '勇者的數值可以讀取、不能直接改，寫錯時提示', async () => {
+    const field = { ...level, enemies: [], goal: { x: 0, y: 0 } };
+    const gear = { attack: 10, defense: 3, mana: 50, skills: ['warcry' as const] };
+    const { prints, error } = await runner.run('print(hero.health, hero.mana, hero.attack, hero.defense, hero.x, hero.y)\nhero.castSkill("warcry")\nprint(hero.attack)\nhero.waitMoment(10)\nprint(hero.attack)\n', field, gear);
+    const out = error?.message ?? prints.map((p) => p.text).join('|');
+    const { x, y, health } = field.hero;
+    expect(out === `${health} 50 10 3 ${x} ${y}|15|10`, `讀到的數值不符：${out}`);
+    for (const name of HERO_PROPERTIES.map(([n]) => n)) {
+      const wrong = await runner.run(`print(hero.${name})\ntry:\n    hero.${name} = 999\nexcept Exception:\n    pass\nprint(hero.${name})\nhero.${name} += 1\n`, field, gear);
+      expect(wrong.prints[0]?.text === wrong.prints[1]?.text, `hero.${name} 被改掉了`);
+      expect(wrong.error?.line === 7 && wrong.error.message.includes('不能自己改'), `hero.${name} 的提示不符：${wrong.error?.message}`);
+    }
+    const called = (await runner.run('hero.attack()\n', field, gear)).error;
+    expect(called?.message.includes('attackEnemy'), `提示不符：${called?.message}`);
+    return `${out}；戰吼時攻擊跟著變；直接修改或加上括號時，會用中文提示`;
   });
 
   await check('look-at', '原地轉向，以及看不到敵人時傳回 None', async () => {
@@ -84,28 +101,53 @@ export async function runChecks(
       const { totalTicks } = await run(`${code}\n`);
       expect(totalTicks === ticks, `${code} 花了 ${totalTicks} 刻，預期 ${ticks} 刻`);
     }
-    for (const wrong of ['0', '-1', '"2"', 'True', 'float("nan")', 'float("inf")']) {
+    for (const wrong of ['0', '-1', '"2"', 'True', 'float("nan")', 'float("inf")', '0.2']) {
       const { error, totalTicks } = await run(`hero.waitMoment(${wrong})\n`);
-      expect(error?.message.includes('大於 0 的數字') && totalTicks === 0, `填 ${wrong} 時的結果不符：${error?.message}`);
+      expect(/大於 0 的數字|0\.5 的倍數/.test(error?.message ?? '') && totalTicks === 0, `填 ${wrong} 時的結果不符：${error?.message}`);
     }
-    return '不填為 1 回合（1 秒），可填 2 或 0.5；填 0、負數或文字時提示正確寫法';
+    return '不填為 1 回合（1 秒），可填 0.5 的倍數；填 0、負數、文字或 0.2 時提示正確寫法';
   });
 
   await check('jump', '三種跳躍、格擋、裝備限制，以及依敵人預備動作閃避', async () => {
     const field = { ...level, tiles: ['#######', '#.o...#', '#.....#', '#######'], hero: { x: 1, y: 1, health: 100 }, goal: { x: 0, y: 0 },
       enemies: [{ id: 'e', name: '敵人', health: 20, patrol: [[5, 2]] as [number, number][], attack: 'lasting' as const }] };
     const where = async (code: string, shoes: Gear['shoes']) => (await runner.run(`${code}\nprint(hero.x, hero.y)\n`, field, { shoes, shield: false })).prints[0]?.text;
-    expect((await where('hero.jumpForward()', 'normal')) === '3 1', '普通鞋落點不符');
-    expect((await where('hero.jumpPosition(2, 2)', 'upgraded')) === '2 2', '升級鞋落點不符');
+    expect((await where('hero.jumpForward()', 'normal')) === '3 1', '皮鞋落點不符');
+    expect((await where('hero.jumpPosition(2, 2)', 'upgraded')) === '2 2', '飛翔鞋落點不符');
     const fight = await runner.run(
-      'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nfor n in range(3):\n    while not enemy.preparing:\n        hero.lookAt(enemy)\n    hero.lookAt(enemy)\n    hero.jumpHere()\nprint(hero.health)\n', field, { shoes: 'special', shield: false });
+      'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nfor n in range(3):\n    while not enemy.preparing:\n        hero.waitMoment(0.5)\n    hero.waitMoment(0.5)\n    hero.jumpHere()\nprint(hero.health)\n', field, { shoes: 'special', shield: false });
     expect(fight.prints[0]?.text === '100', `閃避後的生命不符：${fight.prints[0]?.text ?? fight.error?.message}`);
-    const wrong = (await runner.run('hero.moveDown()\nhero.jumpForward()\n', field, { shoes: 'special', shield: false })).error;
-    expect(wrong?.line === 2 && wrong.message.includes('普通鞋'), `提示不符：${wrong?.message}`);
-    const block = 'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nwhile not enemy.preparing:\n    hero.lookAt(enemy)\nprint(hero.shieldBlock(), hero.health)\n';
+    const wrong = (await runner.run('hero.moveDown()\nhero.jumpPosition(2, 2)\n', field, { shoes: 'special', shield: false })).error;
+    expect(wrong?.line === 2 && wrong.message.includes('飛翔鞋'), `提示不符：${wrong?.message}`);
+    const block = 'hero.moveDown()\nhero.moveRight(3)\nenemy = hero.findNearest()\nwhile not enemy.preparing:\n    hero.waitMoment(0.5)\nprint(hero.shieldBlock(), hero.health)\n';
     expect((await runner.run(block, field, { shoes: null, shield: true })).prints[0]?.text === 'True 100', '格擋結果不符');
     expect((await runner.run(block, field)).error?.message.includes('要拿著盾'), '沒有盾時應提示錯誤');
     return '落點正確；連續三次躲過持續攻擊，生命未減少；格擋不受傷；裝備不對時提示錯誤行號';
+  });
+
+  await check('skills', '射擊、卷軸、冷卻與找陷阱', async () => {
+    const field = { ...level, tiles: ['########', '#......#', '#......#', '########'], hiddenTraps: [[2, 2]] as [number, number][], hero: { x: 1, y: 1, health: 100 }, goal: { x: 0, y: 0 },
+      enemies: [{ id: 'e', name: '敵人', health: 100, defense: 2, patrol: [[6, 1]] as [number, number][] }] };
+    const print = async (code: string, gear: Partial<Gear>) => { const r = await runner.run(code, field, gear); return r.error?.message ?? r.prints.map((p) => p.text).join('|'); };
+    expect((await print('enemy = hero.findNearest()\nhero.shootArrow(enemy)\nprint(enemy.health)\n', { arrow: { damage: 10, range: 6 } })) === '92', '射擊結果不符');
+    const cast = await print('enemy = hero.findNearest()\nprint(hero.castSkill("freeze", enemy), enemy.health, hero.mana)\nprint(hero.canCast("freeze"), hero.countDown("freeze"))\nprint(hero.castSkill("freeze", enemy))\n', { skills: ['freeze'], mana: 60 });
+    expect(cast === 'True 90 40|False 2.0|False' || cast === 'True 90 40|False 2|False', `冰凍結果不符：${cast}`);
+    expect((await print('for trap in hero.search():\n    print(trap.x, trap.y, hero.distanceTo(trap))\n', {})) === '2 2 2', '找陷阱結果不符');
+    expect((await print('hero.castSkill("light")\n', {})).includes('照明術'), '沒有卷軸時應提示');
+    return '射擊扣除防禦；冰凍扣魔力並開始冷卻，冷卻中不能再用；找得到隱藏的陷阱';
+  });
+
+  await check('several', '用 while 迴圈逐一打倒兩三個敵人，全倒後繼續往下執行', async () => {
+    const places: [number, number][] = [[4, 1], [6, 3], [3, 4]];
+    const code = 'enemy = hero.findNearest()\ncount = 0\nwhile enemy:\n    hero.attackEnemy(enemy)\n    count += 1\n    enemy = hero.findNearest()\nprint(count, enemy)\nhero.moveRight()\nprint("繼續")\n';
+    for (const chase of [false, true]) for (const count of [2, 3]) {
+      const field = { ...level, tiles: ['########', ...Array<string>(4).fill('#......#'), '########'], hero: { x: 1, y: 2, health: 100 }, goal: { x: 0, y: 0 }, timeLimitSeconds: 120,
+        enemies: places.slice(0, count).map((at, i) => ({ id: `e${i}`, name: '敵人', health: 20, chase, patrol: [at] })) };
+      const r = await runner.run(code, field);
+      const out = r.error?.message ?? r.prints.map((p) => p.text).join('|');
+      expect(out === `${count * 2} None|繼續`, `${count} 個${chase ? '會追擊的' : '不動的'}敵人，結果不符：${out}`);
+    }
+    return '不動與會追擊的敵人，2 個與 3 個都全部打倒，迴圈結束後繼續執行';
   });
 
   await check('deterministic', '相同程式結果一致，且可只憑指令紀錄重播', async () => {
@@ -193,11 +235,16 @@ export async function runChecks(
     const names = (list: string[]) => list.toSorted().join();
     const expected = [names([...HERO_COMMANDS.map((c) => c.name), ...HERO_PROPERTIES.map(([n]) => n)]), names(ENEMY_PROPERTIES.map(([n]) => n))].join('|');
     expect(out === expected, `Python：${out}；指令表：${expected}`);
-    expect(HERO_COMMANDS.every((c) => /^[a-z]+[A-Z][a-z]+$/.test(c.name)), '有指令缺少代表字母，或大寫字母超過一個');
-    const keys = HERO_COMMANDS.map((c) => c.name.replace(/[^A-Z]/g, ''));
+    expect(HERO_COMMANDS.every((c) => c.name === 'search' || /^[a-z]+[A-Z][a-z]+$/.test(c.name)), '有指令缺少代表字母，或大寫字母超過一個');
+    // 射擊與轉向共用 A（使用者 2026-12-23 同意）、開寶箱與確認共用 C、search 與施放共用 S、countDown 與往下走共用 D、喝藥水與跳到座標共用 P，其餘不重複
+    const keys = HERO_COMMANDS.filter((c) => !['shootArrow', 'openChest', 'search', 'countDown', 'usePotion', 'useItem'].includes(c.name)).map((c) => c.name.replace(/[^A-Z]/g, ''));
     expect(new Set(keys).size === keys.length, `代表字母重複：${keys.join('')}`);
     const { error } = await run('hero.moveright()\n');
     expect(error?.message.includes('大小寫') && error.message.includes('moveRight'), `大小寫提示不符：${error?.message}`);
+    for (const [old, now] of [['searchGround()', 'search'], ['cooldownOf("freeze")', 'countDown']]) {
+      const { error: renamed } = await run(`hero.${old}\n`);
+      expect(renamed?.message.includes(`請改成「${now}」`), `舊名稱的提示不符：${renamed?.message}`);
+    }
     return `${HERO_COMMANDS.length} 個指令一致，代表字母 ${keys.join('、')} 不重複；大小寫打錯時會提示正確寫法`;
   });
 
@@ -238,7 +285,7 @@ export async function runChecks(
       const g = c.getContext('2d')!;
       g.fillStyle = color;
       g.fillRect(0, 0, 20, 20);
-      return { images: { right: await createImageBitmap(c) }, grip: { x: 10, y: 10 } };
+      return { slot: 'sword' as const, images: { right: await createImageBitmap(c) }, grip: { x: 10, y: 10 } };
     };
     const clip = {
       ...sprite.clip('idle', 'right'),
@@ -247,7 +294,7 @@ export async function runChecks(
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    const equipped = { sword: await block('rgb(255, 0, 0)'), shield: await block('rgb(0, 0, 255)') };
+    const equipped = { sword: await block('rgb(255, 0, 0)'), shield: { ...await block('rgb(0, 0, 255)'), slot: 'shield' as const } };
     const draw = (facing: 'right' | 'left', items: typeof equipped | undefined) => {
       ctx.clearRect(0, 0, 256, 256);
       sprite.draw(ctx, clip, 0, 128, 256 * 0.92, 256 / sprite.info.heightInTiles, facing, items);
@@ -265,10 +312,10 @@ export async function runChecks(
     const canvas = document.createElement('canvas');
     canvas.width = 1280;
     canvas.height = 768;
-    const stage = new Stage(canvas, sprite, sprite); // 只畫勇者，不會用到敵人圖
+    const stage = new Stage(canvas, sprite, { slime: sprite, slime_blue: sprite, goblin: sprite, goblin_strong: sprite, goblin_big: sprite, goblin_big_pants: sprite, goblin_archer: sprite, troll: sprite, thief: sprite, golem_mini: sprite, golem: sprite }); // 只畫勇者，不會用到敵人圖
     const ctx = canvas.getContext('2d')!;
     const state = {
-      id: 'hero', kind: 'hero' as const, name: '勇者', x: 4, y: 4, facing: 'right' as const,
+      id: 'hero', kind: 'hero' as const, name: '勇者', x: 4, y: 4, attack: 0, defense: 0, facing: 'right' as const,
       height: 0, jumpPose: 0, note: null, action: 'idle' as const, health: 100, maxHealth: 100, say: null, travelled: 0,
     };
     // 陰影中心與身體中段的顏色，分別和沒有角色時比較

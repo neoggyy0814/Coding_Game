@@ -1,9 +1,10 @@
-# main 有更新時，檢查並建置遊戲，再發布到 GitHub Pages
+# 檢查並建置 V1.2 學生版（沒有測試工具），再發布到 GitHub Pages。只有「.github/site-version.txt」有改，或手動執行時才發布
 name: 發布網頁版
 
 on:
   push:
     branches: [main]
+    paths: ['.github/site-version.txt']
   workflow_dispatch:
 
 permissions:
@@ -33,9 +34,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:engine
       - run: npm run build
+        env:
+          VITE_TEST_MODE: "off"
+          PAGE_DIR: dist-student
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: Python_Adventure/dist
+          path: Python_Adventure/dist-student
 
   deploy:
     needs: build

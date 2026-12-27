@@ -1,0 +1,53 @@
+{
+  "id": "v1-15a",
+  "name": "第十五關 A　停不下來的魔像",
+  "background": "level15a_background_1280.webp",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": { "x": 3, "y": 2, "health": 100 },
+  "enemies": [
+    { "id": "golem1", "name": "魔像", "health": 200, "damage": 30, "defense": 0, "patrol": [[7, 2]], "chase": true, "attack": "instant", "speed": "boss", "charge": { "after": 1, "damage": 150 }, "look": "golem", "big": true }
+  ],
+  "goal": { "x": 8, "y": 4 },
+  "win": "defeat",
+  "timeLimitSeconds": 120,
+  "objective": "打倒停不下來的魔像",
+  "hints": [
+    "魔像要出招時，enemy.preparing 會是 True。看到了就退一步。",
+    "牠打一拳，下一次就是重擊。被重擊打中，幾乎都會倒下！重擊要準備比較久，一定來得及退。",
+    "不要貪心多打，每做一個動作，就再看一次牠要不要出招。"
+  ],
+  "defeatHint": "看到魔像張開雙手、寶石變紅，就退一步！",
+  "reward": { "gold": 100 },
+  "shows": ["canCast"],
+  "uses": { "items": ["gloves_leather"] },
+  "intro": [
+    ["golem1", "不要、讓任何人、進來。不要、讓任何人、進來。"],
+    ["mage", "它一直重複同一句，因為我忘了幫它寫停下來的那一行。"],
+    ["hero", "你寫程式都不寫結尾的嗎？"]
+  ],
+  "outro": [
+    ["golem1", "不要、讓……任何人……進……"],
+    ["*", "魔像慢慢停了下來，讓出通往塔頂的路。"]
+  ],
+  "heroSpeaks": true,
+  "byJob": {
+    "archer": {
+      "moreHints": ["魔像會一直追著你。牠還沒走到之前，可以先在路上準備什麼？", "一直站著射箭，很快就會被追上。看到牠要出招，先退再說。"]
+    },
+    "mage": {
+      "having": {
+        "item": "scroll_lightning",
+        "moreHints": ["if hero.canCast(\"lightning\"): 先問閃電好了沒，好了再 hero.castSkill(\"lightning\", enemy)。", "魔力只夠放兩次閃電，剩下的用火球和法杖補。"]
+      },
+      "moreHints": ["靠太近放火球很危險。離遠一點再放，靠近時就用法杖打。"]
+    }
+  },
+  "starterCode": "while True:\n    enemy = hero.findNearest()\n"
+}

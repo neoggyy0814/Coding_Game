@@ -1,0 +1,106 @@
+{
+  "id": "v1-09a",
+  "name": "第九關 A　看清楚再動手",
+  "background": "level09a_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "##########",
+    "#........#",
+    "##########",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "slime1",
+      "name": "史萊姆",
+      "health": 10,
+      "damage": 10,
+      "defense": 0,
+      "patrol": [[5, 2]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "slime"
+    },
+    {
+      "id": "slime2",
+      "name": "史萊姆",
+      "health": 10,
+      "damage": 10,
+      "defense": 0,
+      "patrol": [[6, 2]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "slime"
+    },
+    {
+      "id": "slime3",
+      "name": "大史萊姆",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[7, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime",
+      "scale": 1.6
+    },
+    {
+      "id": "slime4",
+      "name": "大史萊姆",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[8, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "slime",
+      "scale": 1.6
+    }
+  ],
+  "goal": { "x": 8, "y": 2 },
+  "gearChest": { "items": ["head_leather"] },
+  "coins": [
+    { "x": 2, "y": 2, "kind": "pile" },
+    { "x": 5, "y": 2, "kind": "pile" }
+  ],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打倒所有史萊姆，再走到出口",
+  "hints": [
+    "史萊姆不會說名字，用 enemy = hero.findNearest() 找最近的敵人。打倒一隻後，要再找一次。",
+    "大史萊姆站著不動，離遠一點先觀察，就不會被打。觀察要等 3 回合才能再用，可以先用 hero.waitMoment(2) 等一下。",
+    "大史萊姆出手前會先預備。打一下就往左退一步，牠就打不到你。村莊商店的裝備和藥水也很有用。"
+  ],
+  "failTips": {
+    "lost": ["敵人出手前，躲開一格就打不到你", "村莊商店的木盾、皮帽、生命藥水會有幫助"]
+  },
+  "reward": {
+    "gold": 30
+  },
+  "intro": [
+    ["*", "前面有四隻史萊姆，後面兩隻特別大。"],
+    ["hero", "村長的眼鏡派上用場了，先看清楚再動手！"]
+  ],
+  "outro": [
+    ["hero", "原來要先看清楚，再決定打幾下。"]
+  ],
+  "starterCode": "enemy = hero.findNearest()\nhero.castSkill(\"inspect\", enemy)\n# 把滑鼠移到牠身上：生命和攻擊是多少？\n# 看清楚了，再決定要打幾下。\n",
+  "wants": {
+    "skill": "inspect",
+    "item": "glasses_near",
+    "missing": { "say": [["*", "前面的史萊姆有大有小，要確定敵人生命後比較好打。村長好像有辦法，要不要回村問問？"]], "yes": "回村莊", "no": "直接挑戰" },
+    "packed": { "say": [["*", "近視眼鏡還在背包裡喔！裝備了才能用！"]], "yes": "戴上眼鏡", "no": "直接挑戰" },
+    "without": {
+      "intro": [
+        ["*", "前面有四隻史萊姆，後面兩隻特別大。"],
+        ["hero", "嗯，好像要先看清楚比較好……"]
+      ],
+      "starterCode": "enemy = hero.findNearest()\n# 看清楚了，再決定要打幾下。\n"
+    }
+  }
+}

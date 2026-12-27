@@ -1,0 +1,18 @@
+{
+  "source": "Art_Assets/delivery/goblin_archer_v01",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "anchor": { "x": 0.5, "y": 0.922 },
+  "heightInTiles": 1.6,
+  "release": { "x": 173, "y": 147 },
+  "face": "goblin_archer_face.webp",
+  "animations": {
+    "idle": { "right": { "image": "goblin_archer_idle_right_sheet_256.webp", "frames": 4, "fps": 4 } },
+    "alert": { "right": { "image": "goblin_archer_alert_right_sheet_256.webp", "frames": 2, "ticks": 10 } },
+    "walk": { "right": { "image": "goblin_archer_walk_right_sheet_256.webp", "frames": 6, "stride": 0.3984 } },
+    "prepare": { "right": { "image": "goblin_archer_prepare_right_sheet_256.webp", "frames": 3, "ticks": 12 } },
+    "attack": { "right": { "image": "goblin_archer_attack_right_sheet_256.webp", "frames": 3, "ticks": 10 } },
+    "hurt": { "right": { "image": "goblin_archer_hurt_right_sheet_256.webp", "frames": 2, "ticks": 5 } },
+    "dead": { "right": { "image": "goblin_archer_defeat_right_sheet_256.webp", "frames": 5, "ticks": 12 } }
+  }
+}

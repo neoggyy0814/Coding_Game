@@ -1,0 +1,31 @@
+{
+  "id": "v1-03",
+  "name": "第三關　繞過刺牆",
+  "background": "level03_draft.webp",
+  "tiles": [
+    "##########",
+    "##...!..##",
+    "##.###.###",
+    "##.....###",
+    "####.#####",
+    "##########"
+  ],
+  "hero": { "x": 4, "y": 1, "health": 100 },
+  "enemies": [],
+  "goal": { "x": 7, "y": 1 },
+  "coins": [
+    { "x": 2, "y": 3, "kind": "coin" },
+    { "x": 3, "y": 3, "kind": "coin" },
+    { "x": 5, "y": 3, "kind": "coin" },
+    { "x": 6, "y": 3, "kind": "coin" },
+    { "x": 4, "y": 4, "kind": "pile" }
+  ],
+  "timeLimitSeconds": 60,
+  "objective": "出口就在右邊，可是有刺牆擋著。繞路走過去",
+  "hints": ["撞到刺牆會受傷，每次扣 10。", "先往左走，再找往下的路。", "一段一段來：左、下、右、上、右。"],
+  "reward": {
+    "gold": 20
+  },
+  "hidden": ["steps", "attackEnemy", "findNearest"],
+  "starterCode": "# 右邊有刺牆，要從哪一邊繞過去？\n"
+}

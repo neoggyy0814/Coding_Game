@@ -1,13 +1,14 @@
-import { acceptCompletion, autocompletion } from '@codemirror/autocomplete';
-import { indentWithTab, isolateHistory } from '@codemirror/commands';
+import { autocompletion } from '@codemirror/autocomplete';
+import { isolateHistory } from '@codemirror/commands';
 import { python } from '@codemirror/lang-python';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
-import { StateEffect, StateField } from '@codemirror/state';
+import { EditorState, Prec, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, keymap, type DecorationSet } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { basicSetup } from 'codemirror';
 import { complete, keyBadge } from './completion.ts';
+import { INDENT, indentBlocks, indentKeys, indentLike } from './indent.ts';
 import type { RunError } from '../runtime/protocol.ts';
 
 const setLine = StateEffect.define<number>();
@@ -40,13 +41,14 @@ export class CodeEditor {
   readonly view: EditorView;
   private line = 0;
 
-  constructor(parent: HTMLElement, code: string) {
+  constructor(parent: HTMLElement, code: string, onChange: () => void) {
     this.view = new EditorView({
       parent,
       doc: code,
       extensions: [
-        basicSetup, syntaxHighlighting(colors), python(), indentUnit.of('    '), keymap.of([{ key: 'Tab', run: acceptCompletion }, indentWithTab]), lintGutter(), runningLine,
-        autocompletion({ override: [complete], icons: false, addToOptions: [keyBadge] }),
+        basicSetup, syntaxHighlighting(colors), python(), indentUnit.of(' '.repeat(INDENT)), EditorState.tabSize.of(INDENT), Prec.high(keymap.of(indentKeys)), indentBlocks, lintGutter(), runningLine,
+        autocompletion({ override: [complete], icons: false, addToOptions: [keyBadge] }), EditorView.lineWrapping,
+        EditorView.updateListener.of((update) => { if (update.docChanged) onChange(); }),
         EditorView.contentAttributes.of({ 'aria-label': 'Python 程式碼' }),
       ],
     });
@@ -57,6 +59,22 @@ export class CodeEditor {
     if (text === this.code) return;
     // 自成一步，按一次 Ctrl+Z 就能復原
     this.view.dispatch({ annotations: isolateHistory.of('full'), changes: { from: 0, to: this.view.state.doc.length, insert: text } });
+  }
+
+  /** 在游標處放進一段程式並回到編輯器，按一次 Ctrl+Z 就能取消。選取的文字會保留；緊鄰其他文字時補上空白；多行的跟著游標那一行縮排 */
+  insert(template: string): void {
+    const { doc, selection } = this.view.state;
+    const at = selection.main.head;
+    const text = indentLike(template, doc.lineAt(at).text);
+    const before = /[\w)\]]/.test(doc.sliceString(at - 1, at)) ? ' ' : '';
+    const after = /\w/.test(doc.sliceString(at, at + 1)) ? ' ' : '';
+    this.view.dispatch({
+      annotations: isolateHistory.of('full'),
+      changes: { from: at, insert: before + text + after },
+      selection: { anchor: at + before.length + text.length },
+      scrollIntoView: true,
+    });
+    this.view.focus();
   }
 
   highlight(line: number): void {

@@ -1,0 +1,102 @@
+{
+  "id": "v1-13d",
+  "name": "第十三關 D　點心走道",
+  "background": "level13d_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#.########",
+    "#........#",
+    "##########",
+    "##########",
+    "##########"
+  ],
+  "hero": {
+    "x": 1,
+    "y": 2,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "strong1",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[2, 2]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "goblin1",
+      "name": "哥布林",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[4, 2]],
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "strong2",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[5, 2]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "strong3",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[6, 2]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "strong4",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[8, 2]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 2
+  },
+  "lentPotions": {
+    "health": 2
+  },
+  "objective": "打倒所有敵人，走到出口",
+  "chests": [{ "id": "chest1", "x": 1, "y": 1, "niche": true }],
+  "hints": [
+    "這關有兩瓶生命藥水，不喝會倒下。",
+    "if hero.health < 40: 就是「如果生命少於 40」。",
+    "先檢查生命，再看有沒有敵人，最後才往右走。"
+  ],
+  "uses": {
+    "items": [
+      "gloves_leather"
+    ]
+  },
+  "starterCode": "",
+  "timeLimitSeconds": 120,
+  "coins": []
+}

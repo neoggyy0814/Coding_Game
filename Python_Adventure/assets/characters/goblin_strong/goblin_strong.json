@@ -1,0 +1,18 @@
+{
+  "source": "Art_Assets/delivery/goblin_strong_v01",
+  "frameWidth": 256,
+  "frameHeight": 256,
+  "anchor": { "x": 0.5, "y": 0.922 },
+  "heightInTiles": 2.026,
+  "bulk": 1.27,
+  "face": "goblin_strong_face.webp",
+  "animations": {
+    "idle": { "right": { "image": "goblin_strong_idle_right_sheet_256.webp", "frames": 4, "fps": 4 } },
+    "alert": { "right": { "image": "goblin_strong_alert_right_sheet_256.webp", "frames": 2, "ticks": 10 } },
+    "walk": { "right": { "image": "goblin_strong_walk_right_sheet_256.webp", "frames": 6, "stride": 0.3984 } },
+    "prepare": { "right": { "image": "goblin_strong_prepare_right_sheet_256.webp", "frames": 3, "ticks": 12 } },
+    "attack": { "right": { "image": "goblin_strong_attack_right_sheet_256.webp", "frames": 3, "ticks": 5 } },
+    "hurt": { "right": { "image": "goblin_strong_hurt_right_sheet_256.webp", "frames": 2, "ticks": 5 } },
+    "dead": { "right": { "image": "goblin_strong_defeat_right_sheet_256.webp", "frames": 5, "ticks": 12 } }
+  }
+}

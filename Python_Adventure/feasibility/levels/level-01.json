@@ -1,7 +1,7 @@
 {
   "id": "level-01",
-  "name": "第一關",
-  "background": "level01_background_1280.png",
+  "name": "舊第一關（測試關）",
+  "background": "level01_background_1280.webp",
   "tiles": [
     "##########",
     "##########",

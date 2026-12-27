@@ -1,4 +1,6 @@
 /** 由播放紀錄推得每個音效該在哪一刻響起；只供播放使用，不影響模擬結果。 */
+import { PREPARING } from '../render/battle.ts';
+import { BUMP_TICK } from '../engine/world.ts';
 import type { StageEntity, Timeline } from '../render/stage.ts';
 
 export interface Cue { tick: number; sound: string }
@@ -10,9 +12,12 @@ const STAGGER_DELAY_TICKS = 3;
 /** 擋住後先聽到盾聲，勇者才說話 */
 const BLOCK_VOICE_TICKS = 10;
 const OPENING_VOICE_TICKS = 6;
+const CHARGE_WARN_TICKS = 20;
 
-export function soundCues(timeline: Timeline): Cue[] {
+/** machines：關機而不是倒下的敵人；slammers：重擊會砸地的敵人；platforms：石台開始移動的時刻 */
+export function soundCues(timeline: Timeline, { machines = new Set(), slammers = new Set(), platforms = [] }: { machines?: ReadonlySet<string>; slammers?: ReadonlySet<string>; platforms?: number[] } = {}): Cue[] {
   const cues: Cue[] = [];
+  const shots = new Set(timeline.events.filter((e) => e.by).map((e) => `${e.tick} ${e.by}`));
   let before = new Map<string, StageEntity>();
   for (let tick = 0; tick <= timeline.lastTick; tick++) {
     const now = new Map(timeline.at(tick).map((e) => [e.id, e]));
@@ -39,13 +44,13 @@ export function soundCues(timeline: Timeline): Cue[] {
           else if (e.note === 'MISS') add('miss');
         }
       } else {
-        // 揮砍與日後的魔法命中是不同的聲音，依勇者當下的動作區分
-        if (e.health < old.health && now.get('hero')!.action === 'attack') add(old.action === 'opening' ? 'slash_crit' : 'slash_hit');
-        if (e.health <= 0 && old.health > 0) add('defeat');
+        // 箭與魔法還沒有自己的聲音，暫用揮劍命中的聲音
+        if (e.health < old.health) add(old.action === 'opening' ? 'slash_crit' : 'slash_hit');
+        if (e.health <= 0 && old.health > 0) add(machines.has(e.id) ? 'shutdown' : 'defeat');
         if (began('alert')) add('alert');
-        if (began('prepare')) add('warn');
-        // 瞬間攻擊被閃過時，同一刻就轉為破綻，因此以預備結束為準
-        if (old.action === 'prepare' && e.action !== 'prepare' && e.health > 0) add('enemy_attack');
+        if (began('prepare') || began('charge')) add('warn');
+        if (began('charge')) add('warn', CHARGE_WARN_TICKS); // 蓄力另做聲音前，先多響一次
+        if (PREPARING.includes(old.action) && !PREPARING.includes(e.action) && e.action !== 'hidden' && e.health > 0 && !shots.has(`${tick} ${e.id}`)) add(old.action === 'charge' && slammers.has(e.id) ? 'slam' : 'enemy_attack'); // 射箭的聲音在下面
         if (began('opening')) {
           add('opening');
           add('voice_opening', OPENING_VOICE_TICKS);
@@ -54,5 +59,16 @@ export function soundCues(timeline: Timeline): Cue[] {
     }
     before = now;
   }
+  for (const { kind, tick } of timeline.events) {
+    if (kind === 'arrow' || kind === 'lightwave' || kind === 'whirlwind') cues.push({ tick, sound: 'swing' });
+    else if (kind === 'bump') cues.push({ tick: tick + BUMP_TICK - 1, sound: 'land' }); // 撞擊另做聲音前暫用
+    else if (kind === 'chest' || kind === 'gear' || kind === 'drinkHealth' || kind === 'drinkMana') cues.push({ tick, sound: 'equip' }); // 開寶箱與喝藥水另做聲音前暫用
+    else if (kind === 'coin') cues.push({ tick, sound: 'click' }); // 撿金幣另做聲音前暫用
+    else if (kind === 'drop') cues.push({ tick: tick + 9, sound: 'land' });
+    else if (kind === 'smoke') cues.push({ tick, sound: 'miss' }); // 煙霧另做聲音前暫用
+    else if (kind === 'reveal') cues.push({ tick, sound: 'alert' });
+  }
+  for (const { taken } of timeline.drops) if (taken < Infinity) cues.push({ tick: taken, sound: 'equip' }); // 撿錢袋另做聲音前暫用
+  for (const tick of new Set(platforms)) cues.push({ tick, sound: 'platform' });
   return cues.sort((a, b) => a.tick - b.tick);
 }

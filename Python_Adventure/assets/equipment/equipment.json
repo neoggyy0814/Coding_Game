@@ -1,11 +1,11 @@
 {
-  "source": "Art_Assets/delivery/hero_v02/04_劍盾",
+  "source": "Art_Assets/delivery/hero_v02/04_劍盾；held_ 開頭者為 held_v01",
   "items": {
     "sword_wood": {
       "slot": "sword",
       "name": "木劍",
       "images": {
-        "right": "sword_wood_256.png"
+        "right": "sword_wood_256.webp"
       },
       "grip": {
         "x": 128,
@@ -16,9 +16,9 @@
       "slot": "shield",
       "name": "木盾",
       "images": {
-        "right": "shield_wood_right_256.png",
-        "down": "shield_wood_down_256.png",
-        "up": "shield_wood_up_256.png"
+        "right": "shield_wood_right_256.webp",
+        "down": "shield_wood_down_256.webp",
+        "up": "shield_wood_up_256.webp"
       },
       "grip": {
         "x": 128,
@@ -29,7 +29,7 @@
       "slot": "sword",
       "name": "鐵劍",
       "images": {
-        "right": "sword_iron_256.png"
+        "right": "sword_iron_256.webp"
       },
       "grip": {
         "x": 128,
@@ -40,9 +40,157 @@
       "slot": "shield",
       "name": "鐵盾",
       "images": {
-        "right": "shield_iron_right_256.png",
-        "down": "shield_iron_down_256.png",
-        "up": "shield_iron_up_256.png"
+        "right": "shield_iron_right_256.webp",
+        "down": "shield_iron_down_256.webp",
+        "up": "shield_iron_up_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 128
+      }
+    },
+    "held_sword_knight": {
+      "slot": "sword",
+      "name": "騎士劍",
+      "images": {
+        "right": "held_sword_knight_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "held_dagger": {
+      "slot": "sword",
+      "name": "匕首",
+      "images": {
+        "right": "held_dagger_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "held_dagger_shadow": {
+      "slot": "sword",
+      "name": "影牙匕首",
+      "images": {
+        "right": "held_dagger_shadow_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "held_dagger_silver": {
+      "slot": "sword",
+      "name": "銀匕首",
+      "images": {
+        "right": "held_dagger_silver_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "held_staff_wood": {
+      "slot": "sword",
+      "name": "木杖",
+      "images": {
+        "right": "held_staff_wood_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "held_staff_silver": {
+      "slot": "sword",
+      "name": "銀杖",
+      "images": {
+        "right": "held_staff_silver_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "held_bow_short": {
+      "slot": "sword",
+      "name": "短弓",
+      "images": {
+        "right": "held_bow_short_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 128
+      },
+      "upright": true
+    },
+    "held_bow_long": {
+      "slot": "sword",
+      "name": "長弓",
+      "images": {
+        "right": "held_bow_long_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 128
+      },
+      "upright": true
+    },
+    "held_sword_holy": {
+      "slot": "sword",
+      "name": "聖劍",
+      "images": {
+        "right": "held_sword_holy_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "held_axe_quake": {
+      "slot": "sword",
+      "name": "裂地巨斧",
+      "images": {
+        "right": "held_axe_quake_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 192
+      }
+    },
+    "held_bow_gale": {
+      "slot": "sword",
+      "name": "獵風長弓",
+      "images": {
+        "right": "held_bow_gale_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 128
+      },
+      "upright": true
+    },
+    "held_book_magic": {
+      "slot": "shield",
+      "name": "魔法書",
+      "images": {
+        "right": "held_book_magic_256.webp"
+      },
+      "grip": {
+        "x": 128,
+        "y": 128
+      }
+    },
+    "held_shield_knight": {
+      "slot": "shield",
+      "name": "騎士盾",
+      "images": {
+        "right": "held_shield_knight_right_256.webp",
+        "down": "held_shield_knight_down_256.webp",
+        "up": "held_shield_knight_up_256.webp"
       },
       "grip": {
         "x": 128,

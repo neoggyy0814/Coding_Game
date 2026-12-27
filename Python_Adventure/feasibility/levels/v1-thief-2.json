@@ -1,0 +1,30 @@
+{
+  "id": "v1-thief-2",
+  "name": "盜賊之路 2/6　樓梯迷宮",
+  "background": "thief2_background.webp",
+  "marks": "things",
+  "tiles": ["##########", "#...!#####", "##....!###", "####....!#", "######...!", "##########"],
+  "hero": { "x": 1, "y": 1, "health": 95 },
+  "enemies": [],
+  "goal": { "x": 8, "y": 4 },
+  "chests": [
+    { "id": "chest1", "x": 2, "y": 2, "lock": "magic" },
+    { "id": "chest2", "x": 4, "y": 3, "lock": "magic" },
+    { "id": "chest3", "x": 6, "y": 4, "lock": "magic" }
+  ],
+  "obstacles": { "^": {"damage": 50} },
+  "maxLines": 10,
+  "strictLines": true,
+  "failTips": { "maxLines": "盜賊動作要快！這關最多 {max} 行，你寫了 {lines} 行。" },
+  "only": "thief",
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打開寶箱，走到出口",
+  "hints": [
+    "每一層的走法都一樣，把一層寫好，再放進迴圈。",
+    "chest = hero.findItem() 找最近的寶箱，hero.castSkill(\"disarm\", chest) 打開它。",
+    "多走一步會撞上尖刺牆。先數清楚格子，再決定迴圈什麼時候停。"
+  ],
+  "reward": { "gold": 20 },
+  "starterCode": ""
+}

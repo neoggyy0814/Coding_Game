@@ -1,0 +1,29 @@
+{
+  "id": "v1-02",
+  "name": "第二關　三叉路口",
+  "background": "level02_draft.webp",
+  "tiles": [
+    "##########",
+    "#####..###",
+    "#####.####",
+    "###....###",
+    "#####.####",
+    "#####..###"
+  ],
+  "hero": { "x": 3, "y": 3, "health": 100 },
+  "enemies": [],
+  "goal": { "x": 6, "y": 1 },
+  "coins": [
+    { "x": 6, "y": 1, "kind": "pile" },
+    { "x": 6, "y": 3, "kind": "pile" },
+    { "x": 6, "y": 5, "kind": "pile" }
+  ],
+  "timeLimitSeconds": 60,
+  "objective": "走到上面發光的出口。另外兩條路有金幣堆，想拿就先去拿",
+  "hints": ["路口在勇者的右邊，要走幾步？", "往上是 moveUp，往下是 moveDown，往左是 moveLeft。", "走進出口會拿到那裡的金幣堆，然後過關。另外兩條路的要先去拿。"],
+  "reward": {
+    "gold": 20
+  },
+  "hidden": ["steps", "attackEnemy", "findNearest"],
+  "starterCode": "# 先走到路口\nhero.moveRight()\n"
+}

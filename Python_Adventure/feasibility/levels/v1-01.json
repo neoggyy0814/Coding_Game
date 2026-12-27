@@ -1,0 +1,27 @@
+{
+  "id": "v1-01",
+  "name": "第一關　草原起點",
+  "background": "level01_background_1280.webp",
+  "tiles": [
+    "##########",
+    "##########",
+    "##########",
+    "###...####",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 3, "y": 3, "health": 100 },
+  "enemies": [],
+  "goal": { "x": 5, "y": 3 },
+  "coins": [
+    { "x": 5, "y": 3, "kind": "pile" }
+  ],
+  "timeLimitSeconds": 60,
+  "objective": "往右走到發光的出口",
+  "hints": ["出口在勇者的哪一邊？", "數一數淺色圓點，每走一步前進一格。", "按代表字大寫 R，就會出現往右走的指令，再按 Enter 選它。"],
+  "reward": {
+    "gold": 20
+  },
+  "hidden": ["steps", "attackEnemy", "findNearest"],
+  "starterCode": "# 讓勇者往右走，走到發光的出口\n"
+}

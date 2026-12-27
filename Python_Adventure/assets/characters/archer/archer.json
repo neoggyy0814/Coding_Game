@@ -1,0 +1,1744 @@
+{
+ "source": "Art_Assets/delivery/archer_v01",
+ "frameWidth": 256,
+ "frameHeight": 256,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.92
+ },
+ "heightInTiles": 1.5,
+ "animations": {
+  "idle": {
+   "right": {
+    "image": "archer_idle_right_sheet_256.webp",
+    "hand": "archer_idle_right_hand_sheet_256.webp",
+    "frames": 4,
+    "fps": 4,
+    "mounts": {
+     "sword": [
+      {
+       "x": 151,
+       "y": 156,
+       "angle": 75,
+       "behind": false
+      },
+      {
+       "x": 151.5,
+       "y": 156.5,
+       "angle": 74,
+       "behind": false
+      },
+      {
+       "x": 151.5,
+       "y": 156.5,
+       "angle": 73,
+       "behind": false
+      },
+      {
+       "x": 151.5,
+       "y": 156.5,
+       "angle": 74,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 118,
+       "y": 171.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 119.5,
+       "y": 172.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 120.5,
+       "y": 173,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 119.5,
+       "y": 172.5,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   },
+   "down": {
+    "image": "archer_idle_down_sheet_256.webp",
+    "hand": "archer_idle_down_hand_sheet_256.webp",
+    "frames": 4,
+    "fps": 4,
+    "mounts": {
+     "sword": [
+      {
+       "x": 161.5,
+       "y": 173,
+       "angle": 53,
+       "behind": false
+      },
+      {
+       "x": 162.5,
+       "y": 173.5,
+       "angle": 54,
+       "behind": false
+      },
+      {
+       "x": 163.5,
+       "y": 174,
+       "angle": 55,
+       "behind": false
+      },
+      {
+       "x": 162.5,
+       "y": 173.5,
+       "angle": 54,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 94,
+       "y": 173,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 93,
+       "y": 173.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 92,
+       "y": 174,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 93,
+       "y": 173.5,
+       "angle": 0,
+       "behind": false
+      }
+     ]
+    }
+   },
+   "up": {
+    "image": "archer_idle_up_sheet_256.webp",
+    "hand": "archer_idle_up_hand_sheet_256.webp",
+    "frames": 4,
+    "fps": 4,
+    "mounts": {
+     "sword": [
+      {
+       "x": 94,
+       "y": 173,
+       "angle": -53,
+       "behind": false
+      },
+      {
+       "x": 93,
+       "y": 173.5,
+       "angle": -54,
+       "behind": false
+      },
+      {
+       "x": 92,
+       "y": 174,
+       "angle": -55,
+       "behind": false
+      },
+      {
+       "x": 93,
+       "y": 173.5,
+       "angle": -54,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 161.5,
+       "y": 173,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 162.5,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 163.5,
+       "y": 174,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 162.5,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   }
+  },
+  "walk": {
+   "right": {
+    "image": "archer_walk_right_sheet_256.webp",
+    "hand": "archer_walk_right_hand_sheet_256.webp",
+    "frames": 8,
+    "tilesPerCycle": 1,
+    "mounts": {
+     "sword": [
+      {
+       "x": 153.5,
+       "y": 160,
+       "angle": 81,
+       "behind": false
+      },
+      {
+       "x": 153,
+       "y": 164.5,
+       "angle": 80,
+       "behind": false
+      },
+      {
+       "x": 153,
+       "y": 157.5,
+       "angle": 74,
+       "behind": false
+      },
+      {
+       "x": 154,
+       "y": 153,
+       "angle": 64,
+       "behind": false
+      },
+      {
+       "x": 153.5,
+       "y": 160,
+       "angle": 59,
+       "behind": false
+      },
+      {
+       "x": 153,
+       "y": 164.5,
+       "angle": 62,
+       "behind": false
+      },
+      {
+       "x": 153,
+       "y": 157.5,
+       "angle": 73,
+       "behind": false
+      },
+      {
+       "x": 154,
+       "y": 153,
+       "angle": 80,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 112,
+       "y": 174,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 115,
+       "y": 176.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 125,
+       "y": 171,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 140,
+       "y": 160.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 147.5,
+       "y": 160,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 143,
+       "y": 167.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 128,
+       "y": 170.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 114.5,
+       "y": 168.5,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   },
+   "down": {
+    "image": "archer_walk_down_sheet_256.webp",
+    "hand": "archer_walk_down_hand_sheet_256.webp",
+    "frames": 8,
+    "tilesPerCycle": 1,
+    "mounts": {
+     "sword": [
+      {
+       "x": 149.5,
+       "y": 176.5,
+       "angle": 45,
+       "behind": false
+      },
+      {
+       "x": 151.5,
+       "y": 178,
+       "angle": 47,
+       "behind": false
+      },
+      {
+       "x": 159.5,
+       "y": 174,
+       "angle": 51,
+       "behind": false
+      },
+      {
+       "x": 165,
+       "y": 171,
+       "angle": 57,
+       "behind": false
+      },
+      {
+       "x": 169,
+       "y": 174,
+       "angle": 61,
+       "behind": false
+      },
+      {
+       "x": 168.5,
+       "y": 176,
+       "angle": 59,
+       "behind": false
+      },
+      {
+       "x": 165.5,
+       "y": 173.5,
+       "angle": 55,
+       "behind": false
+      },
+      {
+       "x": 157.5,
+       "y": 173,
+       "angle": 49,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 86.5,
+       "y": 174,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 87,
+       "y": 176,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 90,
+       "y": 173.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 98,
+       "y": 173,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 106,
+       "y": 176.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 104,
+       "y": 178,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 96,
+       "y": 174,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 90.5,
+       "y": 171,
+       "angle": 0,
+       "behind": false
+      }
+     ]
+    }
+   },
+   "up": {
+    "image": "archer_walk_up_sheet_256.webp",
+    "hand": "archer_walk_up_hand_sheet_256.webp",
+    "frames": 8,
+    "tilesPerCycle": 1,
+    "mounts": {
+     "sword": [
+      {
+       "x": 86.5,
+       "y": 174,
+       "angle": -61,
+       "behind": false
+      },
+      {
+       "x": 87,
+       "y": 176,
+       "angle": -59,
+       "behind": false
+      },
+      {
+       "x": 90,
+       "y": 173.5,
+       "angle": -55,
+       "behind": false
+      },
+      {
+       "x": 98,
+       "y": 173,
+       "angle": -49,
+       "behind": false
+      },
+      {
+       "x": 106,
+       "y": 176.5,
+       "angle": -45,
+       "behind": false
+      },
+      {
+       "x": 104,
+       "y": 178,
+       "angle": -47,
+       "behind": false
+      },
+      {
+       "x": 96,
+       "y": 174,
+       "angle": -51,
+       "behind": false
+      },
+      {
+       "x": 90.5,
+       "y": 171,
+       "angle": -57,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 149.5,
+       "y": 176.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 151.5,
+       "y": 178,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 159.5,
+       "y": 174,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 165,
+       "y": 171,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 169,
+       "y": 174,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 168.5,
+       "y": 176,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 165.5,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 157.5,
+       "y": 173,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   }
+  },
+  "jump": {
+   "right": {
+    "image": "archer_jump_right_sheet_256.webp",
+    "hand": "archer_jump_right_hand_sheet_256.webp",
+    "frames": 7,
+    "mounts": {
+     "sword": [
+      {
+       "x": 158,
+       "y": 171,
+       "angle": 100,
+       "behind": false
+      },
+      {
+       "x": 162,
+       "y": 139,
+       "angle": 62,
+       "behind": false
+      },
+      {
+       "x": 161,
+       "y": 145.5,
+       "angle": 70,
+       "behind": false
+      },
+      {
+       "x": 161,
+       "y": 156,
+       "angle": 100,
+       "behind": false
+      },
+      {
+       "x": 159,
+       "y": 143.5,
+       "angle": 88,
+       "behind": false
+      },
+      {
+       "x": 157,
+       "y": 168.5,
+       "angle": 80,
+       "behind": false
+      },
+      {
+       "x": 152,
+       "y": 158.5,
+       "angle": 76,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 104.5,
+       "y": 176,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 156.5,
+       "y": 131.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 152,
+       "y": 147,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 98.5,
+       "y": 164.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 110,
+       "y": 167.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 140,
+       "y": 175,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 121,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   },
+   "down": {
+    "image": "archer_jump_down_sheet_256.webp",
+    "hand": "archer_jump_down_hand_sheet_256.webp",
+    "frames": 7,
+    "mounts": {
+     "sword": [
+      {
+       "x": 170,
+       "y": 182,
+       "angle": 53,
+       "behind": false
+      },
+      {
+       "x": 187.5,
+       "y": 146.5,
+       "angle": 50,
+       "behind": false
+      },
+      {
+       "x": 185.5,
+       "y": 152,
+       "angle": 48,
+       "behind": false
+      },
+      {
+       "x": 186.5,
+       "y": 154.5,
+       "angle": 42,
+       "behind": false
+      },
+      {
+       "x": 188.5,
+       "y": 145.5,
+       "angle": 45,
+       "behind": false
+      },
+      {
+       "x": 180,
+       "y": 175.5,
+       "angle": 55,
+       "behind": false
+      },
+      {
+       "x": 165.5,
+       "y": 174,
+       "angle": 53,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 85.5,
+       "y": 182.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 67.5,
+       "y": 146.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 69.5,
+       "y": 152.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 69,
+       "y": 155,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 66.5,
+       "y": 146,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 75.5,
+       "y": 175.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 90,
+       "y": 174,
+       "angle": 0,
+       "behind": false
+      }
+     ]
+    }
+   },
+   "up": {
+    "image": "archer_jump_up_sheet_256.webp",
+    "hand": "archer_jump_up_hand_sheet_256.webp",
+    "frames": 7,
+    "mounts": {
+     "sword": [
+      {
+       "x": 85.5,
+       "y": 182.5,
+       "angle": -53,
+       "behind": false
+      },
+      {
+       "x": 67.5,
+       "y": 146.5,
+       "angle": -50,
+       "behind": false
+      },
+      {
+       "x": 69.5,
+       "y": 152.5,
+       "angle": -48,
+       "behind": false
+      },
+      {
+       "x": 69,
+       "y": 155,
+       "angle": -42,
+       "behind": false
+      },
+      {
+       "x": 66.5,
+       "y": 146,
+       "angle": -45,
+       "behind": false
+      },
+      {
+       "x": 75.5,
+       "y": 175.5,
+       "angle": -55,
+       "behind": false
+      },
+      {
+       "x": 90,
+       "y": 174,
+       "angle": -53,
+       "behind": false
+      }
+     ],
+     "shield": [
+      {
+       "x": 170,
+       "y": 182,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 187.5,
+       "y": 146.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 185.5,
+       "y": 152,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 186.5,
+       "y": 154.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 188.5,
+       "y": 145.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 180,
+       "y": 175.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 165.5,
+       "y": 174,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   }
+  },
+  "attack": {
+   "right": {
+    "image": "archer_attack_right_sheet_256.webp",
+    "hand": "archer_attack_right_hand_sheet_256.webp",
+    "frames": 6,
+    "ticks": 10,
+    "order": [
+     5,
+     0,
+     0,
+     0,
+     4,
+     4,
+     4,
+     4,
+     0,
+     5
+    ],
+    "mounts": {
+     "sword": [
+      {
+       "x": 162.5,
+       "y": 144.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 171,
+       "y": 132.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 169,
+       "y": 133.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 166,
+       "y": 134,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 168,
+       "y": 133.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 151.5,
+       "y": 157.5,
+       "angle": 0,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 131.5,
+       "y": 143.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 140,
+       "y": 132,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 127,
+       "y": 132.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 113,
+       "y": 133,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 104.5,
+       "y": 135,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 119,
+       "y": 173,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   },
+   "down": {
+    "image": "archer_attack_down_sheet_256.webp",
+    "hand": "archer_attack_down_hand_sheet_256.webp",
+    "frames": 4,
+    "ticks": 10,
+    "order": [
+     3,
+     0,
+     0,
+     0,
+     2,
+     2,
+     2,
+     2,
+     0,
+     3
+    ],
+    "mounts": {
+     "sword": [
+      {
+       "x": 184.5,
+       "y": 157.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 191,
+       "y": 144,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 191,
+       "y": 143,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 164.5,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 86,
+       "y": 145.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 100,
+       "y": 138,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 112,
+       "y": 139.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 91,
+       "y": 173.5,
+       "angle": 0,
+       "behind": false
+      }
+     ]
+    }
+   },
+   "up": {
+    "image": "archer_attack_up_sheet_256.webp",
+    "hand": "archer_attack_up_hand_sheet_256.webp",
+    "frames": 4,
+    "ticks": 10,
+    "order": [
+     3,
+     0,
+     0,
+     0,
+     2,
+     2,
+     2,
+     2,
+     0,
+     3
+    ],
+    "mounts": {
+     "sword": [
+      {
+       "x": 71,
+       "y": 157.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 64,
+       "y": 144,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 64,
+       "y": 143,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 91,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 169,
+       "y": 145.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 155.5,
+       "y": 138,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 143.5,
+       "y": 139.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 164.5,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   }
+  },
+  "shoot": {
+   "right": {
+    "image": "archer_attack_right_sheet_256.webp",
+    "hand": "archer_attack_right_hand_sheet_256.webp",
+    "frames": 6,
+    "ticks": 20,
+    "bow": {
+     "held_bow_short": "archer_attack_right_bow_short_sheet_256.webp",
+     "held_bow_long": "archer_attack_right_bow_long_sheet_256.webp",
+     "held_bow_gale": "archer_attack_right_bow_gale_sheet_256.webp"
+    },
+    "order": [
+     0,
+     1,
+     2,
+     3,
+     3,
+     4,
+     4,
+     4,
+     5,
+     5
+    ],
+    "release": {
+     "x": 172,
+     "y": 134
+    },
+    "mounts": {
+     "sword": [
+      {
+       "x": 162.5,
+       "y": 144.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 171,
+       "y": 132.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 169,
+       "y": 133.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 166,
+       "y": 134,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 168,
+       "y": 133.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 151.5,
+       "y": 157.5,
+       "angle": 0,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 131.5,
+       "y": 143.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 140,
+       "y": 132,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 127,
+       "y": 132.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 113,
+       "y": 133,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 104.5,
+       "y": 135,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 119,
+       "y": 173,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   },
+   "down": {
+    "image": "archer_attack_down_sheet_256.webp",
+    "hand": "archer_attack_down_hand_sheet_256.webp",
+    "frames": 4,
+    "ticks": 20,
+    "order": [
+     0,
+     0,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     3,
+     3
+    ],
+    "bow": {
+     "held_bow_short": "archer_attack_down_bow_short_sheet_256.webp",
+     "held_bow_long": "archer_attack_down_bow_long_sheet_256.webp",
+     "held_bow_gale": "archer_attack_down_bow_gale_sheet_256.webp"
+    },
+    "release": {
+     "x": 180,
+     "y": 145
+    },
+    "mounts": {
+     "sword": [
+      {
+       "x": 184.5,
+       "y": 157.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 191,
+       "y": 144,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 191,
+       "y": 143,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 164.5,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 86,
+       "y": 145.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 100,
+       "y": 138,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 112,
+       "y": 139.5,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 91,
+       "y": 173.5,
+       "angle": 0,
+       "behind": false
+      }
+     ]
+    }
+   },
+   "up": {
+    "image": "archer_attack_up_sheet_256.webp",
+    "hand": "archer_attack_up_hand_sheet_256.webp",
+    "frames": 4,
+    "ticks": 20,
+    "order": [
+     0,
+     0,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     3,
+     3
+    ],
+    "release": {
+     "x": 72,
+     "y": 142
+    },
+    "mounts": {
+     "sword": [
+      {
+       "x": 71,
+       "y": 157.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 64,
+       "y": 144,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 64,
+       "y": 143,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 91,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 169,
+       "y": 145.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 155.5,
+       "y": 138,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 143.5,
+       "y": 139.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 164.5,
+       "y": 173.5,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   }
+  },
+  "open": {
+   "right": {
+    "image": "archer_open_right_sheet_256.webp",
+    "frames": 3,
+    "ticks": 12,
+    "order": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "item": 2,
+    "itemAt": [
+     {
+      "x": 154.5,
+      "y": 171.5
+     },
+     {
+      "x": 177,
+      "y": 184
+     },
+     {
+      "x": 200.5,
+      "y": 97
+     }
+    ]
+   },
+   "down": {
+    "image": "archer_open_down_sheet_256.webp",
+    "frames": 3,
+    "ticks": 12,
+    "order": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "item": 2,
+    "itemAt": [
+     {
+      "x": 127.5,
+      "y": 166
+     },
+     {
+      "x": 128,
+      "y": 200.5
+     },
+     {
+      "x": 127,
+      "y": 142
+     }
+    ]
+   },
+   "up": {
+    "image": "archer_open_up_sheet_256.webp",
+    "frames": 3,
+    "ticks": 12,
+    "order": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "item": 2,
+    "itemAt": [
+     {
+      "x": 127.5,
+      "y": 178
+     },
+     {
+      "x": 128,
+      "y": 202
+     },
+     {
+      "x": 128,
+      "y": 53
+     }
+    ]
+   }
+  },
+  "pickup": {
+   "right": {
+    "image": "archer_pickup_right_sheet_256.webp",
+    "frames": 3,
+    "ticks": 14,
+    "order": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "item": 1,
+    "itemAt": [
+     {
+      "x": 177,
+      "y": 184
+     },
+     {
+      "x": 152,
+      "y": 134.5
+     },
+     {
+      "x": 126,
+      "y": 18
+     }
+    ]
+   },
+   "down": {
+    "image": "archer_pickup_down_sheet_256.webp",
+    "frames": 3,
+    "ticks": 14,
+    "order": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "item": 1,
+    "itemAt": [
+     {
+      "x": 128,
+      "y": 200.5
+     },
+     {
+      "x": 127.5,
+      "y": 142
+     },
+     {
+      "x": 128.5,
+      "y": 18
+     }
+    ]
+   },
+   "up": {
+    "image": "archer_pickup_up_sheet_256.webp",
+    "frames": 3,
+    "ticks": 14,
+    "order": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2,
+     2
+    ],
+    "item": 1,
+    "itemAt": [
+     {
+      "x": 128,
+      "y": 202
+     },
+     {
+      "x": 127.5,
+      "y": 141.5
+     },
+     {
+      "x": 128,
+      "y": 9.5
+     }
+    ],
+    "itemBehind": [
+     true,
+     true,
+     false
+    ]
+   }
+  },
+  "hurt": {
+   "right": {
+    "image": "archer_hurt_right_sheet_256.webp",
+    "hand": "archer_hurt_right_hand_sheet_256.webp",
+    "frames": 2,
+    "ticks": 5,
+    "mounts": {
+     "sword": [
+      {
+       "x": 147.5,
+       "y": 138.5,
+       "angle": 54,
+       "behind": true
+      },
+      {
+       "x": 150.5,
+       "y": 151.5,
+       "angle": 70,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 135.5,
+       "y": 152.5,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 133,
+       "y": 167,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   },
+   "down": {
+    "image": "archer_hurt_down_sheet_256.webp",
+    "hand": "archer_hurt_down_hand_sheet_256.webp",
+    "frames": 2,
+    "ticks": 5,
+    "mounts": {
+     "sword": [
+      {
+       "x": 187.5,
+       "y": 147.5,
+       "angle": 30,
+       "behind": true
+      },
+      {
+       "x": 175,
+       "y": 170,
+       "angle": 46,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 66.5,
+       "y": 152,
+       "angle": 0,
+       "behind": false
+      },
+      {
+       "x": 79.5,
+       "y": 172,
+       "angle": 0,
+       "behind": false
+      }
+     ]
+    }
+   },
+   "up": {
+    "image": "archer_hurt_up_sheet_256.webp",
+    "hand": "archer_hurt_up_hand_sheet_256.webp",
+    "frames": 2,
+    "ticks": 5,
+    "mounts": {
+     "sword": [
+      {
+       "x": 68,
+       "y": 147.5,
+       "angle": -30,
+       "behind": true
+      },
+      {
+       "x": 80.5,
+       "y": 170,
+       "angle": -46,
+       "behind": true
+      }
+     ],
+     "shield": [
+      {
+       "x": 189,
+       "y": 152,
+       "angle": 0,
+       "behind": true
+      },
+      {
+       "x": 176,
+       "y": 172,
+       "angle": 0,
+       "behind": true
+      }
+     ]
+    }
+   }
+  },
+  "down": {
+   "right": {
+    "image": "archer_down_right_sheet_256.webp",
+    "hand": "archer_down_right_hand_sheet_256.webp",
+    "frames": 4,
+    "ticks": 18,
+    "order": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "mounts": {
+     "sword": [
+      {
+       "x": 147.5,
+       "y": 138.5,
+       "angle": 54,
+       "behind": true
+      },
+      null,
+      null,
+      null
+     ],
+     "shield": [
+      {
+       "x": 135.5,
+       "y": 152.5,
+       "angle": 0,
+       "behind": true
+      },
+      null,
+      null,
+      null
+     ]
+    }
+   },
+   "down": {
+    "image": "archer_down_down_sheet_256.webp",
+    "hand": "archer_down_down_hand_sheet_256.webp",
+    "frames": 4,
+    "ticks": 18,
+    "order": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3,
+     3
+    ],
+    "mounts": {
+     "sword": [
+      {
+       "x": 187.5,
+       "y": 147.5,
+       "angle": 30,
+       "behind": true
+      },
+      null,
+      null,
+      null
+     ],
+     "shield": [
+      {
+       "x": 66.5,
+       "y": 152,
+       "angle": 0,
+       "behind": false
+      },
+      null,
+      null,
+      null
+     ]
+    }
+   }
+  }
+ }
+}

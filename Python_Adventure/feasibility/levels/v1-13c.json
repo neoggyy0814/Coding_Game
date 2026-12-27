@@ -1,0 +1,59 @@
+{
+  "id": "v1-13c",
+  "name": "第十三關 C　門口的大哥布林",
+  "background": "level13c_background_1280.webp",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": {
+    "x": 2,
+    "y": 2,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "goblin_big1",
+      "sneak": "double",
+      "name": "大哥布林",
+      "health": 200,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[5, 2]],
+      "attack": "instant",
+      "scale": 1.5,
+      "big": true,
+      "speed": "strong",
+      "look": "goblin"
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 3
+  },
+  "win": "defeat",
+  "maxLines": 8,
+  "chaser": false,
+  "objective": "用 8 行以內的程式打倒大哥布林",
+  "chests": [{ "id": "chest1", "x": 2, "y": 1 }],
+  "hints": [
+    "大哥布林的動作一直重複，看看牠什麼時候出手。",
+    "打一下，在牠出手前退一步，再打一下。",
+    "把這三個動作放進 while True: 裡面。"
+  ],
+  "uses": {
+    "items": [
+      "gloves_leather"
+    ]
+  },
+  "failTips": {
+    "maxLines": "寫太多行了！把重複的事放進循環"
+  },
+  "starterCode": "",
+  "timeLimitSeconds": 120,
+  "coins": []
+}

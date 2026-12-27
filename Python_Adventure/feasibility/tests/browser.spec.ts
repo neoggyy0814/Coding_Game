@@ -2,10 +2,10 @@ import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { enterLevel, typeCode } from './helpers.ts';
 
-async function open(page: Page): Promise<string[]> {
+async function open(page: Page, items: string[] = []): Promise<string[]> {
   const requests: string[] = [];
   page.on('request', (r) => requests.push(r.url()));
-  await enterLevel(page, 'test-01');
+  await enterLevel(page, 'test-01', items);
   return requests;
 }
 
@@ -49,7 +49,7 @@ test('自動完成會列出角色指令', async ({ page }) => {
 });
 
 test('只用鍵盤：輸入代表字母，按 Enter 完成指令', async ({ page }, info) => {
-  await open(page);
+  await open(page, ['生命墜飾']); // 首飾才會列出尋敵、轉向與說話
   await typeCode(page, '');
   const popup = page.locator('.cm-tooltip-autocomplete');
   const selected = popup.locator('li[aria-selected]');

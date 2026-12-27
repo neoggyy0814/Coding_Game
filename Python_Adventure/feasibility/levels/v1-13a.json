@@ -1,0 +1,61 @@
+{
+  "id": "v1-13a",
+  "name": "寫錯的咒語",
+  "background": "level13a_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#.########",
+    "#........#",
+    "##########",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 2, "health": 100 },
+  "enemies": [
+    { "id": "slime1", "name": "大史萊姆", "health": 40, "damage": 25, "defense": 0, "patrol": [[4, 2]], "attack": "instant", "speed": "strong", "look": "slime", "big": true, "scale": 1.6 },
+    { "id": "slime2", "name": "大史萊姆", "health": 40, "damage": 25, "defense": 0, "patrol": [[6, 2]], "attack": "instant", "speed": "strong", "look": "slime", "big": true, "scale": 1.6 },
+    { "id": "slime3", "name": "大史萊姆", "health": 40, "damage": 25, "defense": 0, "patrol": [[8, 2]], "attack": "instant", "speed": "strong", "look": "slime", "big": true, "scale": 1.6 }
+  ],
+  "goal": { "x": 8, "y": 2 },
+  "gearChest": { "items": ["scroll_light"] },
+  "chests": [{ "id": "chest1", "x": 1, "y": 1, "niche": "tower" }],
+  "lentPotions": { "health": 3 },
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "修好寫錯的程式，打倒所有大史萊姆，走到右邊出現的紅寶箱",
+  "hints": [
+    "先按執行，看看哪裡怪怪的。這段程式有兩個地方寫錯。",
+    "一直喝藥水，是哪一行叫你喝的？生命「少於」40 才需要喝。",
+    "看到敵人，應該走過去，還是打下去？"
+  ],
+  "reward": { "gold": 50 },
+  "uses": { "items": ["gloves_leather"] },
+  "intro": [
+    ["*", "魔法塔的門口貼著一張紙條：「這個咒語怪怪的，請幫我檢查。」"],
+    ["hero", "我來看看，喔喔……我好像看得懂？"]
+  ],
+  "outroEnter": { "from": [8.36, 1.2], "to": [9, 2] },
+  "outro": [
+    ["*", "門打開了，走出一位戴著尖帽子的人。"],
+    ["mage", "你看得懂！我找了三年都沒找到錯在哪裡！"],
+    ["hero", "這個咒語是誰寫的？"],
+    ["mage", "呃……是一位很有才華、很可愛的魔法師。"],
+    ["hero", "是你吧。"],
+    ["mage", "是我。我只是想讓草莓變大一點，可是就停不下來了。"],
+    ["hero", "所以三年來，它一直在變大？"],
+    ["mage", "不只草莓。塔外面的東西也一起變大了。"],
+    ["hero", "上去把它停掉就好了？"],
+    ["mage", "塔頂有我做的魔像在看守。我叫它「不要讓任何人進來」，結果它連我也不讓進。"]
+  ],
+  "joins": {
+    "job": "mage", "yes": "一起上去", "no": "我先準備一下",
+    "accepted": [
+      ["hero", "那就一起上去吧！"],
+      ["mage", "太好了！等我一下，我找一下帽子……啊，戴在頭上。"]
+    ],
+    "declined": [["mage", "好，我在門口等你。我哪裡都不會去，唉……我連自己的塔都進不去。"]]
+  },
+  "heroSpeaks": true,
+  "starterCode": "while True:\n    enemy = hero.findNearest()\n    if hero.health > 40:\n        hero.usePotion(\"health\")\n    elif enemy:\n        hero.moveRight()\n    else:\n        hero.attackEnemy(enemy)\n"
+}

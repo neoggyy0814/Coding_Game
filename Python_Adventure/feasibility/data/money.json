@@ -1,0 +1,5 @@
+{
+  "說明": "各種金幣一份值多少，全遊戲只寫在這裡（使用者 2026-12-25 定案）。關卡檔的 coins 與 drop 寫種類：coin 一枚金幣、pile 錢堆、pouch 錢袋；chest 為上鎖的寶箱。改了以後，data/villagers.json 裡小孩說的數字也要改。names 為畫面上的名稱，圖與文字都由金額決定種類。",
+  "names": { "coin": "金幣", "pile": "錢堆", "pouch": "錢袋" },
+  "worth": { "coin": 2, "pile": 20, "pouch": 200, "chest": 500 }
+}

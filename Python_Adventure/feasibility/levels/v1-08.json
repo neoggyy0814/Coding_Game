@@ -1,0 +1,114 @@
+{
+  "id": "v1-08",
+  "name": "第八關　洞口的埋伏",
+  "background": "level08_draft.webp",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#.........",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": { "x": 3, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "Momo",
+      "name": "Momo",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [
+        [5, 1]
+      ],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "Taro",
+      "name": "Taro",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [
+        [1, 3]
+      ],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "Bruno",
+      "name": "大哥布林",
+      "health": 80,
+      "damage": 27,
+      "defense": 0,
+      "patrol": [
+        [6, 4]
+      ],
+      "chase": true,
+      "attack": "instant",
+      "speed": "strong",
+      "look": "goblin_big",
+      "big": true,
+      "drop": "pouch"
+    }
+  ],
+  "goal": { "x": 9, "y": 2 },
+  "gearChest": { "items": ["shoes_normal"] },
+  "coins": [],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 60,
+  "objective": "打倒 Taro、Momo 和大哥布林 Bruno，沿著路往右走到村莊",
+  "hints": ["大哥布林 Bruno 要打 8 下才會倒，小的只要打 2 下。", "少一隻敵人，就少一個人打你。先把打得快的解決掉。"],
+  "reward": {
+    "gold": 20
+  },
+  "failTips": {
+    "bigFirst": "倒下了！先把小隻的清掉，圍攻的敵人就變少",
+    "spread": "倒下了！每隻都打一下，敵人一直沒變少"
+  },
+  "introStart": {
+    "hero": [0, 2],
+    "Momo": [5, 2],
+    "Taro": [4, 3],
+    "Bruno": [6, 3]
+  },
+  "intro": [
+    ["Taro", "那個小偷跑去哪裡了？"],
+    ["Momo", "那個小偷拿了我們的錢，一定還在洞裡。"],
+    ["Bruno", "守在洞口，等小偷出來！"],
+    {
+      "move": {
+        "hero": [3, 2]
+      }
+    },
+    {
+      "alert": ["Momo", "Taro", "Bruno"]
+    },
+    ["Momo", "啊！小偷出來了！"],
+    ["Taro", "我繞到後面，別讓小偷跑回洞裡！"],
+    {
+      "move": {
+        "Momo": [5, 1],
+        "Taro": [1, 3],
+        "Bruno": [6, 4]
+      }
+    },
+    ["Bruno", "小鬼，把錢還來！"],
+    ["*", "（三隻哥布林的衣服上，都用大大的字寫著自己的名字：前面的是 Momo，後面的是 Taro，最大隻的是 Bruno。）"],
+    ["hero", "喔喔……衣服上還寫名字，是怕走失嗎？"]
+  ],
+  "outro": [
+    ["Momo", "可惡，那傢伙怎麼知道我們的名字？"],
+    ["Bruno", "……笨蛋，寫在衣服上啦！"],
+    ["Taro", "快擦掉！以後誰都不准說名字！"],
+    ["hero", "糟糕，以後要自己找敵人了。"]
+  ],
+  "named": true,
+  "hidden": ["findNearest"],
+  "starterCode": "# 後面是 Taro，前面是 Momo，最大隻的是 Bruno\n# 要先打誰？\n"
+}

@@ -1,0 +1,28 @@
+{
+  "id": "test-10",
+  "name": "多敵人測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 3, "health": 100 },
+  "enemies": [
+    { "id": "slime-1", "name": "史萊姆 1", "health": 30, "damage": 12, "patrol": [[6, 3]], "chase": true },
+    { "id": "slime-2", "name": "史萊姆 2", "health": 30, "damage": 12, "patrol": [[6, 4]], "chase": true },
+    { "id": "slime-3", "name": "史萊姆 3", "health": 30, "damage": 12, "patrol": [[6, 2]], "chase": true },
+    { "id": "slime-4", "name": "史萊姆 4", "health": 30, "damage": 12, "patrol": [[5, 4]], "chase": true }
+  ],
+  "goal": { "x": 8, "y": 1 },
+  "timeLimitSeconds": 120,
+  "objective": "打倒四隻史萊姆，再走到綠圈",
+  "hints": [
+    "用 while 迴圈重複：找最近的敵人，再攻擊。",
+    "敵人會擠到同一格。舉盾可以擋下從同一邊同時來的攻擊。",
+    "魔法師可以指定座標，例如 hero.castSkill(\"fireball\", x, y)，打中那一格的所有敵人。"
+  ],
+  "starterCode": "enemy = hero.findNearest()\nwhile enemy:\n    hero.attackEnemy(enemy)\n    enemy = hero.findNearest()\n\nprint(\"生命\", hero.health)\n"
+}

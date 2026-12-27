@@ -1,0 +1,46 @@
+{
+  "id": "test-06",
+  "name": "裝備測試場（非正式關卡）",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": {
+    "x": 1,
+    "y": 2,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "brute",
+      "name": "強敵",
+      "health": 60,
+      "damage": 20,
+      "defense": 2,
+      "patrol": [
+        [
+          6,
+          2
+        ]
+      ],
+      "speed": "strong",
+      "chase": true
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 2
+  },
+  "timeLimitSeconds": 90,
+  "objective": "換不同的職業和裝備，打倒強敵再走到綠圈",
+  "hints": [
+    "勇者可以換鐵劍和鐵盾，看看攻擊和防禦差多少。",
+    "弓箭手要同時拿著弓和箭，才能用 hero.shootArrow(enemy)。",
+    "魔法師拿冰凍卷軸：先凍住敵人，再趁它不能動的時候退開或攻擊。"
+  ],
+  "starterCode": "# 照自己的職業和裝備改寫\nenemy = hero.findNearest()\n\nwhile enemy.health > 0:\n    hero.attackEnemy(enemy)\n    # 弓箭手：hero.shootArrow(enemy)\n    # 冰凍卷軸：hero.castSkill(\"freeze\", enemy)\n\nprint(\"剩下的生命\", hero.health)\n"
+}

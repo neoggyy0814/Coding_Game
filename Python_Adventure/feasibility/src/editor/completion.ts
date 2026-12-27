@@ -1,8 +1,24 @@
 /** 仿照一般程式編輯器的自動完成：輸入代表字母或名稱開頭即列出候選，按 Enter 或 Tab 完成。 */
-import { insertCompletionText, pickedCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
+import { insertCompletionText, pickedCompletion, startCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import type { EditorView } from '@codemirror/view';
-import { DIRECTIONS, ENEMY_PROPERTIES, HERO_COMMANDS, HERO_PROPERTIES, PYTHON_WORDS, keyIndex, type Command } from './commands.ts';
+import { CHEST_PROPERTIES, COMPARISONS, DIRECTIONS, ENEMY_PROPERTIES, HERO_PROPERTIES, LOCATE_PROPERTIES, PYTHON_WORDS, WORD_NEEDS, keyIndex, listCommands, type Command } from './commands.ts';
+import { POTIONS, SKILLS, type PotionId, type SkillId } from '../engine/skills.ts';
+
+/** 依身上的裝備決定列出哪些候選；沒列出的仍然可以自己輸入 */
+let available: (needs: NonNullable<Command['needs']>) => boolean = () => true;
+let skills: SkillId[] = [];
+let potions: PotionId[] = [];
+/** 這一關還沒教的指令 */
+let hidden: string[] = [];
+/** 這一關可以直接寫的敵人名字 */
+let foes: { id: string; name: string }[] = [];
+export function setLesson(names: string[] = [], enemies: typeof foes = []): void { [hidden, foes] = [names, enemies]; }
+export function setAvailable(has: typeof available, skillIds: SkillId[], potionIds: PotionId[]): void {
+  potions = potionIds;
+  available = has;
+  skills = skillIds;
+}
 
 interface Candidate { option: Completion; key?: number; variable?: boolean }
 
@@ -17,10 +33,11 @@ function applyCommand(prefix: string, command: Command) {
       selection: { anchor: from + cursor },
       annotations: pickedCompletion.of(completion),
     });
+    if (foes.length && command.name === 'attackEnemy' && call) startCompletion(view); // 接著選名字
   };
 }
 
-const commands = (prefix: string): Candidate[] => HERO_COMMANDS.map((command) => ({
+const commands = (prefix: string): Candidate[] => listCommands(hidden, foes.length > 0).filter(({ needs }) => !needs || available(needs)).map((command) => ({
   option: { label: command.name, detail: command.detail, type: 'method', apply: applyCommand(prefix, command) },
   key: keyIndex(command.name),
 }));
@@ -43,17 +60,52 @@ function match({ option, key, variable }: Candidate, typed: string): { rank: num
   const name = option.label.toLowerCase();
   const query = typed.toLowerCase();
   if (variable && name.startsWith(query)) return { rank: 0, at: 0 };
-  if (name.startsWith(query)) return { rank: key !== undefined && query.length >= 2 ? 0.5 : 2, at: 0 };
+  if (name.startsWith(query)) return { rank: key === undefined ? 2 : query.length >= 2 ? 0.5 : key === 0 ? 1 : 2, at: 0 };
   if (key !== undefined && name.startsWith(query, key)) return { rank: 1, at: key };
   const at = query.length >= 2 ? name.indexOf(query) : -1;
   return at >= 0 ? { rank: 3, at } : null;
 }
 
 export function complete(context: CompletionContext): CompletionResult | null {
+  // 技能名稱：引號裡列出現在會的技能
+  const skill = context.matchBefore(/(?:castSkill|canCast|countDown)\(["']\w*$/);
+  if (skill && skills.length > 0) {
+    const from = skill.from + skill.text.search(/\w*$/);
+    if (skills.some((id) => id === context.state.sliceDoc(from, context.pos))) return null;
+    return { from, options: skills.map((id) => ({ label: id, detail: SKILLS[id].name, type: 'text' })) };
+  }
+  const potion = context.matchBefore(/usePotion\(["']\w*$/);
+  if (potion && potions.length > 0) {
+    const from = potion.from + potion.text.search(/\w*$/);
+    if (potions.some((id) => id === context.state.sliceDoc(from, context.pos))) return null;
+    return { from, options: potions.map((id) => ({ label: id, detail: POTIONS[id].name, type: 'text' })) };
+  }
+  // 敵人的名字：帶出成對的半形引號，選好後游標移到括號外
+  const foe = foes.length > 0 && context.matchBefore(/attackEnemy\(\s*["']?\w*$/);
+  if (foe) {
+    const from = foe.from + foe.text.search(/["']?\w*$/);
+    const written = context.state.sliceDoc(from, context.pos);
+    if (foes.some(({ id }) => written.slice(1) === id && /^["']/.test(written))) return null;
+    return {
+      from,
+      options: foes.map(({ id, name }) => ({
+        label: `"${id}"`, detail: name === id ? '敵人的名字' : name, type: 'text',
+        apply: (view: EditorView, completion: Completion, start: number, to: number) => {
+          const rest = /^["']?\)?/.exec(view.state.sliceDoc(to, to + 2))![0];
+          view.dispatch({ changes: { from: start, to: to + rest.length, insert: `"${id}")` }, selection: { anchor: start + id.length + 3 }, annotations: pickedCompletion.of(completion) });
+        },
+      })).filter(({ label }) => label.slice(1).toLowerCase().startsWith(written.replace(/^["']/, '').toLowerCase())),
+      filter: false,
+    };
+  }
   // 文字與註解裡不出現候選
   for (let node = syntaxTree(context.state).resolveInner(context.pos, -1); ; node = node.parent!) {
     if (/String|Comment/.test(node.name)) return null;
     if (!node.parent) break;
+  }
+  // 條件寫到一半、剛按下空白時，列出比較的符號
+  if (available('compare') && context.matchBefore(/\b(?:if|elif|while|and|or|not)\s+[\w.]+(?:\([\w.]*\))? $/)) {
+    return { from: context.pos, options: words(COMPARISONS, 'text').map((c) => c.option), filter: false };
   }
   const word = context.matchBefore(/(?:[A-Za-z_]\w*\s*\.\s*)?(?:[A-Za-z_]\w*)?$/);
   if (!word || (word.from === word.to && !context.explicit)) return null;
@@ -65,9 +117,10 @@ export function complete(context: CompletionContext): CompletionResult | null {
   // lookAt( 之後優先列出方向；key 為 1 表示略過開頭的引號
   const directions = /lookAt\(\s*$/.test(context.state.sliceDoc(Math.max(0, word.from - 20), word.from))
     ? words(DIRECTIONS, 'text').map((c) => ({ ...c, key: 1 })) : [];
-  if (owner === undefined) candidates = [...directions, ...variables(code), ...commands('hero.'), ...words(PYTHON_WORDS, 'keyword')];
+  if (owner === undefined) candidates = [...directions, ...variables(code), ...commands('hero.'), ...words(PYTHON_WORDS.filter(([word]) => !WORD_NEEDS[word] || available(WORD_NEEDS[word])), 'keyword')];
   else if (owner === 'hero') candidates = [...commands(''), ...words(HERO_PROPERTIES, 'property')];
-  else if (new RegExp(`\\b${owner}\\s*=\\s*hero\\s*\\.\\s*findNearest\\b`).test(code)) candidates = words(ENEMY_PROPERTIES, 'property');
+  else if (new RegExp(`\\b${owner}\\s*=\\s*hero\\s*\\.\\s*findNearest\\b`).test(code)) candidates = words(ENEMY_PROPERTIES.filter(([name]) => !LOCATE_PROPERTIES.includes(name) || available('locate')), 'property');
+  else if (new RegExp(`\\b${owner}\\s*=\\s*hero\\s*\\.\\s*findItem\\b`).test(code) && available('locate')) candidates = words(CHEST_PROPERTIES, 'property');
   else return null;
 
   // 已經完整打完就不再跳出，避免 Enter 無法換行

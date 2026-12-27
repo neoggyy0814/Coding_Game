@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { enterLevel, typeCode, wear } from './helpers.ts';
+import { enterLevel, typeCode, wear, withSave } from './helpers.ts';
 
 interface Played { seconds: number; loop: boolean; loopStart: number; loopEnd: number; offset: number; stopped: boolean }
 
@@ -30,7 +30,7 @@ test('音樂依畫面切換並從指定位置循環，結束時播短曲，音�
   page.on('pageerror', (e) => errors.push(e.message));
   const played = await listen(page);
   const loops = async () => (await played()).filter((p) => p.loop);
-  await enterLevel(page, 'test-03', ['鐵劍']);
+  await enterLevel(page, 'test-03', ['鐵盾']);
   await expect.poll(async () => (await loops()).map((p) => p.loopEnd)).toContain(65.954542); // 關卡音樂
   await page.click('#run');
   await expect.poll(async () => (await loops()).at(-1)?.loopEnd, { timeout: 30_000 }).toBe(46.214292); // 強敵音樂
@@ -53,6 +53,7 @@ test('音樂依畫面切換並從指定位置循環，結束時播短曲，音�
 test('聲音設定：調整音量、靜音，重新開啟後仍記得', async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 756 });
   const played = await listen(page);
+  await withSave(page);
   await page.goto('./');
   await page.click('#map-equip');
   await page.locator('.bag-panel .sound-button').click();
@@ -66,15 +67,20 @@ test('聲音設定：調整音量、靜音，重新開啟後仍記得', async ({
   await expect(page.locator('#sound-panel')).toBeHidden();
   await page.waitForTimeout(500);
   const count = (await played()).filter((p) => !p.loop).length;
-  await wear(page, '特殊鞋');
+  await wear(page, '彈力鞋');
   await page.waitForTimeout(300);
   expect((await played()).filter((p) => !p.loop).length, '靜音時不播音效').toBe(count);
   await page.reload();
   await page.click('#map-depart');
-  await page.locator('#player .sound-button').click();
+  await page.click('#to-settings');
+  await page.click('#tab-sound');
+  await expect(page.locator('#mute')).toBeVisible();
   await expect(page.locator('#music-value')).toHaveText('20');
   await expect(page.locator('#mute')).toHaveText('打開聲音');
   await page.screenshot({ path: info.outputPath('sound-level.png') });
+  await page.click('#back');
+  await page.locator('#map-bar .sound-button').click();
+  await expect(page.locator('#sound-panel #mute')).toBeVisible();
 });
 
 test('勇者台詞：程式寫錯時說一句，重新執行時立即停止', async ({ page }) => {

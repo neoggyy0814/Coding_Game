@@ -1,0 +1,26 @@
+{
+  "id": "v1-thief-3",
+  "name": "盜賊之路 3/6　斷橋",
+  "background": "thief3_background.webp",
+  "marks": "things",
+  "tiles": ["##########", "########.#", "#.o..o...!", "########.#", "##########", "##########"],
+  "hero": { "x": 1, "y": 2, "health": 95 },
+  "enemies": [
+    { "id": "goblin1", "name": "哥布林", "health": 20, "damage": 12, "defense": 0, "patrol": [[4, 2]], "attack": "instant", "speed": "normal", "look": "goblin" },
+    { "id": "goblin2", "name": "哥布林", "health": 20, "damage": 12, "defense": 0, "patrol": [[7, 2]], "attack": "instant", "speed": "normal", "look": "goblin" }
+  ],
+  "goal": { "x": 8, "y": 3 },
+  "coins": [{"x": 8, "y": 1, "kind": "pouch"}],
+  "obstacles": { "^": {"damage": 50} },
+  "maxLines": 11,
+  "strictLines": true,
+  "failTips": { "maxLines": "盜賊動作要快！這關最多 {max} 行，你寫了 {lines} 行。" },
+  "only": "thief",
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打倒所有敵人，走到出口",
+  "hints": ["hero.jumpForward() 可以跳過一格坑洞。", "跳過坑、打倒敵人、往前一格，這三件事會重複。", "多走一步會撞上尖刺牆。先數清楚格子，再決定迴圈什麼時候停。"],
+  "reward": { "gold": 20 },
+  "uses": { "items": ["shoes_normal"] },
+  "starterCode": ""
+}

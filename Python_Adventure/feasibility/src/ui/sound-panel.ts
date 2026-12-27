@@ -1,16 +1,20 @@
-/** 聲音設定：兩個畫面各有一個喇叭按鈕，共用同一個面板。 */
+/** 聲音設定：地圖與裝備畫面由喇叭按鈕打開；關卡畫面放在「遊戲設置」的音量音效分頁。三處共用同一組控制項。 */
 import type { AudioPlayer } from '../audio/player.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** 按下按鈕時的音效；其他按鈕一律用一般按鈕聲 */
 const BUTTON_SOUNDS: [string, string][] = [
-  ['#depart, #map-depart', 'depart'], ['#run', 'run'], ['#to-hero, #to-help, .to-code', 'page'], ['#next-hint', 'hint'],
+  ['#depart, #map-depart', 'depart'], ['#run', 'run'], ['#to-hero, #to-settings, #tabs button, .to-code', 'page'], ['#next-hint', 'hint'],
+  ['#dialogue [data-act=next]', ''], // 換句時另外有翻頁聲
   ['[data-act=wear]', 'equip'], ['[data-act=takeOff]', 'unequip'],
 ];
 
 export class SoundPanel {
   private readonly audio: AudioPlayer;
   private readonly buttons = [...document.querySelectorAll<HTMLButtonElement>('.sound-button')];
+
+  /** 這一次按下以前，面板是不是開著 */
+  private wasOpen = false;
 
   constructor(audio: AudioPlayer) {
     this.audio = audio;
@@ -30,6 +34,7 @@ export class SoundPanel {
     };
     for (const button of this.buttons) button.onclick = () => this.toggle($('sound-panel').hidden !== false);
     document.addEventListener('pointerdown', (e) => {
+      this.wasOpen = !$('sound-panel').hidden;
       if (!(e.target as Element).closest('#sound-panel, .sound-button')) this.toggle(false);
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.toggle(false); });
@@ -39,6 +44,21 @@ export class SoundPanel {
       if (button) audio.play(BUTTON_SOUNDS.find(([selector]) => button.matches(selector))?.[1] ?? 'click');
     }, true);
     this.render();
+  }
+
+  /** 關卡畫面顯示在分頁裡，其他畫面顯示在彈出的面板 */
+  place(inLevel: boolean): void {
+    $(inLevel ? 'panel-sound' : 'sound-panel').append($('sound-controls'));
+  }
+
+  /** 對話蓋住整個畫面時，點在聲音鈕上仍打開面板，點其他地方先關掉；回傳這一下是不是用在聲音上 */
+  under({ clientX: x, clientY: y }: MouseEvent): boolean {
+    const hit = this.buttons.some((button) => {
+      const { left, right, top, bottom } = button.getBoundingClientRect();
+      return x > left && x < right && y > top && y < bottom; // 沒有顯示的按鈕大小是 0
+    });
+    if (hit) this.toggle(!this.wasOpen);
+    return hit || this.wasOpen;
   }
 
   toggle(open: boolean): void {
@@ -51,7 +71,7 @@ export class SoundPanel {
     $('music-value').textContent = `${Math.round(music * 100)}`;
     $('effects-value').textContent = `${Math.round(effects * 100)}`;
     $('mute').textContent = muted ? '打開聲音' : '全部靜音';
-    $('sound-panel').classList.toggle('muted', muted);
+    $('sound-controls').classList.toggle('muted', muted);
     for (const button of this.buttons) button.classList.toggle('muted', muted);
   }
 }

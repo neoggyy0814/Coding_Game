@@ -1,0 +1,97 @@
+{
+  "id": "v1-09c-5",
+  "name": "討伐哥布林 5/5",
+  "background": "level09c_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "g1",
+      "name": "哥布林",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[3, 1]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "g2",
+      "name": "哥布林",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[3, 4]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "g3",
+      "name": "哥布林",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[4, 2]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "g4",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[5, 3]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "goblin_strong"
+    },
+    {
+      "id": "g5",
+      "name": "大哥布林",
+      "health": 80,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[8, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "goblin_big_pants",
+      "scale": 1,
+      "drop": "pouch",
+      "dropItem": "elder_pants"
+    }
+  ],
+  "goal": { "x": 8, "y": 4 },
+  "chests": [{ "id": "chest1", "x": 8, "y": 1 }],
+  "keyTip": [["*", "大哥布林守著一個寶箱，看來是需要鑰匙才能打開的寶箱。"]],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打倒 5 隻哥布林，再走到出口",
+  "hints": [
+    "最後一次！大哥布林的生命有 80，中間要擋或躲三次。"
+  ],
+  "intro": [
+    ["g5", "看！我的新帽子！"],
+    ["hero", "呃……那是內褲。"],
+    ["g5", "難怪有兩個洞。"]
+  ],
+  "outro": [
+    ["hero", "找到了！唔……這好有味道。"]
+  ],
+  "starterCode": "enemy = hero.findNearest()\nhero.attackEnemy(enemy)\n",
+  "byJob": { "archer": { "starterCode": "enemy = hero.findNearest()\nhero.shootArrow(enemy)\n" } }
+}

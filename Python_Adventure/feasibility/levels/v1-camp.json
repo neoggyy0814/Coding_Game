@@ -1,0 +1,75 @@
+{
+  "id": "v1-camp",
+  "name": "城門前的營地",
+  "background": "level_camp_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "##########",
+    "#..##..#.#",
+    "#........#",
+    "#..#..##.#",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 3, "health": 100 },
+  "enemies": [
+    {
+      "id": "thief",
+      "name": "盜賊",
+      "health": 120,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[5, 3]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "strong",
+      "look": "thief",
+      "smoke": { "at": [80, 40], "turns": 2, "cells": [[1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3]] },
+      "surrender": true
+    }
+  ],
+  "goal": { "x": 8, "y": 3 },
+  "gearChest": { "items": ["gloves_leather"] },
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打贏盜賊，再走到紅色寶箱",
+  "hints": [
+    "盜賊會丟煙霧彈躲起來。看不到時，enemy 是 None。",
+    "用 if enemy: 判斷，看得到才打，看不到就往右走。",
+    "盜賊出手前會先預備。打一下就後退一步，或舉盾，再繼續打。"
+  ],
+  "failTips": {
+    "lost": ["盜賊出手前會先預備，後退一步就打不到你", "村莊商店的木盾、皮帽、生命藥水會有幫助"]
+  },
+  "reward": { "gold": 20 },
+  "shows": ["if"],
+  "intro": [
+    ["*", "離城堡只剩一小段路。天黑了，先休息一下。"],
+    ["thief", "（小聲）寶箱一個、錢袋一個，嘿嘿……今天生意真好。"],
+    ["*", "喀嚓！有人踩斷了樹枝。"],
+    ["hero", "欸……你在做什麼？"],
+    ["thief", "我、我在幫你看守行李！"],
+    ["hero", "那你的手怎麼在我的錢袋裡？"],
+    ["thief", "呃……因為手很冷。看招！"]
+  ],
+  "outro": [
+    ["thief", "停停停，我認輸！錢袋還你！"],
+    ["hero", "身手這麼好，為什麼要偷東西？"],
+    ["thief", "我三天沒吃飯了。肚子一叫，就忍不住。"],
+    ["*", "勇者把麵包分成兩半，遞了一半過去。"],
+    ["thief", "嗯……從來沒有人「給」過我東西。"]
+  ],
+  "joins": {
+    "job": "thief", "yes": "一起走吧", "no": "先不用",
+    "accepted": [
+      ["hero", "要不要一起走？規則只有一條：不能再偷東西。"],
+      ["thief", "那開寶箱、拆陷阱呢？"],
+      ["hero", "這個可以！"],
+      ["thief", "成交！"]
+    ],
+    "declined": [["thief", "好吧。想找我的話，我會在村莊的酒館。喔……放心，我會付錢。"]]
+  },
+  "heroSpeaks": true,
+  "starterCode": "while True:\n    enemy = hero.findNearest()\n    hero.attackEnemy(enemy)\n",
+  "byJob": { "archer": { "starterCode": "while True:\n    enemy = hero.findNearest()\n    hero.shootArrow(enemy)\n" } }
+}

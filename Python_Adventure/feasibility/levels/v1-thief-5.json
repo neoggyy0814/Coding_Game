@@ -1,0 +1,37 @@
+{
+  "id": "v1-thief-5",
+  "name": "盜賊之路 5/6　會走路的石台",
+  "background": "thief5_background.webp",
+  "marks": "things",
+  "tiles": ["vvvvvvvvvv", "v.vvvvvvvv", "vvvvvvvv.v", "v.vvvv#v.!", "v.vvvvvvvv", "vvvvvvvvvv"],
+  "hero": { "x": 1, "y": 3, "health": 95 },
+  "enemies": [],
+  "goal": { "x": 1, "y": 4 },
+  "lamps": [[0.55, 0.42], [9.45, 0.42]],
+  "win": "reach",
+  "goalLock": "piggy",
+  "chests": [{"id": "piggy", "x": 8, "y": 2, "lock": "magic", "look": "piggy", "alarm": true, "item": "shoes_upgraded"}],
+  "coins": [{"x": 1, "y": 1, "kind": "pouch"}],
+  "platforms": [
+    { "id": "p1", "a": [3, 3], "b": [5, 3], "start": 0, "stay": 2, "move": 1, "after": {"a": [5, 3], "b": [3, 3], "stay": 1, "move": 1} },
+    { "id": "p2", "a": [3, 1], "b": [5, 1], "start": 1.5, "stay": 2, "move": 1, "after": {"a": [5, 1], "b": [3, 1], "stay": 1, "move": 1} },
+    { "id": "p3", "a": [7, 1], "b": [7, 3], "start": 0, "stay": 2, "move": 1, "after": {"a": [7, 3], "b": [7, 1], "stay": 1, "move": 1} }
+  ],
+  "obstacles": { "^": {"damage": 50} },
+  "maxLines": 24,
+  "strictLines": true,
+  "failTips": { "maxLines": "盜賊動作要快！這關最多 {max} 行，你寫了 {lines} 行。" },
+  "only": "thief",
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打開對岸的大寶箱，再回到門口",
+  "hints": [
+    "先寫 hero.waitMoment(12)，看清楚石台什麼時候停、停多久。",
+    "跳躍會往面對的方向跳。轉向寫 hero.lookAt(\"up\")，不花時間。",
+    "警報響了以後，石台停的時間變短。不用急，算好再跳。"
+  ],
+  "reward": { "gold": 20 },
+  "shows": ["lookAt", "jumpForward"],
+  "uses": { "items": ["shoes_normal"] },
+  "starterCode": ""
+}

@@ -1,0 +1,6 @@
+{
+  "說明": "敵人外觀（關卡檔的 look）使用哪一個角色說明檔。要換回暫用圖：小哥布林把 goblin 改成 goblin_draft，強壯哥布林把 goblin_strong 改成 goblin，大哥布林把 hobgoblin 改成 goblin_big_draft。",
+  "looks": { "slime": "slime", "slime_blue": "slime_blue", "goblin": "goblin", "goblin_strong": "goblin_strong", "goblin_big": "hobgoblin", "goblin_big_pants": "hobgoblin_pants", "goblin_archer": "goblin_archer", "troll": "troll", "thief": "thief", "golem_mini": "golem_mini", "golem": "golem" },
+  "手持說明": "敵人手上的武器，代號見 equipment.json。",
+  "held": { "thief": { "sword": "held_dagger" } }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "v1-09c-2",
+  "name": "討伐哥布林 2/5",
+  "background": "level09c_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": { "x": 4, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "g1",
+      "name": "哥布林",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[1, 2]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "g2",
+      "name": "哥布林",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[7, 3]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "g3",
+      "name": "哥布林",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[5, 4]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    }
+  ],
+  "goal": { "x": 8, "y": 1 },
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打倒 3 隻哥布林，再走到出口",
+  "hints": [
+    "這次哥布林從左右兩邊來，先打最近的。"
+  ],
+  "starterCode": "enemy = hero.findNearest()\nhero.attackEnemy(enemy)\n",
+  "byJob": { "archer": { "starterCode": "enemy = hero.findNearest()\nhero.shootArrow(enemy)\n" } }
+}

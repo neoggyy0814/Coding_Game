@@ -1,0 +1,46 @@
+{
+  "id": "v1-06",
+  "name": "第六關　路口的哨兵",
+  "background": "level06_draft.webp",
+  "tiles": [
+    "##########",
+    "##########",
+    "##########",
+    "#........#",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 3, "health": 100 },
+  "enemies": [
+    {
+      "id": "Gobu",
+      "name": "Gobu",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [
+        [5, 3]
+      ],
+      "chase": false,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    }
+  ],
+  "goal": { "x": 8, "y": 3 },
+  "coins": [{ "x": 8, "y": 3, "kind": "pile" }],
+  "timeLimitSeconds": 60,
+  "objective": "打倒 Gobu，走到出口",
+  "hints": ["名字要放在引號裡：hero.attackEnemy(\"Gobu\")", "一下打不倒，要打兩下。"],
+  "reward": {
+    "gold": 20
+  },
+  "uses": { "items": ["sword_wood"] },
+  "intro": [
+    ["Gobu", "我 Gobu 才不會睡著……"],
+    ["hero", "原來他叫 Gobu！"]
+  ],
+  "named": true,
+  "hidden": ["findNearest"],
+  "starterCode": "# 剛才偷聽到，他叫 Gobu\n"
+}

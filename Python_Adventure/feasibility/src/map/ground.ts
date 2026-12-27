@@ -2,7 +2,7 @@
  * 世界地圖的地面：在草地上依道路資料貼出石板路，新增關卡時不必重做圖片。
  * 地面切成一段一段，看到時才畫。
  */
-import { roadPoint, type Road, type WorldRoute } from './route.ts';
+import { roadPoint, type MapNode, type Road, type WorldRoute } from './route.ts';
 
 /** 地面的寬度與每段路的長度，單位與關卡資料的 x 相同 */
 export const GROUND_WIDTH = 2400;
@@ -12,6 +12,8 @@ export const GROUND_RESOLUTION = 1.5;
 const ROW = PIXELS_PER_ROW * GROUND_RESOLUTION;
 /** 保留幾段畫好的地面；畫面上同時看得到約五段 */
 const KEEP = 9;
+/** 貼石板時，每一點往前後各看幾倍的間距 */
+const BAND = 4;
 
 export class Ground {
   private readonly grass: ImageBitmap;
@@ -20,6 +22,7 @@ export class Ground {
   /** 彎曲方式相同的道路共用一張圖 */
   private readonly roads = new Map<string, HTMLCanvasElement>();
   private readonly strips = new Map<number, HTMLCanvasElement>();
+  private hidden: ReadonlySet<MapNode> = new Set();
 
   constructor(grass: ImageBitmap, stones: ImageBitmap, route: WorldRoute) {
     this.grass = grass;
@@ -28,6 +31,12 @@ export class Ground {
     ctx.drawImage(stones, 0, 0);
     this.tile = ctx.getImageData(0, 0, stones.width, stones.height);
     for (const road of route.roads) this.roadImage(road); // 先畫好，走動時才不會停頓
+  }
+
+  /** 通往這些地方的路先不畫 */
+  hide(nodes: ReadonlySet<MapNode>): void {
+    this.hidden = nodes;
+    this.strips.clear();
   }
 
   /** 第 index 段地面，涵蓋第 index～index+1 段路，圖的上緣較遠 */
@@ -51,6 +60,7 @@ export class Ground {
     for (let x = 0; x < canvas.width; x += grass.width) ctx.drawImage(grass, x, -piece * ROW);
     const margin = tile.width / 2;
     for (const road of this.route.roads) {
+      if (this.hidden.has(road.to) || this.hidden.has(road.from)) continue;
       if (road.from.row > index + 1.5 || road.to.row < index - 0.5) continue;
       const left = (GROUND_WIDTH / 2 + Math.min(road.from.x, road.to.x)) * GROUND_RESOLUTION - margin;
       ctx.drawImage(this.roadImage(road), Math.round(left), (index + 1 - road.to.row) * ROW - margin);
@@ -96,8 +106,15 @@ function bendTile(tile: ImageData, road: Road): HTMLCanvasElement {
     const [p, next] = [at(i / steps), at((i + 1) / steps)];
     const step = Math.hypot(next.x - p.x, next.y - p.y);
     const [forwardX, forwardY] = [(next.x - p.x) / step, (next.y - p.y) / step];
+    // 離這一點最近的像素都在道路的垂直方向附近，只看這一條；兩端的外側沒有別的點，要看整塊
+    const band = i === 0 || i === steps - 1 ? Infinity : step * BAND;
     for (let y = Math.max(0, Math.ceil(p.y - margin)); y < Math.min(canvas.height, p.y + margin); y++) {
-      for (let x = Math.max(0, Math.ceil(p.x - margin)); x < Math.min(canvas.width, p.x + margin); x++) {
+      const [near, far] = [(-band - (y - p.y) * forwardY) / forwardX, (band - (y - p.y) * forwardY) / forwardX].sort((a, b) => a - b) as [number, number];
+      const flat = Math.abs(forwardX) < 1e-6 || band === Infinity;
+      if (flat && Math.abs((y - p.y) * forwardY) > band) continue;
+      const left = Math.max(0, Math.ceil(flat ? p.x - margin : Math.max(p.x - margin, p.x + near)));
+      const right = Math.min(canvas.width, flat ? p.x + margin : Math.min(p.x + margin, p.x + far + 1));
+      for (let x = left; x < right; x++) {
         const [dx, dy] = [x - p.x, y - p.y];
         const distance = dx * dx + dy * dy;
         const pixel = y * canvas.width + x;

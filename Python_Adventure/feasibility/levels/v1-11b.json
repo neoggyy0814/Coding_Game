@@ -1,0 +1,56 @@
+{
+  "id": "v1-11b",
+  "name": "第十一關 B　射箭的哥布林",
+  "background": "level11b_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#.#####.##",
+    "#.#####.##",
+    "#.........",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "goblin_archer1",
+      "name": "哥布林弓手",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[8, 1]],
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin_archer",
+      "bow": { "range": 5 }
+    }
+  ],
+  "goal": { "x": 9, "y": 4 },
+  "coins": [
+    { "x": 4, "y": 1, "kind": "pile" },
+    { "x": 6, "y": 1, "kind": "pile" },
+    { "x": 9, "y": 4, "kind": "pile" }
+  ],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打倒哥布林弓手，再走到出口",
+  "hints": [
+    "上面的走道很窄，箭來了沒地方躲。踩到盾牌圖案的地磚，就用 hero.shieldBlock() 舉盾。",
+    "舉盾時要面向弓手。往右走過去時，本來就面向右邊。",
+    "沒有盾牌？下面那條路有牆擋著，箭射不到。走到弓手旁邊再打。"
+  ],
+  "reward": {
+    "gold": 20
+  },
+  "uses": { "items": ["shield_wood"] },
+  "intro": [
+    ["goblin_archer1", "站住！再過來我就射你！"],
+    ["hero", "你先站住，我再站住。"],
+    ["*", "上面的走道好窄，牆上插滿了箭。地上有幾塊畫著盾牌的磚。"]
+  ],
+  "outro": [
+    ["goblin_archer1", "別打了，我只是負責射的……"]
+  ],
+  "starterCode": "# 上面有錢堆，也有箭；下面比較遠，但是安全\n"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "v1-thief-6",
+  "name": "盜賊之路 6/6　拿了就跑",
+  "background": "thief6_background.webp",
+  "marks": "things",
+  "tiles": ["##########", "##########", "#.....^^.!", "#.....^^.!", "##########", "##########"],
+  "hero": { "x": 1, "y": 2, "health": 95 },
+  "enemies": [
+    { "id": "golem1", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[5, 2]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" },
+    { "id": "golem2", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[5, 3]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" },
+    { "id": "golem3", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[4, 2]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" }
+  ],
+  "goal": { "x": 8, "y": 2 },
+  "alarmed": true,
+  "lamps": [[0.5, 0.55], [3, 0.62]],
+  "smokeTip": [["*", "這關需要用到煙霧彈躲避敵人，記得是 40 金幣。"]],
+  "win": "reach",
+  "coins": [{"x": 3, "y": 3, "kind": "pouch"}, {"x": 4, "y": 3, "kind": "pouch"}, {"x": 8, "y": 3, "kind": "pouch"}],
+  "obstacles": { "^": {"damage": 50} },
+  "maxLines": 9,
+  "strictLines": true,
+  "failTips": { "maxLines": "盜賊動作要快！這關最多 {max} 行，你寫了 {lines} 行。" },
+  "only": "thief",
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "躲開守衛，逃到出口",
+  "hints": [
+    "打不贏的，想辦法逃。先讓守衛靠近，再丟煙霧彈，從旁邊溜過去。",
+    "煙霧彈只能撐 2 回合，來不及解除陷阱。",
+    "飛翔鞋可以寫 hero.jumpPosition(x, y)，跳到 3 格內的座標。"
+  ],
+  "reward": { "gold": 20 },
+  "shows": ["smoke"],
+  "intro": [["mage", "守衛醒了！快跑！"], ["thief", "這種時候，就要靠煙霧彈了。"]],
+  "outro": [["mage", "全部都拿出來了！那個……可以留一枚給我買草莓嗎？"], ["thief", "給你。這次是我「給」別人東西。"]],
+  "starterCode": ""
+}

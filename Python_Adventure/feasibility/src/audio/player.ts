@@ -2,6 +2,9 @@
  * 音樂與音效的播放。瀏覽器規定使用者操作過畫面才能出聲，因此第一次點擊或按鍵後才開始。
  * 尚未製作的音效沒有檔案，播放時直接略過。
  */
+import { SYNTH, SYNTH_RATE } from './synth.ts';
+import VOICE_LINES from './voice-lines.json';
+
 export type Music = 'equip' | 'level' | 'battle_light' | 'battle_heroic' | 'world';
 export type Jingle = 'clear' | 'fail';
 export interface SoundSettings { music: number; effects: number; muted: boolean }
@@ -15,6 +18,10 @@ const LOOPS: Record<Music, [number, number]> = {
   world: [0.5, 50.155167],
 };
 const FADE_SECONDS = 0.5;
+/** 有人說話時，警報聲剩下幾成 */
+const DUCKED = 0.2;
+/** 警報先響一下，廣播才說話（秒） */
+const BROADCAST_DELAY = 0.5;
 const SETTINGS_KEY = 'python-adventure-sound';
 const DEFAULTS: SoundSettings = { music: 0.5, effects: 0.8, muted: false };
 
@@ -32,18 +39,29 @@ function loadSettings(): SoundSettings {
   } catch { return { ...DEFAULTS }; }
 }
 
+/** 誰說了哪一句 */
+export type Spoken = [who: string, text: string];
+/** 同一句話由不同的人說，語音不一樣；沒有語音時為 undefined */
+export const voiceOf = ([who, text]: Spoken): string | undefined => (VOICE_LINES as Record<string, Record<string, string>>)[who]?.[text];
+
 export class AudioPlayer {
   readonly settings = loadSettings();
   private context: AudioContext | null = null;
   private musicVolume!: GainNode;
   private effectVolume!: GainNode;
+  /** 警報聲另外接一段，有人說話時才能壓低 */
+  private sirenVolume!: GainNode;
   private readonly buffers = new Map<string, Promise<AudioBuffer>>();
   /** 目前想播的音樂；載入完成時若已改變就不播 */
   private wanted: Music | null = null;
   private current: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   /** 正在說或等著說的台詞；同一時間只說一句 */
   private line: { source: AudioBufferSourceNode | null } | null = null;
-  private ducked = false;
+  private ambience: { name: string; source: AudioBufferSourceNode } | null = null;
+  /** 正在說的是不是劇情對話 */
+  private telling = false;
+  /** 這一關會說的話 */
+  private soon: Spoken[] = [];
   private readonly lastVariant = new Map<string, string>();
 
   constructor() {
@@ -67,19 +85,41 @@ export class AudioPlayer {
     this.effectVolume = this.context.createGain();
     this.musicVolume.connect(this.context.destination);
     this.effectVolume.connect(this.context.destination);
+    this.sirenVolume = this.context.createGain();
+    this.sirenVolume.connect(this.effectVolume);
     this.applyVolume();
-    // 音效很小，先全部備妥，第一次觸發才不會延遲；音樂要播時才載入
-    for (const name of Object.keys(audioUrls)) if (!name.startsWith('bgm_')) this.load(name).catch(() => {});
+    // 音效很小，先全部備妥，第一次觸發才不會延遲；音樂與語音要播時才載入
+    for (const name of Object.keys(audioUrls)) if (!/^(bgm|voice)_/.test(name)) this.load(name).catch(() => {});
+    this.prepare(this.soon);
     if (this.wanted) void this.startMusic(this.wanted);
   }
 
   private load(name: string): Promise<AudioBuffer> {
     let buffer = this.buffers.get(name);
     if (!buffer) {
-      buffer = fetch(audioUrls[name]!).then((r) => r.arrayBuffer()).then((data) => this.context!.decodeAudioData(data));
+      buffer = SYNTH[name] ? Promise.resolve(this.synthesize(name)) : fetch(audioUrls[name]!).then((r) => r.arrayBuffer()).then((data) => this.context!.decodeAudioData(data));
       this.buffers.set(name, buffer);
     }
     return buffer;
+  }
+
+  private synthesize(name: string): AudioBuffer {
+    const wave = SYNTH[name]!();
+    const buffer = this.context!.createBuffer(1, wave.length, SYNTH_RATE);
+    buffer.getChannelData(0).set(wave);
+    return buffer;
+  }
+
+  /** 循環的背景音效，例如警報；跟著音效的音量與靜音。null 為停止 */
+  ambient(name: string | null): void {
+    if (this.ambience?.name === name || (!name && !this.ambience) || !this.context) return;
+    this.ambience?.source.stop();
+    this.ambience = null;
+    if (!name) return;
+    const source = this.source(this.synthesize(name), this.sirenVolume);
+    source.loop = true;
+    source.start();
+    this.ambience = { name, source };
   }
 
   change(settings: Partial<SoundSettings>): void {
@@ -92,27 +132,29 @@ export class AudioPlayer {
     if (!this.context) return;
     const { music, effects, muted } = this.settings;
     const now = this.context.currentTime;
-    this.musicVolume.gain.setTargetAtTime(muted ? 0 : music * (this.ducked ? 0.4 : 1), now, 0.05);
+    this.musicVolume.gain.setTargetAtTime(muted ? 0 : music, now, 0.05);
     this.effectVolume.gain.setTargetAtTime(muted ? 0 : effects, now, 0.02);
   }
 
-  /** 暫停播放時降低音樂 */
-  duck(ducked: boolean): void {
-    if (this.ducked === ducked) return;
-    this.ducked = ducked;
-    this.applyVolume();
-  }
-
-  /** 同名音效有多個版本時隨機播放，但不連續重複 */
-  play(name: string): void {
+  /** 同名音效有多個版本時隨機播放，但不連續重複；volume 為相對音量 */
+  play(name: string, volume = 1): void {
     if (name.startsWith('voice_')) { this.speak(name); return; }
     if (!this.context || this.settings.muted) return;
-    const all = Object.keys(audioUrls).filter((key) => key === name || (key.startsWith(`${name}_`) && /^\d+$/.test(key.slice(name.length + 1))));
+    const all = [...Object.keys(SYNTH), ...Object.keys(audioUrls)].filter((key) => key === name || (key.startsWith(`${name}_`) && /^\d+$/.test(key.slice(name.length + 1))));
     if (all.length === 0) return;
     const choices = all.length > 1 ? all.filter((key) => key !== this.lastVariant.get(name)) : all;
     const key = choices[Math.floor(Math.random() * choices.length)]!;
     this.lastVariant.set(name, key);
-    this.load(key).then((buffer) => this.source(buffer, this.effectVolume).start(), () => {});
+    this.load(key).then((buffer) => {
+      let target: AudioNode = name === 'alarm' ? this.sirenVolume : this.effectVolume;
+      if (volume !== 1) {
+        const gain = this.context!.createGain();
+        gain.gain.value = volume;
+        gain.connect(this.effectVolume);
+        target = gain;
+      }
+      this.source(buffer, target).start();
+    }, () => {});
   }
 
   /** 勇者說一句台詞，會取代還沒說完的上一句；delay 為等待的秒數 */
@@ -126,13 +168,42 @@ export class AudioPlayer {
       if (this.line !== line) return; // 載入期間已改說別句或停止
       line.source = this.source(buffer, this.effectVolume);
       line.source.start(start);
+      this.duck(Math.max(start, this.context!.currentTime));
+      line.source.onended = () => { if (this.line === line) this.hush(); };
     }, () => {});
   }
 
   /** 立即停止說話 */
   hush(): void {
-    this.line?.source?.stop();
+    if (!this.line) return;
+    this.line.source?.stop();
     this.line = null;
+    this.duck(null);
+  }
+
+  /** 從 start 開始壓低警報聲；null 為恢復 */
+  private duck(start: number | null): void {
+    const { gain } = this.sirenVolume;
+    const now = this.context!.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(start === null ? 1 : DUCKED, start ?? now, 0.05);
+  }
+
+  /** 對話換到這一句：停掉上一句，有語音就說；沒有語音的只有字幕。null 為對話結束 */
+  tell(line: Spoken | null): void {
+    const name = line ? voiceOf(line) : undefined;
+    if (name) this.speak(name, name === 'voice_alarm_1' ? BROADCAST_DELAY : 0);
+    else if (this.telling) this.hush();
+    this.telling = name !== undefined;
+  }
+  /** 先載入這幾句的語音，說的時候才不會慢 */
+  prepare(lines: Spoken[]): void {
+    this.soon = lines;
+    if (!this.context) return; // 還不能出聲，第一次點擊後再載入
+    for (const line of lines) {
+      const name = voiceOf(line);
+      if (name) this.load(name).catch(() => {});
+    }
   }
 
   private source(buffer: AudioBuffer, target: AudioNode): AudioBufferSourceNode {

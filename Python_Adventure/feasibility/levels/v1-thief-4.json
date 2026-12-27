@@ -1,0 +1,28 @@
+{
+  "id": "v1-thief-4",
+  "name": "盜賊之路 4/6　睡不著的守衛",
+  "background": "thief4_background.webp",
+  "marks": "things",
+  "tiles": ["##########", "########.#", "#........!", "########.#", "##########", "##########"],
+  "hero": { "x": 1, "y": 2, "health": 95 },
+  "enemies": [
+    { "id": "golem1", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[4, 2]], "attack": "instant", "speed": "extreme", "look": "golem_mini" },
+    { "id": "golem2", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[7, 2]], "attack": "instant", "speed": "extreme", "look": "golem_mini" }
+  ],
+  "goal": { "x": 8, "y": 3 },
+  "chests": [{"id": "chest1", "x": 8, "y": 1, "lock": "magic"}],
+  "lentPotions": { "smoke": 2 },
+  "obstacles": { "^": {"damage": 50} },
+  "maxLines": 10,
+  "strictLines": true,
+  "failTips": { "maxLines": "盜賊動作要快！這關最多 {max} 行，你寫了 {lines} 行。" },
+  "only": "thief",
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "關掉兩個小魔像，走到出口",
+  "hints": ["硬打一定會輸。小魔像的開關在背後，要趁牠看不到你的時候靠近。", "hero.useItem(\"smoke\") 之後馬上攻擊，一下就能關掉牠。", "攻擊之後就會現身，下一個要再躲一次。"],
+  "reward": { "gold": 20 },
+  "shows": ["smoke"],
+  "intro": [["mage", "對了，走廊有兩個小魔像。它們從來不睡覺。"], ["thief", "那要怎麼關掉？"], ["mage", "開關在背後。這兩個煙霧彈借你，不用還。"]],
+  "starterCode": ""
+}

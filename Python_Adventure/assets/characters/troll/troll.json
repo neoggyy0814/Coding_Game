@@ -1,0 +1,19 @@
+{
+  "source": "Art_Assets/delivery/troll_v01",
+  "frameWidth": 400,
+  "frameHeight": 400,
+  "anchor": { "x": 0.5, "y": 0.922 },
+  "heightInTiles": 3,
+  "bulk": 1.85,
+  "charged": 1.15,
+  "face": "troll_face.webp",
+  "animations": {
+    "idle": { "right": { "image": "troll_idle_right_sheet_400.webp", "frames": 4, "fps": 4 } },
+    "alert": { "right": { "image": "troll_alert_right_sheet_400.webp", "frames": 2, "ticks": 10 } },
+    "walk": { "right": { "image": "troll_walk_right_sheet_400.webp", "frames": 6, "stride": 0.5062 } },
+    "prepare": { "right": { "image": "troll_prepare_right_sheet_400.webp", "frames": 3, "ticks": 12 } },
+    "attack": { "right": { "image": "troll_attack_right_sheet_400.webp", "frames": 3, "ticks": 5, "order": [1, 1, 2] } },
+    "hurt": { "right": { "image": "troll_hurt_right_sheet_400.webp", "frames": 2, "ticks": 5 } },
+    "dead": { "right": { "image": "troll_defeat_right_sheet_400.webp", "frames": 5, "ticks": 12 } }
+  }
+}

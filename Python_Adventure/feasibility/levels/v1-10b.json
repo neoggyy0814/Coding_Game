@@ -1,0 +1,83 @@
+{
+  "id": "v1-10b",
+  "name": "第十關 B　荊棘迷宮",
+  "background": "level10b_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#.#...!..#",
+    "#.#.#.#.##",
+    "#...#.!.##",
+    "#.###.#.##",
+    "#...!...##"
+  ],
+  "hero": { "x": 1, "y": 1, "health": 100 },
+  "enemies": [
+    {
+      "id": "goblin1",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[3, 2]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "goblin_strong"
+    },
+    {
+      "id": "goblin2",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[5, 3]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "goblin_strong"
+    },
+    {
+      "id": "goblin3",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[7, 3]],
+      "attack": "instant",
+      "speed": "strong",
+      "look": "goblin_strong"
+    }
+  ],
+  "goal": { "x": 8, "y": 1 },
+  "gearChest": { "items": ["shield_wood"] },
+  "coins": [],
+  "chests": [
+    {
+      "id": "chest1",
+      "x": 3,
+      "y": 5
+    }
+  ],
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "打倒三隻強壯哥布林，走到出口。寶箱要不要拿，自己決定",
+  "hints": [
+    "帶刺的牆撞到會受傷，要繞過去。",
+    "走到寶箱旁邊，用 chest = hero.findItem() 找到它，再用 hero.openChest(chest) 打開。",
+    "哥布林守著轉角，不會追過來。打一下就退一步，再繼續打。"
+  ],
+  "failTips": {
+    "lost": ["敵人出手前，躲開一格就打不到你", "村莊商店的木盾、皮帽、生命藥水會有幫助"]
+  },
+  "reward": {
+    "gold": 30
+  },
+  "uses": { "keys": 1 },
+  "intro": [
+    ["*", "上一關寶箱裡的鑰匙，上面全是鐵鏽。"],
+    ["hero", "有鑰匙，就一定有寶箱！"]
+  ],
+  "outro": [
+    ["hero", "下次迷宮可以少一點刺嗎？"]
+  ],
+  "starterCode": "hero.moveDown(2)\n"
+}

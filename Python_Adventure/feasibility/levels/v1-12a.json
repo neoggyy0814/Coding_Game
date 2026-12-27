@@ -1,0 +1,106 @@
+{
+  "id": "v1-12a",
+  "name": "第十二關 A　巨魔的城門",
+  "background": "level12a_background_v02_1280.webp",
+  "tiles": [
+    "##########",
+    "#........#",
+    "#........#",
+    "#........#",
+    "#........#",
+    "##########"
+  ],
+  "hero": { "x": 2, "y": 2, "health": 100 },
+  "enemies": [
+    {
+      "id": "troll1",
+      "name": "巨魔",
+      "health": 140,
+      "damage": 30,
+      "defense": 0,
+      "patrol": [[7, 2]],
+      "chase": true,
+      "attack": "instant",
+      "speed": "boss",
+      "charge": {
+        "after": 2,
+        "damage": 50
+      },
+      "look": "troll",
+      "surrender": true
+    }
+  ],
+  "goal": { "x": 8, "y": 4 },
+  "win": "defeat",
+  "coins": [],
+  "timeLimitSeconds": 120,
+  "objective": "打倒守城門的巨魔",
+  "hints": [
+    "巨魔打兩次以後會蓄力，下一次特別痛，要先躲開。",
+    "看動作算次數：先打幾下，什麼時候退一步，退完再打幾下？",
+    "打、打、打、退、打，再從頭重複，試試看！"
+  ],
+  "reward": {
+    "gold": 50
+  },
+  "shows": ["canCast"],
+  "uses": { "items": ["gloves_leather"] },
+  "intro": [
+    ["troll1", "城門是我的！想過去，先吃我一拳！"],
+    ["hero", "哇，好危險……要看準時機再出手。"]
+  ],
+  "outro": [
+    ["troll1", "你是不是拿我當沙包？"],
+    ["hero", "切磋一下嘛，別生氣！"]
+  ],
+  "questChest": {
+    "x": 8.9, "y": 1, "front": [8, 1], "ceremony": [8, 3],
+    "job": "hero", "learn": "holyslash",
+    "seen": "fairy-saved", "paid": "troll-gold", "gold": 500,
+    "intro": [
+      ["troll1", "城門是我的！想過去，先吃我一拳！"],
+      { "act": "stir" },
+      ["*", "巨魔身後的彩色寶箱，輕輕晃了一下。"],
+      ["unknown", "唔……唔唔！"],
+      ["hero", "寶箱裡有聲音？"],
+      ["troll1", "沒、沒有！那是我的肚子在叫！"]
+    ],
+    "outro": [
+      ["troll1", "哎喲，我認輸！別打了！"],
+      ["hero", "寶箱裡到底關著誰？"],
+      { "move": { "troll1": [5, 3] } },
+      { "act": "open" },
+      ["*", "一道小小的光，從寶箱裡飛了出來！"],
+      { "act": "fairy" },
+      ["fairy", "得救了！裡面都是臭襪子的味道！"],
+      ["hero", "咦……會說話的螢火蟲？"],
+      ["fairy", "我是小妖精！女神派我去找真正的勇者，半路被巨魔抓走了。"],
+      ["troll1", "我以為是小夜燈嘛……我晚上怕黑。"],
+      ["fairy", "謝謝你救了我！你得到女神的認可了。把劍舉起來！"],
+      { "act": "light" },
+      ["*", "女神的光落在劍上。勇者學會了「聖光斬」！"],
+      { "act": "learn" },
+      ["fairy", "用過一次，要等 3 回合才能再用。別急著一直放喔！"],
+      ["hero", "可是，沒有這招我也打贏了耶。"],
+      ["fairy", "所以才有資格學呀！"],
+      { "act": "leave" },
+      ["troll1", "門開著啦，自己進去。"],
+      ["hero", "早說嘛！"]
+    ],
+    "goldOutro": [
+      ["troll1", "哎喲，我認輸！那箱金幣給你，別再打了。"],
+      { "move": { "troll1": [5, 3] } },
+      { "act": "gold" },
+      ["troll1", "門開著啦，自己進去。"],
+      ["hero", "早說嘛！"]
+    ]
+  },
+  "byJob": {
+    "warrior": { "moreHints": ["戰吼還能不能用，可以問 hero.canCast(\"warcry\")。"] },
+    "archer": { "moreHints": ["貼著打會輸。蓄力時往旁邊躲開，再回來打。"] },
+    "thief": { "moreHints": ["巨魔打兩次後會用力打，那時先後退一步。"] },
+    "monk": { "moreHints": ["受傷了可以用 hero.castSkill(\"heal\")，先問 hero.canCast(\"heal\")。"] },
+    "mage": { "moreHints": ["站遠一點放 hero.castSkill(\"fireball\", enemy)，牠靠近了就先躲開。"] }
+  },
+  "starterCode": "while True:\n    enemy = hero.findNearest()\n    hero.attackEnemy(enemy)\n"
+}

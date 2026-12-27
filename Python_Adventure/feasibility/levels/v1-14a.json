@@ -1,0 +1,45 @@
+{
+  "id": "v1-14a",
+  "name": "停電的魔法塔",
+  "background": "level14a_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    "#..#...#.#",
+    "##.#.#.#.#",
+    "##.#.#.#.#",
+    "##...#...#",
+    "##########"
+  ],
+  "fog": true,
+  "hero": { "x": 1, "y": 1, "health": 100 },
+  "enemies": [
+    { "id": "strong1", "name": "強壯哥布林", "health": 40, "damage": 35, "defense": 0, "patrol": [[4, 1]], "attack": "instant", "chase": true, "scale": 1.2, "speed": "strong", "look": "goblin" },
+    { "id": "strong2", "name": "強壯哥布林", "health": 40, "damage": 35, "defense": 0, "patrol": [[6, 4]], "attack": "instant", "chase": true, "scale": 1.2, "speed": "strong", "look": "goblin" },
+    { "id": "goblin1", "name": "哥布林", "health": 20, "damage": 12, "defense": 0, "patrol": [[8, 2]], "attack": "instant", "speed": "normal", "look": "goblin" }
+  ],
+  "goal": { "x": 8, "y": 1 },
+  "gearChest": { "items": ["ring_power"] },
+  "fullHealthBonus": 30,
+  "timeLimitSeconds": 120,
+  "objective": "照亮魔法塔，打倒所有敵人，走到寶箱",
+  "hints": [
+    "太暗了！hero.castSkill(\"light\") 可以照亮附近 6 格。先看清楚，再寫要怎麼走。",
+    "敵人要出招時，enemy.preparing 會是 True。看到了就退一步。",
+    "退的方向要是走過來的路，不然會撞牆。"
+  ],
+  "reward": { "gold": 50 },
+  "uses": { "items": ["gloves_leather", "scroll_light"] },
+  "heroSpeaks": ["mage"],
+  "intro": [
+    ["mage", "停電，啊……不對，魔力都被草莓吸走了。"],
+    ["hero", "什麼都看不到。"],
+    ["mage", "小心腳邊，我把書放得到處都是。"]
+  ],
+  "outro": [
+    ["*", "寶箱裡有一枚力量戒指。"],
+    ["mage", "原來戒指在這裡！我找了它兩年。"]
+  ],
+  "byJob": { "archer": { "moreHints": ["「設置」會把陷阱放在自己腳下，敵人踩到才有用。想想看，怎麼讓牠自己走過來？"] } },
+  "starterCode": "hero.castSkill(\"light\")\n"
+}

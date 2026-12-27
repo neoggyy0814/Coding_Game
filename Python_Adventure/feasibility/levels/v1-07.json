@@ -1,0 +1,60 @@
+{
+  "id": "v1-07",
+  "name": "第七關　轉角的兄弟",
+  "background": "level07_draft.webp",
+  "tiles": [
+    "##########",
+    "#......###",
+    "######.###",
+    "###....###",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 1, "health": 100 },
+  "enemies": [
+    {
+      "id": "Dodo",
+      "name": "Dodo",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [
+        [4, 1]
+      ],
+      "chase": false,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    },
+    {
+      "id": "Kiki",
+      "name": "Kiki",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [
+        [4, 3]
+      ],
+      "chase": false,
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin"
+    }
+  ],
+  "goal": { "x": 3, "y": 3 },
+  "coins": [{ "x": 3, "y": 3, "kind": "pile" }],
+  "timeLimitSeconds": 60,
+  "objective": "打倒 Dodo 和 Kiki，走到出口",
+  "hints": ["轉角後面的敵人還看不到，先走過去。", "名字不同，要看清楚打的是誰。"],
+  "reward": {
+    "gold": 20
+  },
+  "intro": [
+    ["Dodo", "Kiki，有人來嗎？"],
+    ["Kiki", "沒有啦，Dodo！"],
+    ["hero", "一個 Dodo，一個 Kiki。"]
+  ],
+  "named": true,
+  "hidden": ["findNearest"],
+  "starterCode": "# 一個叫 Dodo，一個叫 Kiki\n"
+}

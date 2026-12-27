@@ -1,0 +1,12 @@
+{
+  "說明": "關卡檔的暫用背景換成哪一張正式背景。刪掉一行，那一關就回到暫用背景。",
+  "official": {
+    "level02_draft.webp": "level02_background_1280.webp",
+    "level03_draft.webp": "level03_background_1280.webp",
+    "level04_draft.webp": "level04_background_1280.webp",
+    "level05_draft.webp": "level05_background_1280.webp",
+    "level06_draft.webp": "level06_background_1280.webp",
+    "level07_draft.webp": "level07_background_1280.webp",
+    "level08_draft.webp": "level08_background_1280.webp"
+  }
+}

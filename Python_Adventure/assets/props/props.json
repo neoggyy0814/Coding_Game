@@ -1,0 +1,30 @@
+{
+  "說明": "地圖物件的款式。width：整張圖在地圖上寬幾格；opened：打開之後的圖；look：外觀相近的款式寫相同的字，相鄰時會錯開。wall 以下為沒有背景圖的關卡所用的地形，height 為平躺在地上時的高（地圖格）；圖不存在時由程式畫。",
+  "chest": [
+    { "image": "chest_01.webp", "opened": "chest_open_01.webp", "width": 0.856 },
+    { "image": "chest_02.webp", "opened": "chest_open_02.webp", "width": 0.856 },
+    { "image": "chest_03.webp", "opened": "chest_open_03.webp", "width": 0.856 },
+    { "image": "chest_04.webp", "opened": "chest_open_04.webp", "width": 0.856 }
+  ],
+  "niche": [{ "image": "wall_niche_castle.webp", "width": 1.25 }],
+  "nicheTower": [{ "image": "wall_niche_tower.webp", "width": 1.25 }],
+  "piggy": [{ "image": "piggy_chest_closed.webp", "opened": "piggy_chest_open.webp", "width": 1.36 }],
+  "platform": [{ "image": "moving_platform.webp", "width": 1.25 }],
+  "lamp": [{ "image": "alarm_lamp_off.webp", "opened": "alarm_lamp_on.webp", "width": 0.76 }],
+  "gearChest": [{ "image": "chest_gear_closed.webp", "opened": "chest_gear_open.webp", "width": 0.856 }],
+  "spikedWall": [
+    { "image": "spiked_wall_01.webp", "width": 1.137, "look": "plain" },
+    { "image": "spiked_wall_02.webp", "width": 1.137 },
+    { "image": "spiked_wall_03.webp", "width": 1.137 },
+    { "image": "spiked_wall_04.webp", "width": 1.137, "look": "plain" }
+  ],
+  "wall": [
+    { "image": "tile_wall_01.webp", "width": 1.103 },
+    { "image": "tile_wall_02.webp", "width": 1.103 },
+    { "image": "tile_wall_03.webp", "width": 1.103 }
+  ],
+  "thorns": [{ "image": "tile_thorns.webp", "width": 1, "height": 1 }],
+  "trap": [{ "image": "tile_trap.webp", "width": 0.86, "height": 0.62 }],
+  "ownTrap": [{ "image": "tile_player_trap.webp", "width": 0.9, "height": 0.68 }],
+  "pit": [{ "image": "tile_pit.webp", "width": 1.06, "height": 0.8 }]
+}

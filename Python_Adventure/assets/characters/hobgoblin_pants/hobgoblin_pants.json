@@ -1,0 +1,73 @@
+{
+ "frameWidth": 400,
+ "frameHeight": 400,
+ "anchor": {
+  "x": 0.5,
+  "y": 0.922
+ },
+ "heightInTiles": 2.23,
+ "bulk": 1.45,
+ "top": 1.35,
+ "sheds": {
+  "tick": 10,
+  "back": 0.9,
+  "height": 1
+ },
+ "face": "hobgoblin_pants_face.webp",
+ "animations": {
+  "idle": {
+   "right": {
+    "image": "hobgoblin_pants_idle_right_sheet_400.webp",
+    "frames": 4,
+    "fps": 4
+   }
+  },
+  "alert": {
+   "right": {
+    "image": "hobgoblin_pants_alert_right_sheet_400.webp",
+    "frames": 2,
+    "ticks": 10
+   }
+  },
+  "walk": {
+   "right": {
+    "image": "hobgoblin_pants_walk_right_sheet_400.webp",
+    "frames": 6,
+    "stride": 0.4875
+   }
+  },
+  "prepare": {
+   "right": {
+    "image": "hobgoblin_pants_prepare_right_sheet_400.webp",
+    "frames": 3,
+    "ticks": 12
+   }
+  },
+  "attack": {
+   "right": {
+    "image": "hobgoblin_pants_attack_right_sheet_400.webp",
+    "frames": 3,
+    "ticks": 5,
+    "order": [
+     1,
+     1,
+     2
+    ]
+   }
+  },
+  "hurt": {
+   "right": {
+    "image": "hobgoblin_pants_hurt_right_sheet_400.webp",
+    "frames": 2,
+    "ticks": 5
+   }
+  },
+  "dead": {
+   "right": {
+    "image": "hobgoblin_pants_defeat_right_sheet_400.webp",
+    "frames": 5,
+    "ticks": 12
+   }
+  }
+ }
+}

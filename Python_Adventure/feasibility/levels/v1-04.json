@@ -1,0 +1,42 @@
+{
+  "id": "v1-04",
+  "name": "第四關　長長的路",
+  "background": "level04_draft.webp",
+  "tiles": [
+    "##########",
+    "#........#",
+    "####!###.#",
+    "##.......#",
+    "##########",
+    "##########"
+  ],
+  "hero": { "x": 1, "y": 1, "health": 100 },
+  "enemies": [],
+  "goal": { "x": 2, "y": 3 },
+  "coins": [
+    { "x": 3, "y": 1, "kind": "coin" },
+    { "x": 5, "y": 1, "kind": "coin" },
+    { "x": 7, "y": 1, "kind": "coin" },
+    { "x": 8, "y": 2, "kind": "coin" },
+    { "x": 7, "y": 3, "kind": "coin" },
+    { "x": 5, "y": 3, "kind": "coin" },
+    { "x": 3, "y": 3, "kind": "coin" },
+    { "x": 2, "y": 3, "kind": "pile" }
+  ],
+  "timeLimitSeconds": 60,
+  "objective": "走到發光的出口。括號裡填數字，就能一次走好幾步",
+  "hints": ["hero.moveRight(3) 會往右走 3 步。", "數一數，第一段路要走幾步？"],
+  "maxLines": 6,
+  "reward": {
+    "gold": 20
+  },
+  "intro": [
+    ["goblin", "小偷！把錢還來！"],
+    ["hero", "糟了，快跑！"]
+  ],
+  "failTips": {
+    "maxLines": "太慢了，被追上！試試一次走好幾步"
+  },
+  "hidden": ["attackEnemy", "findNearest"],
+  "starterCode": "# 括號裡的數字是步數\nhero.moveRight(3)\n"
+}

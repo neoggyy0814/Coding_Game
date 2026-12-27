@@ -1,0 +1,89 @@
+{
+  "id": "v1-13b",
+  "name": "第十三關 B　廚房的守衛",
+  "background": "level13b_background_1280.webp",
+  "marks": "goal",
+  "tiles": [
+    "##########",
+    ".........#",
+    "#.###.##.#",
+    "#.###.##.#",
+    "#........#",
+    "##########"
+  ],
+  "hero": {
+    "x": 1,
+    "y": 3,
+    "health": 100
+  },
+  "enemies": [
+    {
+      "id": "guard1",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[3, 1]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "guard2",
+      "name": "強壯哥布林",
+      "health": 160,
+      "damage": 50,
+      "defense": 0,
+      "patrol": [[7, 1]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "guard3",
+      "name": "強壯哥布林",
+      "health": 160,
+      "damage": 50,
+      "defense": 0,
+      "patrol": [[3, 4]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    },
+    {
+      "id": "guard4",
+      "name": "強壯哥布林",
+      "health": 40,
+      "damage": 35,
+      "defense": 0,
+      "patrol": [[7, 4]],
+      "attack": "instant",
+      "scale": 1.2,
+      "speed": "strong",
+      "look": "goblin"
+    }
+  ],
+  "goal": {
+    "x": 8,
+    "y": 3
+  },
+  "win": "reach",
+  "objective": "看清楚守衛，走到出口",
+  "chests": [{ "id": "chest1", "x": 0, "y": 1, "niche": true }],
+  "hints": [
+    "四隻守衛長得一樣，生命和攻擊可不一樣。",
+    "走到門邊，用 hero.castSkill(\"inspect\", enemy) 看清楚。觀察後要等 3 回合才能再用。",
+    "挑生命少的那一隻打，再走到出口。"
+  ],
+  "uses": {
+    "items": [
+      "glasses_near"
+    ]
+  },
+  "starterCode": "",
+  "timeLimitSeconds": 120,
+  "coins": []
+}

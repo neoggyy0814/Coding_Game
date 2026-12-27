@@ -1,0 +1,93 @@
+{
+  "說明": "城堡大廳的內容（暫定）。格式和 village.json 相同，另有：open 為 map 時回到世界地圖；hit 為可以點的範圍（左、上、寬、高），沒寫時就是圖的範圍；actor 為用動作圖畫的人物；before 為完成 needs 以前站的地方，這時不能點；moves 為說到第幾句（從 0 算）時，誰走到哪裡；invite 為問要不要一起走，答案不影響 event；person 為走到旁邊後談換人上場；joined-職業 為這個人已經加入；overlays 為疊在人物前後的景物。quests 為談國王的請託（內容在 quests.json），goals 的 quests-won、quests-open 為有謝禮還沒領、還有請託沒做；沒有 place 的不顯示箭頭；people 為在這裡加入的人，格式和 tavern.json 相同；met 為在哪裡、經過哪個事件認識。國王前的停留點是 (640,476)，再上去會擋住國王的腳。",
+  "background": "castle_background.webp",
+  "start": "gate",
+  "facing": "up",
+  "speakers": { "king": { "name": "國王", "face": "king_face.webp" }, "monk": { "name": "見習僧侶", "face": "face_monk.webp" } },
+  "people": [
+    {
+      "job": "monk", "after": "v1-12a", "met": { "place": "castle", "event": "castle-king" }, "starts": "從 9B 開始。",
+      "wear": { "body": "body_cloth", "main": "staff_wood", "accessory1": "amulet_adventurer" },
+      "gift": "得到木法杖。",
+      "yes": "那就一起走吧！", "no": "再想想",
+      "meet": [],
+      "swap": [["monk", "要換我上場嗎？"]],
+      "ready": [["monk", "我準備好了，隨時可以出發！還是你想自己上場？"]]
+    }
+  ],
+  "goals": [
+    { "when": "cook-calls", "text": "廚娘好像有辦法，去找她吧！", "place": "cook" },
+    { "unless": "castle-king", "text": "去見國王。", "place": "king" },
+    { "unless": "tower-story", "text": "國王有話跟你說。", "place": "king" },
+    { "when": "quests-won", "text": "國王準備了謝禮，去找國王領吧！", "place": "king" },
+    { "when": "tower-first", "text": "去北邊的魔法塔看看吧！國王的請託，有空再做。" },
+    { "when": "tower-next", "text": "去北邊的魔法塔看看吧！" },
+    { "when": "quests-open", "text": "國王有幾件事想請人幫忙，有空再去看看。不做也可以繼續冒險。" },
+    { "text": "多跟城堡裡的人聊聊，說不定有意外的收穫。" }
+  ],
+  "points": { "gate": [640, 640], "cross": [640, 560], "throne": [640, 540], "stall": [380, 520], "monk-side": [820, 500] },
+  "paths": [["gate", "cross"], ["cross", "throne"], ["cross", "stall"], ["cross", "monk-side"]],
+  "places": [
+    {
+      "id": "king", "name": "國王", "image": "king.webp", "at": [640, 360], "width": 96, "point": "throne",
+      "rules": [
+        {
+          "unless": "castle-king",
+          "say": [
+            ["king", "打敗巨魔的就是你？太好了！這三年我都只能走廚房後門。"],
+            ["hero", "咦……國王也走後門？"],
+            ["king", "咳！我有件重要的事想拜託你。"],
+            ["*", "柱子後面，有人偷偷探出頭來。"],
+            ["monk", "您、您好！我會恢復術！雖然，呃……只在盆栽上試過。"],
+            ["king", "這孩子把書都讀完了，卻從沒出過城。真正的本事，要在路上才學得到。"],
+            ["hero", "路上可能會有危險喔。"],
+            ["monk", "我會怕。可是有人受傷時，我更不想只站在旁邊看。"]
+          ],
+          "moves": { "3": { "place": "monk", "at": [946, 484] }, "4": { "place": "monk", "at": [900, 460] } },
+          "event": "castle-king",
+          "invite": { "job": "monk", "refused": [["king", "不急，這孩子會在這裡等你。"]] }
+        },
+        {
+          "unless": "tower-story",
+          "say": [
+            ["king", "說也奇怪，三年前的哥布林只到我膝蓋。後來史萊姆、哥布林，全都越長越大。"],
+            ["hero", "三年前發生了什麼事？"],
+            ["king", "北邊的魔法塔亮了一整晚。從那天起，連我的肚子也變大了。"],
+            ["hero", "嗯……那個應該是蛋糕的關係。"],
+            ["king", "咳！總之，你可以去塔那邊看看嗎？"]
+          ],
+          "grumble": true,
+          "event": "tower-story",
+          "quests": true
+        },
+        { "quests": true }
+      ]
+    },
+    {
+      "id": "stall", "name": "城堡商店", "icon": "icon_shop.webp", "image": "castle_merchant.webp", "at": [300, 460], "width": 96, "hit": [82, 242, 268, 222], "point": "stall",
+      "rules": [{ "open": "shop" }]
+    },
+    {
+      "id": "monk", "name": "見習僧侶", "actor": "monk", "at": [900, 460], "width": 90, "point": "monk-side", "needs": "castle-king", "before": [985, 484],
+      "rules": [
+        { "when": "joined-monk", "person": "monk" },
+        {
+          "say": [["monk", "我會怕。可是有人受傷時，我更不想只站在旁邊看。"]],
+          "invite": { "job": "monk", "refused": [["king", "不急，這孩子會在這裡等你。"]] }
+        }
+      ]
+    },
+    {
+      "id": "gate", "name": "大門", "at": [640, 762], "width": 190, "hit": [545, 655, 190, 92], "point": "gate", "lift": 62,
+      "rules": [{ "open": "map" }]
+    }
+  ],
+  "overlays": [{ "image": "castle_pillar.webp", "at": [985, 512], "width": 104 }],
+  "shelves": [
+    { "goods": ["potion_health", "potion_mana", "key", "body_leather", "scroll_detect", "dagger_silver", "gloves_magic", "gloves_timer", "glasses_mystic"] },
+    { "goods": ["head_iron", "head_knight", "gloves_iron", "sword_knight", "shield_knight", "body_knight"] },
+    { "goods": ["head_flat", "head_feather", "arrow_steel", "bow_long", "body_feather"] },
+    { "goods": ["head_triangle", "body_robe", "head_magic", "staff_silver", "body_magic", "scroll_shield", "scroll_teleport"] },
+    { "goods": ["smoke_bomb"] }
+  ]
+}

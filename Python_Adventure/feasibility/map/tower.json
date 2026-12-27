@@ -1,0 +1,25 @@
+{
+  "說明": "魔法塔的同伴（暫定）。格式和 tavern.json 的 people 相同；加入的對話用 after 那一關的 joins，拒絕以後在塔門口等，meet 為再去找這個人時說的話。",
+  "people": [
+    {
+      "job": "mage",
+      "after": "v1-13a",
+      "starts": "從 14A 開始，也可以走 9B。",
+      "wear": {
+        "body": "body_cloth",
+        "main": "staff_wood",
+        "accessory1": "amulet_adventurer"
+      },
+      "gift": "得到木法杖。",
+      "meet": [
+        ["mage", "準備好了嗎？我還在門口，嗚……門還是不讓我進去。"]
+      ],
+      "swap": [
+        ["mage", "要換我上場嗎？"]
+      ],
+      "ready": [
+        ["mage", "我準備好了，隨時可以出發！還是你想自己上場？"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "說明": "酒館裡的人（暫定）。at 為 1280×768 畫面上腳底的位置，height 為身高（像素）。meet 是第一次見面的對話，說完選「好，以後拜託你了」就加入；wear 是加入時穿的，還沒有的道具一併得到，gift 為得到新道具時的說明。ready、swap 為加入以後的對話。after 為過了哪一關才出現，加入的對話用那一關的 joins；starts 為加入後從哪裡開始玩，沒寫的從第九關開始。poses 為坐著與起身的動作圖（每格 512×512，和站立的展示圖同一個座標）：hit 為可以點的範圍（左、上、寬、高），stand 與 headTop 為頭頂，都從 at 算起；sit 依 order 與 frameMs（毫秒）循環；rise 依序播放後換成站立的圖，坐下時倒著播。stool 為放在人後面的木凳。同伴的代號對應 data/items.json 的職業。",
+  "background": "tavern_background.webp",
+  "height": 420,
+  "stool": "tavern_stool.webp",
+  "poses": {
+    "warrior": {
+      "hit": [-86,-382,177,384], "stand": [-4.3,-418.9],
+      "sit": {"image":"warrior_sit_sheet_512.webp","frames":4,"order":[0,1,2,1,0,1,2,1,0,3],"frameMs":[360,260,420,260,360,260,420,260,360,130],"headTop":[[1.6,-382.3],[1.6,-380.2],[1.6,-379.1],[1.6,-380.2]]},
+      "rise": {"image":"warrior_rise_sheet_512.webp","frames":3,"frameMs":[110,100,90],"headTop":[[7.5,-371.5],[1.1,-390.9],[-3.8,-410.3]]}
+    },
+    "archer": {
+      "hit": [-103,-400,201,401], "stand": [3.8,-432.9],
+      "sit": {"image":"archer_sit_sheet_512.webp","frames":4,"order":[0,1,2,1,0,1,2,1,0,3],"frameMs":[360,260,420,260,360,260,420,260,360,130],"headTop":[[-0.5,-399.5],[-0.5,-397.4],[-0.5,-396.3],[-0.5,-397.4]]},
+      "rise": {"image":"archer_rise_sheet_512.webp","frames":3,"frameMs":[110,100,90],"headTop":[[-4.3,-384.5],[0.5,-403.8],[3.8,-423.2]]}
+    },
+    "thief": {
+      "hit": [-87,-403,184,404], "stand": [0,-428.6],
+      "sit": {"image":"thief_sit_sheet_512.webp","frames":4,"order":[0,1,0,3,0,2,0],"frameMs":[900,1100,400,130,500,900,500],"headTop":[[4.3,-402.8],[3.8,-401.7],[3.8,-400.6],[3.8,-401.7]]},
+      "rise": {"image":"thief_rise_sheet_512.webp","frames":3,"frameMs":[110,100,90],"headTop":[[8.6,-380.2],[3.8,-400.6],[0,-418.9]]}
+    }
+  },
+  "yes": "好，以後拜託你了",
+  "no": "再想想",
+  "people": [
+    {
+      "job": "warrior", "at": [600, 500],
+      "wear": { "body": "body_cloth", "main": "sword_wood", "accessory1": "amulet_adventurer" },
+      "meet": [
+        ["warrior", "聽說有人從哥布林洞窟走出來，就是你？"],
+        ["hero", "對，還順手拿了他們的錢。"],
+        ["warrior", "哈哈，有膽量！我力氣大、撐得久，就是不太會看地圖。"],
+        ["warrior", "需要我的時候，換我上場！"]
+      ],
+      "swap": [["warrior", "要換我上場嗎？"]],
+      "ready": [["warrior", "我準備好了，隨時可以出發！還是你想自己上場？"]]
+    },
+    {
+      "job": "archer", "at": [810, 500],
+      "wear": { "body": "body_cloth", "main": "bow_short", "off": "arrow_wood", "gloves": "gloves_cloth", "accessory1": "amulet_adventurer" },
+      "gift": "得到短弓、木箭、布手套。布手套每個職業都能戴。",
+      "meet": [
+        ["archer", "噓，小聲點，我在瞄準那塊蛋糕。"],
+        ["hero", "呃……用弓箭吃蛋糕？"],
+        ["archer", "站得遠，才不會被打到。我對付敵人也是這樣。"],
+        ["archer", "遇到不好靠近的敵人，就換我上場吧！"]
+      ],
+      "swap": [["archer", "要換我上場嗎？"]],
+      "ready": [["archer", "箭都準備好了，隨時可以出發！還是你想自己上場？"]]
+    },
+    {
+      "job": "thief", "at": [390, 500], "after": "v1-camp", "starts": "從 12A 開始，也可以走 9B。",
+      "wear": { "body": "body_cloth", "main": "dagger", "accessory1": "amulet_adventurer" },
+      "gift": "得到匕首。",
+      "meet": [["thief", "想好了嗎？"]],
+      "swap": [["thief", "要換我上場嗎？"]],
+      "ready": [["thief", "我準備好了，隨時可以出發！還是你想自己上場？"]]
+    }
+  ]
+}

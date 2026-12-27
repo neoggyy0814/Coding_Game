@@ -1,8 +1,34 @@
 {
   "nodes": [
-    { "id": "meadow", "name": "草原起點", "x": 0, "next": ["forest"], "levelId": "level-01" },
-    { "id": "forest", "name": "森林小徑", "x": 0, "next": ["castle", "spring"], "levelId": "level-02" },
-    { "id": "castle", "name": "古堡之路", "x": -430, "next": [], "levelId": "level-03", "landmark": { "kind": "castle", "x": -285 } },
-    { "id": "spring", "name": "精靈之泉", "x": 430, "next": [], "landmark": { "kind": "spring", "x": 240 } }
+    { "id": "meadow", "name": "草原起點", "x": 0, "next": ["crossroad"], "levelId": "v1-01" },
+    { "id": "crossroad", "name": "三叉路口", "x": 60, "next": ["thorn-wall"], "levelId": "v1-02" },
+    { "id": "thorn-wall", "name": "繞過刺牆", "x": -200, "next": ["long-road"], "levelId": "v1-03" },
+    { "id": "long-road", "name": "長長的路", "x": 190, "next": ["winding"], "levelId": "v1-04" },
+    { "id": "winding", "name": "彎彎曲曲", "x": -160, "next": ["sentry"], "levelId": "v1-05" },
+    { "id": "sentry", "name": "路口的哨兵", "x": 180, "next": ["brothers"], "levelId": "v1-06" },
+    { "id": "brothers", "name": "轉角的兄弟", "x": -120, "next": ["cave-mouth"], "levelId": "v1-07" },
+    { "id": "cave-mouth", "name": "洞口的埋伏", "x": 60, "next": ["village"], "levelId": "v1-08" },
+    { "id": "village", "name": "村莊", "x": -60, "next": ["slime-trail", "brook"], "place": "village", "opensAfter": "v1-08", "about": "有村長、商店，還有兩條路。" },
+    { "id": "hunt", "name": "9C 討伐哥布林", "x": 330, "next": [], "place": "hunt", "beside": "village" },
+    { "id": "slime-trail", "name": "看清楚再動手", "x": -330, "nameLeft": true, "next": ["stairs"], "levelId": "v1-09a", "line": "A", "opensAfter": "v1-08", "needs": "village-elder" },
+    { "id": "stairs", "name": "重複的階梯", "x": -340, "next": ["watch-road"], "levelId": "v1-10a", "line": "A", "opensAfter": "v1-09a" },
+    { "id": "watch-road", "name": "有沒有敵人？", "x": -380, "next": ["camp"], "levelId": "v1-11a", "line": "A", "opensAfter": "v1-10a" },
+    { "id": "camp", "name": "城門前的營地", "x": -330, "next": ["castle-gate"], "levelId": "v1-camp", "line": "A", "unnumbered": true, "opensAfter": "v1-11a" },
+    { "id": "castle-gate", "name": "巨魔的城門", "x": -350, "next": ["castle"], "levelId": "v1-12a", "line": "A", "opensAfter": "v1-camp" },
+    { "id": "castle", "name": "城堡", "x": -370, "next": ["tower"], "place": "castle", "opensAfter": "v1-12a", "about": "國王住的城堡，裡面也有商店。", "landmark": { "kind": "castle", "x": 0, "width": 380, "row": 0 } },
+    { "id": "quest-b", "name": "13B 廚房的守衛", "x": 175, "next": [], "levelId": "v1-13b", "place": "quest", "beside": "castle", "ahead": 0.3, "appears": "castle-king" },
+    { "id": "quest-c", "name": "13C 門口的大哥布林", "x": 515, "next": [], "levelId": "v1-13c", "place": "quest", "beside": "castle", "ahead": 0.3, "appears": "castle-king" },
+    { "id": "quest-d", "name": "13D 點心走道", "nameAbove": true, "x": 175, "next": [], "levelId": "v1-13d", "place": "quest", "beside": "castle", "ahead": 1.1, "appears": "castle-king" },
+    { "id": "quest-e", "name": "13E 等一下再出手", "nameAbove": true, "x": 515, "next": [], "levelId": "v1-13e", "place": "quest", "beside": "castle", "ahead": 1.1, "appears": "castle-king" },
+    { "id": "tower", "name": "寫錯的咒語", "nameBelow": true, "x": -80, "next": ["dark-tower"], "levelId": "v1-13a", "line": "A", "opensAfter": "v1-12a", "needs": "tower-story", "needsText": "先到城堡聽國王說話，才能進去。", "appears": "castle-king", "landmark": { "kind": "tower", "x": 300, "width": 220, "row": 1.15 } },
+    { "id": "road-guard", "name": "衛兵", "x": -215, "next": [], "place": "guard", "beside": "tower", "ahead": -0.4, "appears": "castle-king", "moved": { "event": "guard-passed", "x": -28, "ahead": -0.9 } },
+    { "id": "dark-tower", "name": "停電的魔法塔", "x": 0, "next": ["tower-top"], "levelId": "v1-14a", "line": "A", "opensAfter": "v1-13a", "needs": "joined-mage", "needsText": "先和塔門口的魔法師說話，一起上去。", "appears": "joined-mage" },
+    { "id": "tower-top", "name": "停不下來的魔像", "x": -60, "next": [], "levelId": "v1-15a", "line": "A", "opensAfter": "v1-14a", "appears": "won-v1-14a" },
+    { "id": "mage-door", "name": "魔法師", "nameLeft": true, "x": -300, "next": [], "place": "mage", "beside": "tower", "appears": "mage-waiting", "about": "在魔法塔的門口等你。" },
+    { "id": "cellar", "name": "盜賊之路", "nameLeft": true, "x": -330, "next": [], "place": "cellar", "beside": "dark-tower", "appears": "joined-mage" },
+    { "id": "brook", "name": "跳過小溪", "x": 270, "next": ["thorn-maze"], "levelId": "v1-09b", "line": "B", "opensAfter": "v1-08", "needs": "village-elder" },
+    { "id": "thorn-maze", "name": "荊棘迷宮", "x": 250, "next": ["archer-post"], "levelId": "v1-10b", "line": "B", "opensAfter": "v1-09b" },
+    { "id": "archer-post", "name": "射箭的哥布林", "x": 270, "next": ["spring-guard"], "levelId": "v1-11b", "line": "B", "opensAfter": "v1-10b" },
+    { "id": "spring-guard", "name": "泉水的守衛", "x": 230, "next": [], "levelId": "v1-12b", "line": "B", "opensAfter": "v1-11b", "landmark": { "kind": "spring", "x": 60 } }
   ]
 }
