@@ -1,4 +1,4 @@
-import { MAX_SAVE_SIZE, SaveError, type SaveData } from './save.ts';
+import { MAX_SAVE_SIZE, SaveError, freshStartNoticed, needsFreshStartNotice, type SaveData } from './save.ts';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById('welcome-' + id) as T;
 const cover = document.getElementById('welcome') as HTMLDialogElement;
@@ -32,6 +32,7 @@ export function welcome(parse: (text: string) => SaveData, enter: (save?: SaveDa
     el('heading').textContent = sound ? '遊戲設置' : '載入存檔';
     el('import').hidden = sound;
     if (sound) el('audio').append(document.getElementById('sound-controls')!);
+    el('update').hidden = true;
     panel.showModal();
   };
   panel.onclose = () => {
@@ -66,4 +67,10 @@ export function welcome(parse: (text: string) => SaveData, enter: (save?: SaveDa
   if (hasSave) start.title = '接續這台電腦的遊戲進度';
   el('load').hidden = true;
   start.hidden = el('options').hidden = false;
+  if (hasSave || !needsFreshStartNotice()) return;
+  el('heading').textContent = '遊戲更新了';
+  el('import').hidden = true;
+  el('update').hidden = false;
+  panel.addEventListener('close', freshStartNoticed, { once: true });
+  panel.showModal();
 }

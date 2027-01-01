@@ -1351,9 +1351,9 @@ test('第 1～8 關走最短路線：共 532 金幣；舊存檔撿過的位置�
   assert.equal(settleCoins(course('v1-05'), course('v1-05').coins!, new Loadout(), old), 14);
 });
 
-test('存檔第 1～11 版一律拒絕，訊息說明要從頭開始', () => {
-  for(let version=1;version<=11;version++) assert.throws(()=>parseSave(JSON.stringify({game:'python-adventure',version}),[course('v1-01')]),/舊版遊戲的存檔，V1\.3 要從頭開始，不能匯入/);
-  for (const version of [0, 13, '11', undefined]) assert.throws(() => parseSave(JSON.stringify({ game: 'python-adventure', version }), [course('v1-01')]), /版本和現在的遊戲不同/);
+test('存檔第 1～12 版一律拒絕，訊息說明要從頭開始', () => {
+  for(let version=1;version<=12;version++) assert.throws(()=>parseSave(JSON.stringify({game:'python-adventure',version}),[course('v1-01')]),/舊版遊戲的存檔，V1\.4 要從頭開始，不能匯入/);
+  for (const version of [0, 14, '11', undefined]) assert.throws(() => parseSave(JSON.stringify({ game: 'python-adventure', version }), [course('v1-01')]), /版本和現在的遊戲不同/);
 });
 
 test('行數上限：註解與空行不算；超過時在出口前一格被追上，結果可以重現', () => {
@@ -1475,10 +1475,10 @@ test('存檔：匯出再匯入完全相同；別的檔案與不合理的內容�
 
   for (const text of ['', 'null', '[]', '{"game":"other"}']) assert.throws(() => parseSave(text, levels), /不是這個遊戲/);
   assert.throws(() => parseSave('{"game":"python-adventure","version":99}', levels), /版本/);
-  const fourth = parseSave(JSON.stringify({ game: 'python-adventure', version: 12, cleared: [level.id], gold: 7 }), levels);
+  const fourth = parseSave(JSON.stringify({ game: 'python-adventure', version: 13, cleared: [level.id], gold: 7 }), levels);
   assert.deepEqual([fourth.hero, fourth.cleared, fourth.gold, fourth.seen, fourth.events], ['hero', [level.id], 7, [], []], '本版沒有的欄位視為空的');
-  assert.deepEqual(['', 'king', undefined].map((hero) => parseSave(JSON.stringify({ game: 'python-adventure', version: 12, hero }), levels).hero), ['', 'hero', 'hero'], '還沒選的記得還沒選，缺欄位時是男勇者');
-  const odd = parseSave(JSON.stringify({ game: 'python-adventure', version: 12, cleared: ['x', 3], members:{hero:{codes: { __proto__: 'x', no: 'x', [level.id]: 5 }, worn: { main: 'nothing', off: 'sword_iron', toString: 'x', head: 'head_iron' }}}, job:'king', gold: -5, keys: '9', opened: ['x/y'], seen: ['x'], events: [3, '<b>'], owned: ['nothing', 7, 'toString'] }), levels);
+  assert.deepEqual(['', 'king', undefined].map((hero) => parseSave(JSON.stringify({ game: 'python-adventure', version: 13, hero }), levels).hero), ['', 'hero', 'hero'], '還沒選的記得還沒選，缺欄位時是男勇者');
+  const odd = parseSave(JSON.stringify({ game: 'python-adventure', version: 13, cleared: ['x', 3], members:{hero:{codes: { __proto__: 'x', no: 'x', [level.id]: 5 }, worn: { main: 'nothing', off: 'sword_iron', toString: 'x', head: 'head_iron' }}}, job:'king', gold: -5, keys: '9', opened: ['x/y'], seen: ['x'], events: [3, '<b>'], owned: ['nothing', 7, 'toString'] }), levels);
   assert.deepEqual([odd.cleared, odd.members.hero!.codes, odd.gold, odd.keys, odd.opened, odd.seen, odd.events], [[], {}, 0, 0, [], [], []]);
   other.restore(odd);
   assert.deepEqual([other.job, other.worn, other.usable, other.saved.owned], ['hero', {}, ['body_cloth'], []]);
@@ -1944,7 +1944,7 @@ test('拒絕第 6 版，本版保留勇者進度及裝備', () => {
   const levels = [level];
   const old = { game: 'python-adventure', version: 6, hero: 'heroine', cleared: [level.id], codes: { [level.id]: 'hero.moveUp()' }, job: 'hero', worn: { body: 'body_cloth', main: 'sword_wood', off: 'shield_wood' }, gold: 77, keys: 2, potions: { health: 1, mana: 3 }, owned: ['sword_wood', 'shield_wood', 'key'], opened: [], picked: [], seen: [level.id], events: ['village-elder', 'goblin-hunt', 'goblin-hunt-1'] };
   assert.throws(()=>parseSave(JSON.stringify(old),levels),/舊版遊戲/);
-  const save = parseSave(JSON.stringify({...old,version:12,members:{hero:old}}), levels);
+  const save = parseSave(JSON.stringify({...old,version: 13,members:{hero:old}}), levels);
   assert.deepEqual(save.members, { hero: { worn: old.worn, codes: old.codes, passed: old.codes, cleared: [level.id] } });
   assert.deepEqual([save.hero, save.job, save.cleared, save.gold, save.keys, save.potions, save.seen, save.events], ['heroine', 'hero', [level.id], 77, 2, old.potions, [level.id], old.events]);
   assert.deepEqual(parseSave(serialize(save), levels), save);
@@ -2071,7 +2071,7 @@ test('裝備寶箱：前一關出口給下一關要用的；整份存檔一次�
   // 第 7 版以前：還沒進去拿過的才補，讀過一次就不再補
   const old = { ...saveOf(new Loadout()), game: 'python-adventure', version: 7, cleared: ['v1-05', 'v1-08', 'v1-09a', 'v1-09b', 'v1-10b'], gifts: ['v1-09a', 'v1-09b'], owned: ['glasses_near', 'shoes_normal', 'shield_wood'], gold: 10 };
   for(const version of [7,8,9]) assert.throws(()=>parseSave(JSON.stringify({...old,version}),levels),/舊版遊戲/);
-  const rest=parseSave(JSON.stringify({...old,version:12,owned:[...old.owned,'gloves_cloth','ring_mana']}),levels);
+  const rest=parseSave(JSON.stringify({...old,version: 13,owned:[...old.owned,'gloves_cloth','ring_mana']}),levels);
   const packed=new Loadout();
   packed.restore(rest,earnedItems(levels,rest.cleared));
   assert.ok(packed.owns('ring_mana'));
@@ -2102,7 +2102,7 @@ test('滿血獎勵：每關一次 30 金幣，重玩可以補領，存檔保留�
 
 test('近視眼鏡改在村長家拿：V1.0 過了第 8 關的留著，沒過的到村長家拿一次；都不重複給', () => {
   const levels = readdirSync(new URL('../levels/', import.meta.url)).map((f) => course(f.replace('.json', '')));
-  const old = (cleared: string[], extra = {}) => parseSave(JSON.stringify({ ...saveOf(new Loadout()), game: 'python-adventure', version: 12, cleared, ...extra }), levels);
+  const old = (cleared: string[], extra = {}) => parseSave(JSON.stringify({ ...saveOf(new Loadout()), game: 'python-adventure', version: 13, cleared, ...extra }), levels);
   const [passed, fresh] = [old(['v1-08'], { owned:['glasses_near'], events: ['village-elder', 'goblin-hunt', 'goblin-hunt-1', 'goblin-hunt-2'], gold: 80 }), old(['v1-07'])];
   assert.deepEqual([passed.owned.filter((id) => id === 'glasses_near'), passed.gold, roundsDone(new Set(passed.events)), fresh.owned], [['glasses_near'], 80, 2, []]);
   const again = parseSave(serialize(passed), levels);
@@ -2872,9 +2872,9 @@ test('酒館坐姿：每個人都有坐著與起身的圖，格數和時間對�
 test('存檔：過關的程式另外留下，太長的截短；缺少過關欄位時只帶入過了的關卡', () => {
   const all = readdirSync(new URL('../levels', import.meta.url)).map((f) => priced(JSON.parse(readFileSync(new URL(`../levels/${f}`, import.meta.url), 'utf8')) as LevelFile));
   const codes = { 'v1-01': 'a', 'v1-02': 'b', 'v1-09c-1': 'c', 'v1-09c-2': 'd', 'v1-13b': 'e' };
-  const old = parseSave(JSON.stringify({ game: 'python-adventure', version: 12, cleared: ['v1-01'], events: ['goblin-hunt', 'goblin-hunt-1', 'quest-v1-13b'], members: { hero: { worn: {}, cleared: ['v1-01'], codes } } }), all);
+  const old = parseSave(JSON.stringify({ game: 'python-adventure', version: 13, cleared: ['v1-01'], events: ['goblin-hunt', 'goblin-hunt-1', 'quest-v1-13b'], members: { hero: { worn: {}, cleared: ['v1-01'], codes } } }), all);
   assert.deepEqual(old.members.hero!.passed, { 'v1-01': 'a', 'v1-09c-1': 'c', 'v1-13b': 'e' });
-  const now = parseSave(JSON.stringify({ game: 'python-adventure', version: 12, cleared: ['v1-01'], members: { hero: { worn: {}, cleared: ['v1-01'], codes, passed: { 'v1-01': 'x'.repeat(30_000), nowhere: 'y', 'v1-02': 3 } } } }), all);
+  const now = parseSave(JSON.stringify({ game: 'python-adventure', version: 13, cleared: ['v1-01'], members: { hero: { worn: {}, cleared: ['v1-01'], codes, passed: { 'v1-01': 'x'.repeat(30_000), nowhere: 'y', 'v1-02': 3 } } } }), all);
   assert.deepEqual(Object.entries(now.members.hero!.passed!).map(([id, code]) => [id, code.length]), [['v1-01', 20_000]]);
 });
 
@@ -3173,7 +3173,7 @@ test('拒絕舊護手資料，本版保留加入時的裝備及鑰匙數量',()=
     const worn=n?{gloves:items[n-1]}:{};
     const raw={game:'python-adventure',version,cleared,keys:2,members:{hero:{worn},archer:{worn:n===3?worn:{}}}};
     assert.throws(()=>parseSave(JSON.stringify(raw),levels),/舊版遊戲/);
-    const data=parseSave(JSON.stringify({...raw,version:12,owned:items.slice(0,Math.max(1,n)),members:{hero:{worn},archer:{worn:n===3?worn:{gloves:'gloves_cloth'}}}}),levels);
+    const data=parseSave(JSON.stringify({...raw,version: 13,owned:items.slice(0,Math.max(1,n)),members:{hero:{worn},archer:{worn:n===3?worn:{gloves:'gloves_cloth'}}}}),levels);
     assert.equal(data.keys,2);
     assert.equal(data.members.archer!.worn.gloves,n===3?'gloves_timer':'gloves_cloth');
     const kit=new Loadout();
@@ -3186,7 +3186,7 @@ test('拒絕舊護手資料，本版保留加入時的裝備及鑰匙數量',()=
   }
   for(const [i,id] of ids.entries()) {
     assert.throws(()=>parseSave(JSON.stringify({game:'python-adventure',version:10,cleared:[id]}),levels),/舊版遊戲/);
-    assert.deepEqual(parseSave(JSON.stringify({game:'python-adventure',version:12,owned:[items[i]]}),levels).owned,[items[i]]);
+    assert.deepEqual(parseSave(JSON.stringify({game:'python-adventure',version: 13,owned:[items[i]]}),levels).owned,[items[i]]);
   }
   const kit=new Loadout();
   kit.gain('amulet_health_small');

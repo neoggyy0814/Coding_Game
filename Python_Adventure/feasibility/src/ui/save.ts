@@ -5,13 +5,22 @@ import { roundEvent, roundOf } from '../map/hunt.ts';
 import { OWNED_GOLD, PARTY, type Job, type Loadout } from './loadout.ts';
 
 const GAME = 'python-adventure';
-/** 改動內容格式時加 1；較舊的版本一律不讀，訊息見 parseSave */
-const VERSION = 12;
-/** V1.3 記在自己的一份，不讀也不改舊版的存檔 */
-const STORAGE_KEY = 'python-adventure-save-1.3';
+/** 大改版（內容格式、關卡順序、裝備或金幣大調整）才加 1，較舊的版本一律不讀，訊息見 parseSave；小修不加，否則大家的進度都會作廢 */
+const VERSION = 13;
+/** V1.4 記在自己的一份，不讀也不改舊版的存檔。VERSION 加 1 時，這裡也要換名字，並把原本的名字加進 OLD_KEYS */
+const STORAGE_KEY = 'python-adventure-save-1.4';
+const TEST_KEY = 'python-adventure-test-save-1.4';
+const OLD_KEYS: Record<string, string[]> = { [STORAGE_KEY]: ['', '-1.1', '-1.2', '-1.3'].map((v) => `python-adventure-save${v}`), [TEST_KEY]: ['python-adventure-test-save-1.3'] };
 /** 測試模式另外記一份，不碰正式存檔 */
 let storageKey = STORAGE_KEY;
-export function useTestSave(): void { storageKey = 'python-adventure-test-save-1.3'; }
+export function useTestSave(): void { storageKey = TEST_KEY; }
+/** 這台電腦有舊版的存檔，而且還沒告訴過玩家要從頭開始 */
+export function needsFreshStartNotice(): boolean {
+  try { return localStorage.getItem(`${storageKey}-notice`) === null && OLD_KEYS[storageKey]!.some((key) => localStorage.getItem(key) !== null); } catch { return false; }
+}
+export function freshStartNoticed(): void {
+  try { localStorage.setItem(`${storageKey}-notice`, '1'); } catch { /* 瀏覽器不讓網頁存資料 */ }
+}
 export const MAX_SAVE_SIZE = 3_000_000;
 export const MAX_CODE_LENGTH = 20_000;
 const MAX_COUNT = 999_999;
@@ -79,7 +88,7 @@ export function parseSave(text: string, levels: LevelData[]): SaveData {
   let raw: Record<string, unknown> | null = null;
   try { raw = JSON.parse(text); } catch { /* 下面一併處理 */ }
   if (typeof raw !== 'object' || raw?.game !== GAME) throw new SaveError('這不是這個遊戲的存檔，請選別的檔案。');
-  if (Number.isInteger(raw.version) && Number(raw.version) >= 1 && Number(raw.version) < VERSION) throw new SaveError('這是舊版遊戲的存檔，V1.3 要從頭開始，不能匯入。');
+  if (Number.isInteger(raw.version) && Number(raw.version) >= 1 && Number(raw.version) < VERSION) throw new SaveError('這是舊版遊戲的存檔，V1.4 要從頭開始，不能匯入。');
   if (raw.version !== VERSION) throw new SaveError('這個存檔的版本和現在的遊戲不同，不能使用。');
 
   const strings = (value: unknown) => new Set<string>(Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
