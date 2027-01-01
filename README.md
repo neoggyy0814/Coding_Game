@@ -28,7 +28,7 @@
 
 `main` 分支的 `.github/site-version.txt` 有修改時，會自動檢查、建置並更新試玩網站。
 
-V1.3 保留在標籤 `v1.3`，需要時可以回復。
+上一個穩定版 V1.3 保留在提交 [5526b84](https://github.com/neoggyy0814/Coding_Game/tree/5526b845fd3ae01148f100ea3b30647a9fda3dec)，需要時可以回復。
 
 ## 授權
 
