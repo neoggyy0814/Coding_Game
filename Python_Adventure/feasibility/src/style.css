@@ -79,9 +79,14 @@ small { font-size: 16px; font-weight: 400; }
 #game #map-member[hidden] { display: none; }
 #map-member img { width: 54px; height: 54px; border-radius: 8px; background: #7fa4c9; border: 2px solid var(--brown); box-sizing: border-box; }
 #map-member b { display: block; font-size: 21px; line-height: 28px; }
-#map-member em { font-style: normal; font-size: 17px; padding: 4px 10px; border-radius: 8px; background: #212c52; color: #fff3d0; }
-#map-member:hover:enabled { filter: brightness(1.07); }
+#map-member small { display: block; font-size: 15px; line-height: 20px; white-space: nowrap; }
 .map-node .name { position: absolute; left: calc(100% + 6px); top: calc(50% - 32px); height: 64px; box-sizing: border-box; padding: 0 30px; border: 0 solid transparent; border-image: url(../../assets/ui/map_label.webp) 0 48 fill / 0 32px stretch; font-size: 21px; line-height: 62px; color: #fff; white-space: nowrap; }
+.start-guide { position: absolute; z-index: 3; right: calc(100% + 14px); top: 50%; display: flex; align-items: center; gap: 10px; transform: translateY(-50%); pointer-events: none; }
+.start-guide .words { padding: 8px 22px; border: 3px solid #f2c230; border-radius: 16px; background: rgba(20,30,70,.9); color: #fff; font-size: 21px; line-height: 30px; white-space: nowrap; }
+.start-guide b { margin-right: 12px; color: #ffe58a; }
+/* 素材：Codex 2027-01-01，使用者選 A */
+.start-guide i { width: 90px; height: 76px; background: url(../../assets/ui/start_arrow.webp) 50% 50%/contain no-repeat; transform-origin: 100% 50%; animation: start-guide .55s ease-in-out infinite alternate; }
+@keyframes start-guide { from { transform: scale(.88); } to { transform: scale(1.14); } }
 .map-title { left: 510px; top: 4px; width: 420px; height: 77px; padding-top: 15px; z-index: 2; }
 .map-title h1 { font-size: 29px; line-height: 44px; }
 #game #map-bar { width: 1400px; top: 618px; height: 88px; gap: 14px; padding: 0 20px 0 28px; }
@@ -90,11 +95,9 @@ small { font-size: 16px; font-weight: 400; }
 #map-objective { font-size: 18px; line-height: 26px; color: #ecd9b0; }
 /* 放在下方列，不會蓋住地圖上的關卡 */
 #map-return, #map-recenter { flex: none; width: 136px; height: 52px; font-size: 19px; }
-#map-save { flex: none; width: 140px; height: 56px; font-size: 20px; }
-#map-equip { flex: none; width: 156px; height: 56px; font-size: 20px; }
-#map-depart, #map-hero-back { flex: none; width: 240px; height: 72px; font-size: 27px; }
+/* 三個主要按鈕一樣大（使用者 2027-01-01） */
+#map-save, #map-equip, #map-depart, #map-hero-back { flex: none; width: 196px; height: 66px; font-size: 23px; }
 #map-missing { flex: none; width: 240px; text-align: center; font-size: 20px; color: #ecd9b0; }
-#map-screen:not([hidden]) ~ #sound-panel { left: 700px; top: 452px; }
 
 /* 裝備畫面 */
 #equip-back { left: 26px; top: 8px; width: 160px; height: 44px; font-size: 18px; z-index: 2; }
@@ -119,6 +122,7 @@ small { font-size: 16px; font-weight: 400; }
 .swap-bar button:not([aria-disabled]):hover { background: #33468c; }
 .swap-bar [aria-disabled] { background: #f0c04c; color: #3a2213; cursor: default; }
 #swap-bar { position: absolute; left: 140px; right: 140px; top: 52px; z-index: 1; }
+#swap-hint { position: absolute; left: 50%; top: 76px; transform: translateX(-50%); z-index: 1; padding: 6px 18px; border: 2px solid var(--gold); border-radius: 12px; background: rgba(20,30,70,.9); color: #fff3d0; font-size: 18px; line-height: 26px; white-space: nowrap; }
 #portrait { position: absolute; left: 144px; top: 117px; width: 512px; height: 512px; transform: scale(1.02); transform-origin: 256px 471px; }
 .portrait img { position: absolute; left: 0; top: 0; width: 512px; height: 512px; }
 .portrait .shield { left: 75px; top: 74px; }
@@ -155,13 +159,13 @@ small { font-size: 16px; font-weight: 400; }
 .cell .count { position: absolute; right: 6px; bottom: 5px; padding: 0 6px; border-radius: 8px; background: #212c52; color: var(--light-gold); font-size: 16px; line-height: 22px; }
 .cell .picked { box-shadow: 0 0 0 4px #ffe08a, 0 0 14px 4px rgba(255,214,110,.8); }
 .cell .fits { box-shadow: 0 0 0 3px #8fe0b4; }
-#item-detail { flex: 1; min-height: 0; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 16px; line-height: 21px; }
-#item-detail pre { margin: 4px 0 0; font: 700 14px/16px 'Source Code Pro', 'Huninn', monospace; color: #24508c; }
-#item-detail:has(pre) { position: relative; }
-#item-detail:has(pre) p { max-width: 262px; font-size: 14px; line-height: 17px; }
-#item-detail:has(pre) .blue { position: absolute; right: 14px; top: 14px; }
-#item-detail .compare { margin: 3px 0 0; padding: 3px 0 0; }
-#item-detail > img { flex: none; width: 76px; height: 76px; }
+#item-detail { flex: 1; min-height: 0; border-radius: 12px; display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 16px; line-height: 20px; }
+/* 道具說明會列出每項技能的效果和指令，放不下就在裡面捲動 */
+#item-detail > div { max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8a5a2c transparent; }
+.ability { margin-top: 1px; font-size: 14px; line-height: 17px; }
+.ability code { display: inline-block; font-weight: 700; font-size: 13px; }
+#item-detail .compare { margin: 2px 0 0; padding: 1px 0 0; font-size: 15px; line-height: 18px; }
+#item-detail > img { flex: none; width: 52px; height: 52px; }
 #item-detail > img.ghost { filter: grayscale(1); }
 #item-detail > div { flex: 1; min-width: 0; }
 /* 剛裝備上：圖示彈一下，外圈閃光 */
@@ -170,8 +174,8 @@ small { font-size: 16px; font-weight: 400; }
 @keyframes slot-just { from { transform: scale(1.35); } 60% { transform: scale(.94); } }
 @keyframes slot-ring { from { opacity: 1; transform: scale(.8); } to { opacity: 0; transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .slot.just img, .slot.just::after { animation: none; } }
-#item-detail .title { font-size: 22px; line-height: 30px; margin-right: 10px; }
-#item-detail .blue { flex: none; width: 124px; height: 48px; font-size: 19px; }
+#item-detail .title { font-size: 21px; line-height: 26px; margin-right: 10px; }
+#item-detail .blue { flex: none; width: 96px; height: 42px; font-size: 17px; }
 .destination { left: 852px; top: 618px; width: 236px; font-size: 17px; line-height: 26px; color: #ecd9b0; }
 .destination strong { display: block; font-size: 27px; line-height: 38px; color: #fff3d0; text-shadow: 0 2px 3px #000; white-space: nowrap; }
 .destination strong.long { font-size: 21px; }
@@ -236,6 +240,7 @@ small { font-size: 16px; font-weight: 400; }
 .page header { text-align: center; }
 #on-stage { position: absolute; right: 34px; top: 34px; font-size: 17px; line-height: 38px; color: #ecd9b0; }
 #on-stage select { width: 104px; height: 36px; font: inherit; font-size: 18px; line-height: 24px; color: var(--ink); background: #f6e6bd; border: 2px solid var(--gold); border-radius: 8px; }
+/* 隊伍裡有誰：只能看，不像按鈕 */
 .page h2 { font-size: 26px; line-height: 38px; text-align: center; color: var(--light-gold); }
 .page header h2 { font-size: 24px; line-height: 32px; }
 header .objective { font-size: 20px; line-height: 28px; }
@@ -281,14 +286,18 @@ header .objective { font-size: 20px; line-height: 28px; }
 #actions { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; }
 #run, #stop { flex: none; width: 202px; height: 68px; font-size: 27px; border-image-width: 0 50px !important; }
 #game #stop { border-image-source: url(../../assets/ui/button_red.webp); }
-#reset, #skills-button { flex: none; width: 124px; height: 48px; font-size: 19px; border-image-width: 0 28px !important; }
+#reset, #skills-button, #equip-skills-button { flex: none; width: 124px; height: 48px; font-size: 19px; border-image-width: 0 28px !important; }
 #skills { position: absolute; left: 0; right: 0; bottom: 100%; z-index: 300; padding-bottom: 10px; }
-#skills .paper { border-radius: 12px; box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0,0,0,.75); padding: 12px 18px 8px; }
-#skill-list { max-height: 480px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8a5a2c transparent; }
-#skill-list li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid rgba(107,67,34,.35); font-size: 17px; line-height: 25px; }
-#skill-list code { white-space: pre-line; }
-#skill-list .empty { opacity: .5; filter: grayscale(1); }
-#skill-list .title { font-size: 19px; margin-right: 6px; }
+#equip-actions { left: 654px; top: 8px; z-index: 4; }
+#game #equip-skills-button { width: 160px; height: 44px; }
+#equip-skills { position: absolute; right: 144px; top: 150px; width: 496px; }
+#equip-skills #equip-skill-list { max-height: 386px; }
+:is(#skills, #equip-skills) .paper { border-radius: 12px; box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0,0,0,.75); padding: 12px 18px 8px; }
+:is(#skill-list, #equip-skill-list) { max-height: 480px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8a5a2c transparent; }
+:is(#skill-list, #equip-skill-list) li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid rgba(107,67,34,.35); font-size: 17px; line-height: 25px; }
+:is(#skill-list, #equip-skill-list) code { white-space: pre-line; }
+:is(#skill-list, #equip-skill-list) .empty { opacity: .5; filter: grayscale(1); }
+:is(#skill-list, #equip-skill-list) .title { font-size: 19px; margin-right: 6px; }
 .medal { position: relative; flex: none; width: 66px; height: 66px; }
 .medal img { position: absolute; inset: 0; width: 66px; height: 66px; }
 .medal kbd { position: absolute; right: -4px; bottom: -2px; background: #f0c667; color: var(--ink); box-shadow: 0 0 0 2px #2a1409; }
@@ -338,6 +347,8 @@ header .objective { font-size: 20px; line-height: 28px; }
 @media (prefers-reduced-motion: reduce) { .blessed { animation: none; box-shadow: -7px -3px 12px #ff9ec4b0, 7px -3px 12px #ffd98ab0, 7px 4px 12px #8ff0c0b0, -7px 4px 12px #8fc4ffb0; } }
 #hints li { display: flex; gap: 12px; margin-bottom: 12px; opacity: .75; }
 #hints li.open { opacity: 1; }
+#hints li div { flex: 1; min-width: 0; }
+#hints pre { margin: 6px 0 0; padding: 8px 10px; overflow-x: auto; border-radius: 8px; background: rgba(255,250,230,.6); font: 700 14px/21px 'Source Code Pro', 'Huninn', monospace; color: var(--code); }
 #hints span { flex: none; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: var(--brown); color: #fff8e0; }
 #hints .open span { background: var(--crimson); }
 #next-hint { width: 210px; height: 50px; margin: 18px auto 0; }
@@ -351,9 +362,10 @@ header .objective { font-size: 20px; line-height: 28px; }
 .sound-button .off, .sound-button.muted .on { display: none; }
 .sound-button.muted .off { display: inline; }
 .bag-panel .sound-button { position: absolute; right: 38px; top: 32px; }
-#sound-panel { position: absolute; z-index: 460; left: 560px; top: 478px; width: 310px; padding: 14px 18px; border-radius: 12px; box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0,0,0,.75); }
+#sound-panel { position: absolute; z-index: 460; left: 560px; top: 395px; width: 310px; padding: 14px 18px; border-radius: 12px; box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0,0,0,.75); }
 #equip-screen:not([hidden]) ~ #sound-panel { left: 1076px; top: 112px; }
 #sound-controls label { display: flex; align-items: center; gap: 10px; height: 36px; }
+#sound-controls #hero-voice { flex: none; width: 21px; height: 21px; margin: 0; }
 #sound-controls input { flex: 1; min-width: 0; accent-color: var(--crimson); }
 #sound-controls output { width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
 #sound-controls.muted label { opacity: .5; }
@@ -362,12 +374,12 @@ header .objective { font-size: 20px; line-height: 28px; }
 .credits a { color: #7a1420; }
 
 /* 存檔 */
-#save-panel { position: absolute; z-index: 400; left: 700px; top: 286px; width: 440px; box-sizing: border-box; padding: 14px 20px; border-radius: 12px; box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0,0,0,.75); }
-#save-panel.wide { left: 270px; top: 70px; width: 900px; height: 520px; }
-#save-panel.wide:not([hidden]) { display: flex; flex-direction: column; }
-#settings-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-#settings-tabs button { width: 150px; height: 46px; font-size: 18px; }
-#settings-tabs button:not([aria-selected=true]) { filter: brightness(.72) saturate(.8); }
+#save-panel, #mission-programs { position: absolute; z-index: 400; left: 700px; top: 176px; width: 440px; box-sizing: border-box; padding: 14px 20px; border-radius: 12px; box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgba(0,0,0,.75); }
+#mission-programs { left: 270px; top: 70px; width: 900px; height: 520px; }
+#mission-programs:not([hidden]) { display: flex; flex-direction: column; }
+#mission-programs header { display: flex; align-items: center; justify-content: space-between; font-size: 24px; margin-bottom: 12px; }
+#close-programs { width: 120px; height: 44px; }
+#map-audio { border-bottom: 1px solid #976a35; padding-bottom: 12px; margin-bottom: 12px; }
 #settings-programs:not([hidden]) { flex: 1; min-height: 0; }
 /* 我的程式：地圖上清單在左、程式在右；關卡裡比較窄，改成上下 */
 #programs-controls { display: flex; gap: 14px; height: 100%; }
@@ -549,6 +561,7 @@ header .objective { font-size: 20px; line-height: 28px; }
 .tabs [aria-pressed=true] { background: var(--gold); color: var(--ink); }
 .goods { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(6, 1fr); align-content: start; gap: 10px; padding: 4px; justify-items: center; scrollbar-color: var(--gold) transparent; }
 .goods h3 { grid-column: 1 / -1; justify-self: stretch; color: var(--light-gold); font-size: 21px; line-height: 28px; border-bottom: 1px solid rgba(211,154,58,.6); }
+.goods .later { grid-column: 1 / -1; justify-self: start; padding: 0 6px 8px; color: #ecd9b0; font-size: 18px; line-height: 27px; }
 .goods .cell { width: 108px; height: 122px; }
 .goods .cell button { position: relative; width: 108px; height: 122px; }
 .goods .cell img { width: 74px; height: 74px; margin: 6px auto 0; }
@@ -594,6 +607,7 @@ header .objective { font-size: 20px; line-height: 28px; }
 .village-view .places button { position: absolute; border-radius: 10px; }
 .village-view .places button:hover { box-shadow: 0 0 0 3px rgba(255,243,208,.75); }
 .village-view .places span { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); padding: 0 12px; border: 2px solid var(--gold); border-radius: 12px; background: rgba(20,30,70,.88); color: #fff3d0; font-size: 18px; line-height: 27px; white-space: nowrap; }
+.village-view .places .bye { position: absolute; z-index: 3; left: 50%; bottom: calc(100% - 70px); transform: translateX(-50%); padding: 8px 18px; border: 3px solid var(--brown); border-radius: 18px; background: #fff8e4; color: #3a2213; font-size: 21px; line-height: 30px; white-space: nowrap; pointer-events: none; }
 .village-view .places span img { width: 30px; height: 30px; margin: -4px 5px -3px -5px; vertical-align: middle; }
 /* 酒館 */
 .tavern-view { left: 20px; top: 40px; width: 1050px; height: 630px; }
@@ -611,6 +625,7 @@ header .objective { font-size: 20px; line-height: 28px; }
 .village-panel button.on-stage { width: 100%; padding: 12px; gap: 12px; text-align: left; white-space: nowrap; }
 .village-panel button.on-stage:hover, .village-panel button.on-stage[aria-expanded=true] { filter: brightness(1.07); box-shadow: 0 0 0 3px var(--gold); }
 .village-panel .on-stage em { margin-left: auto; font-style: normal; font-size: 16px; line-height: 22px; padding: 4px 8px; border-radius: 8px; background: #212c52; color: #fff3d0; white-space: nowrap; }
+.village-panel .swap-note { margin: 12px 0 -14px; font-size: 16px; line-height: 22px; color: #ffe680; }
 .swap-box { margin-top: 14px; }
 .swap-box p { font-size: 18px; line-height: 28px; color: #ecd9b0; }
 .swap-box:not([hidden]) ~ .how { display: none; }
@@ -631,8 +646,11 @@ header .objective { font-size: 20px; line-height: 28px; }
 .village-panel .sound-button { position: absolute; right: 30px; top: 38px; }
 .log-button { position: absolute; right: 74px; top: 38px; width: 38px; height: 38px; display: grid; place-items: center; color: var(--light-gold) !important; }
 .log-button:hover { filter: brightness(1.25); }
-#settings-save > .open-log { display: block; width: 176px; height: 46px; margin: 0 0 10px; font-size: 18px; }
 .village-panel .goal { margin-top: 18px; padding: 18px 20px; font-size: 23px; line-height: 35px; }
+.village-panel .goal strong { display: block; font-size: 20px; font-weight: 900; color: #000; }
+#village-swap .swap-bar { display: grid; grid-template-columns: repeat(3, 1fr); }
+#village-swap .swap-bar button { width: 100%; }
+#game #village-equip { position: relative; width: 100%; height: 54px; font-size: 21px; margin-top: 16px; }
 .village-panel .how { margin-top: 24px; font-size: 18px; line-height: 30px; color: #ecd9b0; }
 :is(#village-screen, #castle-screen, #tavern-screen):not([hidden]) ~ #dialogue { background: linear-gradient(90deg, transparent 1072px, rgba(8,8,22,.55) 1096px); }
 :is(#village-screen, #castle-screen, #tavern-screen):not([hidden]) ~ #dialogue .talk { left: 60px; top: 570px; width: 970px; }
@@ -675,20 +693,19 @@ header .objective { font-size: 20px; line-height: 28px; }
 .chest-tip.west::after { left:auto; right:70%; }
 
 #ending-screen .cast { pointer-events:none; }
-#ending-screen .pouch { width:62px; bottom:54px; left:38px; }
+#ending-screen .pouch { width:62px; transform:translate(-50%, 50%); }
 @media (prefers-reduced-motion:no-preference) {
   #ending-screen .pace { animation:party-walk 4s linear infinite; }
   #ending-screen .pace i { animation:party-step .65s steps(6, jump-none) infinite, party-turn 4s step-end infinite; }
-  #ending-screen .walking { animation:party-step .52s steps(8, jump-none) infinite; }
-  #ending-screen .pouch { animation:offer .28s ease-out; }
 }
+/* 劇情動作，關掉系統動畫的電腦也要看得到 */
+#ending-screen .walking { animation:party-step .7s steps(8, jump-none) infinite; }
+#game #ending-screen .cast > div.strolling { transition:left 1.4s linear; }
 @keyframes party-step { to { background-position-x: 100%; } }
 @keyframes party-walk { 0%,100% { left:770px } 50% { left:1100px } }
 @keyframes party-turn { 0% { transform:scaleX(1) } 50% { transform:scaleX(-1) } }
-@keyframes offer { from { opacity:0; transform:translate(-24px,18px) scale(.5) } }
 
 #ending-screen .flutter { width:115px;height:115px;background-size:600% 100%; }
-#ending-screen [data-id=spring] { filter:hue-rotate(100deg); }
 @media (prefers-reduced-motion:no-preference) {
  #ending-screen .flutter { animation:party-step .6s steps(6,jump-none) infinite, fairy-dance 3s ease-in-out infinite alternate; }
  #ending-screen [data-id=fairy] i { animation-delay: -.3s,-2s; }

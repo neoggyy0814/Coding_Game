@@ -51,11 +51,11 @@ export function availableProps(list: PropInfo[], urls: Record<string, string>): 
 }
 
 /** 這一關會畫到哪幾種物件；bare 為沒有背景圖，牆也要用物件畫。會放陷阱的人上場時，另外載入 ownTrap */
-export function kindsIn({ tiles, chests, gearChest, hiddenTraps, platforms, lamps }: LevelData, bare: boolean): (keyof PropsInfo)[] {
+export function kindsIn({ tiles, chests, gearChest, hiddenTraps, fatalTraps, platforms, lamps }: LevelData, bare: boolean): (keyof PropsInfo)[] {
   const has = (cell: string) => tiles.some((row) => row.includes(cell));
   return [
     ...(chests?.some((c) => !c.look) ? ['chest'] as const : []), ...(chests?.some((c) => c.look === 'piggy') ? ['piggy'] as const : []), ...(platforms ? ['platform'] as const : []), ...(lamps ? ['lamp'] as const : []), ...(chests?.some((c) => c.niche === true) ? ['niche'] as const : []), ...(chests?.some((c) => c.niche === 'tower') ? ['nicheTower'] as const : []), ...(gearChest ? ['gearChest'] as const : []), ...(has('!') ? ['spikedWall'] as const : []),
-    ...(bare ? ['wall'] as const : []), ...(has('*') ? ['thorns'] as const : []), ...(has('^') || hiddenTraps ? ['trap'] as const : []), ...(has('o') ? ['pit'] as const : []),
+    ...(bare ? ['wall'] as const : []), ...(has('*') ? ['thorns'] as const : []), ...(has('^') || hiddenTraps || fatalTraps ? ['trap'] as const : []), ...(has('o') || fatalTraps ? ['pit'] as const : []),
   ];
 }
 

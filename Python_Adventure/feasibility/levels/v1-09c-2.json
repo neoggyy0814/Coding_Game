@@ -15,7 +15,7 @@
   "enemies": [
     {
       "id": "g1",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Bibi",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -27,7 +27,7 @@
     },
     {
       "id": "g2",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Bobo",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -39,7 +39,7 @@
     },
     {
       "id": "g3",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Bubu",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -54,6 +54,7 @@
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
   "objective": "打倒 3 隻哥布林，再走到出口",
+  "defeatHint": "哥布林從兩邊來了。哪一隻離你最近？",
   "hints": [
     "這次哥布林從左右兩邊來，先打最近的。"
   ],

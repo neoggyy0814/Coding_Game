@@ -1,3 +1,4 @@
+import { drawCheer, drawGlint, drawGoldBurst, isOver, type Cheer } from './treasure.ts';
 import { CHASER } from '../engine/chase.ts';
 import { LIGHT_RANGE } from '../engine/skills.ts';
 import { CHARGE, ENEMY_SPEEDS, FOG_SIGHT, type Cell, type Direction, type EntityState, type Frame, type LevelData, type WorldEvent } from '../engine/world.ts';
@@ -22,6 +23,8 @@ export type StageEntity = EntityState & { travelled: number; walked?: number; fa
 export interface Ground { spent: Cell[]; revealed: Cell[]; placed: Cell[]; opened: Cell[]; taken: Cell[]; lights: Cell[]; drops: { cell: Cell; age: number; gold: number; item?: string; from?: StageEntity }[];
   /** 人物正在說的話 */
   reply?: string;
+  unlock?: {age:number; from:Cell};
+  bubble?: {from:Cell; text:string};
   /** 播放到第幾刻，以及警報在第幾刻響起；沒響為 null */
   tick?: number;
   alarm?: number | null;
@@ -32,6 +35,8 @@ export interface Ground { spent: Cell[]; revealed: Cell[]; placed: Cell[]; opene
   /** 打開的寶箱裡沒有拿起來的東西 */
   empty?: boolean;
   /** lift 為再舉高多少（地圖格） */
+  /** 找到的隱藏錢袋或寶箱，各找到幾刻了 */
+  found?: { cell: Cell; age: number }[];
   held?: { kind: Pickup['kind']; cell: Cell; age: number; lift?: number };
   beside?: Cell }
 /** 撿起東西的演出：從 cell 拿起來，高舉在頭上。只供畫面使用，不影響規則與時間 */
@@ -147,7 +152,10 @@ export class Timeline {
     const happened = (kind: WorldEvent['kind']) => this.events.filter((e) => e.kind === kind && e.tick <= time).map((e) => e.to);
     const gear = this.events.find((e) => e.kind === 'gear' && e.tick <= time);
     const reply = this.events.findLast((e) => e.kind === 'reply' && e.tick <= time && time < e.tick + REPLY_TICKS);
-    return { tick: time, alarm: this.events.find((e) => e.kind === 'alarm' && e.tick <= time)?.tick ?? null, ...(gear && { gear: { age: time - gear.tick } }), ...(reply && { reply: reply.text }), held: this.heldAt(time), opening: this.openingAt(time), beside: this.besideAt(time), spent: this.spent.filter((s) => s.tick <= time).map((s) => s.cell), revealed: happened('reveal'), placed: this.placedAt(time), opened: happened('chest'), taken: happened('coin'), lights: happened('light'), drops: this.drops.filter((e) => e.tick <= time && time < e.taken).map((e) => ({ cell: e.cell, age: time - e.tick, gold: e.gold, item: e.item, from: e.from })) };
+    const unlock=this.events.find(e=>e.kind==='unlock' && e.tick<=time);
+    const bubble=this.events.findLast(e=>e.kind==='taunt' && e.tick<=time && time<e.tick+28);
+    const found = this.events.filter((e) => e.kind === 'found' && e.tick <= time).map((e) => ({ cell: e.to, age: time - e.tick }));
+    return { ...(found.length && { found }), ...(unlock && {unlock:{age:time-unlock.tick,from:unlock.from}}), ...(bubble && {bubble:{from:bubble.from,text:bubble.text!}}),tick: time, alarm: this.events.find((e) => e.kind === 'alarm' && e.tick <= time)?.tick ?? null, ...(gear && { gear: { age: time - gear.tick } }), ...(reply && { reply: reply.text }), held: this.heldAt(time), opening: this.openingAt(time), beside: this.besideAt(time), spent: this.spent.filter((s) => s.tick <= time).map((s) => s.cell), revealed: happened('reveal'), placed: this.placedAt(time), opened: happened('chest'), taken: happened('coin'), lights: happened('light'), drops: this.drops.filter((e) => e.tick <= time && time < e.taken).map((e) => ({ cell: e.cell, age: time - e.tick, gold: e.gold, item: e.item, from: e.from })) };
   }
 
   /** 勇者放了、敵人還沒踩到的陷阱 */
@@ -264,6 +272,8 @@ export interface StageExtra {
 export class Stage {
   /** 只在過關對話出現的同伴 */
   guest: { sprite: Sprite; equipped: Equipped; path: NonNullable<LevelData['outroEnter']>; start: number } | null = null;
+  /** 剛找到隱藏的錢袋或寶箱 */
+  cheer: Cheer | null = null;
   /** 任務寶箱與小妖精 */
   extra: StageExtra | null = null;
   readonly canvas: HTMLCanvasElement;
@@ -275,6 +285,7 @@ export class Stage {
   /** 勇者目前穿戴的劍、盾 */
   equipped: Equipped = {};
   /** 目前關卡的背景圖；沒有時畫格子 */
+  boulder: ImageBitmap | null = null;
   background: ImageBitmap | null = null;
   /** 背景還在載入 */
   waiting = false;
@@ -294,6 +305,7 @@ export class Stage {
   /** 敵人手上的武器 */
   readonly foeHeld: Partial<Record<Look, Equipped>> = {};
   /** 裝備寶箱裡的東西，打開時由箱口升起 */
+  chestKey?: ImageBitmap;
   gearItems: ImageBitmap[] = [];
   /** 敵人掉落的紀念品 */
   dropItem: ImageBitmap | null = null;
@@ -471,7 +483,7 @@ export class Stage {
   }
 
   /** 敵人掉落的錢袋或錢堆：跳起來再落地，留在原地等人撿；紀念品落在旁邊 */
-  private drawDrops(drops: Ground['drops'], level: LevelData): void {
+  private drawDrops(drops: Ground['drops'], level: LevelData, pouches: (() => void)[]): void {
     const { ctx, tile } = this;
     for (const { cell: [x, y], age, item, from } of drops) if (item && from && this.dropItem) {
       const sheds = this.enemySprites[lookOf(level, from.id)].info.sheds;
@@ -481,21 +493,25 @@ export class Stage {
       const shed = item && from && this.enemySprites[lookOf(level, from.id)].info.sheds;
       const back = from?.facing === 'left' ? 1 : -1;
       return [
-      { image: moneyOf(gold) === 'pouch' ? this.coinPouch : this.coinPile, x: item ? x - 0.2 * back : x, y, age },
+        { image: moneyOf(gold) === 'pouch' ? this.coinPouch : this.coinPile, x: item ? x - 0.2 * back : x, y, age },
         ...(item && !shed ? [{ image: this.dropItem, x: x + 0.24 * back, y, age }] : []),
       ];
     });
     for (const { image, x, y, age } of things) {
       if (!image) continue;
-      const t = Math.min(1, age / DROP.ticks);
-      const width = tile * COIN.pouch * Math.min(1, 0.4 + t);
-      const height = (width * image.height) / image.width;
-      const bounce = t < 0.65 ? Math.sin((t / 0.65) * Math.PI) * DROP.height : Math.sin(((t - 0.65) / 0.35) * Math.PI) * DROP.height * 0.25;
-      ctx.fillStyle = 'rgba(20, 30, 25, .35)';
-      ctx.beginPath();
-      ctx.ellipse((x + 0.5) * tile, (y + 0.9) * tile, width * 0.46, width * 0.13, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.drawImage(image, (x + 0.5) * tile - width / 2, (y + 0.9 - bounce) * tile - height + width * 0.08, width, height);
+      const draw = () => {
+        const t = Math.min(1, age / DROP.ticks);
+        const width = tile * COIN.pouch * Math.min(1, 0.4 + t);
+        const height = (width * image.height) / image.width;
+        const bounce = t < 0.65 ? Math.sin((t / 0.65) * Math.PI) * DROP.height : Math.sin(((t - 0.65) / 0.35) * Math.PI) * DROP.height * 0.25;
+        ctx.fillStyle = 'rgba(20, 30, 25, .35)';
+        ctx.beginPath();
+        ctx.ellipse((x + 0.5) * tile, (y + 0.9) * tile, width * 0.46, width * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.drawImage(image, (x + 0.5) * tile - width / 2, (y + 0.9 - bounce) * tile - height + width * 0.08, width, height);
+      };
+      if (image === this.coinPouch) pouches.push(draw);
+      else draw();
     }
   }
 
@@ -519,9 +535,10 @@ export class Stage {
   }
 
   /** 還沒撿的金幣，輕輕上下浮動；大小依圖的比例 */
-  private drawCoins(level: LevelData, taken: Cell[], seconds: number): void {
+  private drawCoins(level: LevelData, { taken, found = [] }: Ground, seconds: number): void {
     const { ctx, tile } = this;
-    for (const { x, y, gold } of level.coins ?? []) {
+    for (const { x, y, gold, hidden } of level.coins ?? []) {
+      if (hidden && !found.some(({ cell: [fx, fy] }) => fx === x && fy === y)) continue; // 探知術找到才看得到
       if ([...taken, ...level.takenCoins ?? []].some(([tx, ty]) => tx === x && ty === y)) continue;
       const pouch = moneyOf(gold) === 'pouch';
       const pile = pouch || moneyOf(gold) === 'pile';
@@ -558,7 +575,8 @@ export class Stage {
     const { ctx, tile } = this;
     ctx.font = `${tile * 0.24}px "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
     const w = ctx.measureText(text).width + tile * 0.3;
-    const left = Math.min(x + tile * 0.35, this.canvas.width - w - tile * 0.1);
+    const view=ctx.getTransform();
+    const left = Math.max((0-view.e)/view.a+tile*.1,Math.min(x + tile * 0.35, (this.canvas.width-view.e)/view.a - w - tile * 0.1));
     ctx.fillStyle = '#fff';
     ctx.fillRect(left, top - tile * 0.05, w, tile * 0.42);
     ctx.fillStyle = '#1f2937';
@@ -807,7 +825,17 @@ export class Stage {
     return { clip: { ...clip, mounts: { ...clip.mounts, sword: clip.mounts?.sword?.map((m) => m && { ...m, angle: 0 }) } }, facing };
   }
 
-  private inFog(e: StageEntity, hero: StageEntity, lights: Cell[]): boolean {
+  /** 還藏著的錢袋與寶箱在哪些格子 */
+  private secretsOf(level: LevelData, ground: Ground): Cell[] {
+    const is = (x: number, y: number) => ([cx, cy]: Cell) => cx === x && cy === y;
+    const found = ground.found?.map(({ cell }) => cell) ?? [];
+    return [
+      ...(level.coins ?? []).filter(({ x, y, hidden }) => hidden && ![...found, ...level.takenCoins ?? []].some(is(x, y))),
+      ...(level.chests ?? []).filter(({ id, x, y, hidden }) => hidden && !level.openedChests?.includes(id) && !found.some(is(x, y))),
+    ].map(({ x, y }): Cell => [x, y]);
+  }
+
+  private inFog(e: { x: number; y: number }, hero: StageEntity, lights: Cell[]): boolean {
     return Math.abs(e.x - hero.x) + Math.abs(e.y - hero.y) > FOG_SIGHT && lights.every(([x, y]) => Math.abs(e.x - x) + Math.abs(e.y - y) > LIGHT_RANGE);
   }
 
@@ -825,7 +853,7 @@ export class Stage {
   }
 
   /** 鏡頭拉近時不露出畫面以外的地方；bulk 為場上最大的體型，特別高大時少拉近一點、看高一點 */
-  private aim({ camera: { zoom: close, x, y }, shake }: Moment, bulk: number, adjust: (auto: View) => View): void {
+  private aim({ camera: { zoom: close, x, y }, shake }: Moment, inset: number, bulk: number, adjust: (auto: View) => View): void {
     const tall = Math.max(0, bulk - 1.45);
     const zoom = 1 + (close - 1) / (1 + tall * 1.4);
     const { width, height } = this.canvas;
@@ -833,7 +861,7 @@ export class Stage {
     const view = adjust({
       zoom,
       x: clamp((x + 0.5 + shake.x) * this.tile, width),
-      y: clamp((y + GROUND_LINE - 0.55 - tall * 1.2 + shake.y) * this.tile, height),
+      y: clamp((y + inset + GROUND_LINE - 0.55 - tall * 1.2 + shake.y) * this.tile, height),
     });
     this.ctx.translate(view.x, view.y);
     this.ctx.scale(view.zoom, view.zoom);
@@ -845,7 +873,8 @@ export class Stage {
     this.optionalChests.length = 0;
     if (this.waiting) return ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     const bulkOf = (e: StageEntity) => (e.kind === 'hero' ? 1 : this.enemySprites[lookOf(level, e.id)].info.bulk ?? 1);
-    const entities = states.filter((e) => e.action !== 'hidden').map((e) => {
+    const rock = level.chaser === 'boulder' ? states.find(e => e.id === CHASER) : undefined;
+    const entities = states.filter((e) => e !== rock && e.action !== 'hidden' && !(e.kind==='enemy' && e.unseen)).map((e) => {
       const offset = moment?.offsets.get(e.id);
       // 停在裝備寶箱旁邊打開
       if (e.kind === 'hero' && ground.beside) return { ...e, x: e.x + ground.beside[0] + (offset?.x ?? 0), y: e.y + ground.beside[1] + (offset?.y ?? 0) };
@@ -858,14 +887,16 @@ export class Stage {
       const reach = SLAM.reach * tile * (1 - slam.age / SLAM.shake);
       ctx.translate(Math.sin(slam.age * 2.6) * reach * 0.6, Math.cos(slam.age * 3.4) * reach);
     }
-    if (moment) this.aim(level.fog ? { ...moment, camera: { zoom: 1, x: 0, y: 0 }, shake: { x: 0, y: 0 } } : this.still ? { ...moment, shake: { x: 0, y: 0 } } : moment, Math.max(...entities.map(bulkOf)), adjust);
+    if (moment) this.aim(level.fog ? { ...moment, camera: { zoom: 1, x: 0, y: 0 }, shake: { x: 0, y: 0 } } : this.still ? { ...moment, shake: { x: 0, y: 0 } } : moment, level.topInset ?? 0, Math.max(...entities.map(bulkOf)), adjust);
+    const inset = (level.topInset ?? 0) * tile;
+    ctx.translate(0, inset);
     const view = ctx.getTransform();
     const hero = entities.find((e) => e.kind === 'hero');
     this.foes = [];
     const inHand: (() => void)[] = []; // 高舉的東西最後才畫
     const names: Parameters<Stage['drawNames']>[0] = [];
     if (this.background) {
-      ctx.drawImage(this.background, 0, 0, this.canvas.width, this.canvas.height);
+      ctx.drawImage(this.background, 0, -inset, this.canvas.width, this.canvas.height);
       if (level.marks === 'goal') { if (!level.gearChest) this.drawGoal(level.goal, seconds); }
       else if (level.marks === 'things') this.drawThings(level, ground.spent, seconds, ground.alarm != null);
       else if (level.marks) this.drawMarks(level, ground.spent, seconds);
@@ -879,10 +910,13 @@ export class Stage {
     this.drawPlatforms(level, ground);
     // 側面的刺會伸到隔壁格，等地面都畫好再畫；背景圖裡不畫刺牆
     for (const { cell: [x, y], prop } of this.looksOf(level).walls) this.drawProp(prop, prop.image, x, y + 0.98, 0.42);
-    this.drawCoins(level, ground.taken, seconds);
-    this.drawDrops(ground.drops, level);
+    this.drawCoins(level, ground, seconds);
+    const pouches: (() => void)[] = [];
+    this.drawDrops(ground.drops, level, pouches);
     for (const [x, y] of ground.revealed) {
-      this.drawObstacle('^', (x + 0.5) * tile, (y + 0.6) * tile, ground.spent.some(([sx, sy]) => sx === x && sy === y));
+      const used = ground.spent.some(([sx, sy]) => sx === x && sy === y);
+      const falling = hero?.action === 'fall' && hero.x === x && hero.y === y;
+      this.drawObstacle(falling ? 'o' : '^', (x + 0.5) * tile, (y + 0.6) * tile, used);
     }
 
     for (const [x, y] of ground.placed) {
@@ -890,23 +924,36 @@ export class Stage {
     }
 
     this.looksOf(level).chests.forEach(({ cell: [x, y], prop }, i) => {
-      const { id, niche } = level.chests![i]!;
+      const { id, niche, hidden } = level.chests![i]!;
       const wall = niche && this.props[niche === 'tower' ? 'nicheTower' : 'niche']?.[0];
       if (wall) ctx.drawImage(wall.image, (x + 0.5 - wall.width / 2) * tile, (y - NICHE_TOP) * tile, wall.width * tile, wall.width * tile);
       const opened = level.openedChests?.includes(id) || ground.opened.some(([ox, oy]) => ox === x && oy === y);
+      const showing = hidden && !opened ? ground.found?.find(({ cell }) => cell[0] === x && cell[1] === y) : null;
+      if (showing === undefined) return; // 還藏著
       if (!opened && /^v1-(09c-5|10b|13[a-e])$/.test(level.id) && level.chests![i]!.lock !== 'magic') {
         const size = tile * 0.78;
         const left = (x + 0.11) * tile * view.a + view.e;
         const bottom = (y + GROUND_LINE) * tile * view.d + view.f;
         this.optionalChests.push({ id, name: '要用鑰匙打開，不開也能過關', left, right: left + size * view.a, top: bottom - size * view.d, bottom });
       }
+      const grow = showing && !this.still ? Math.min(1, 0.3 + showing.age * 0.14) + 0.18 * Math.sin(Math.min(1, showing.age / 9) * Math.PI) : 1;
+      ctx.save();
+      ctx.translate((x + 0.5) * tile, (y + GROUND_LINE) * tile);
+      ctx.scale(grow, grow);
+      ctx.translate(-(x + 0.5) * tile, -(y + GROUND_LINE) * tile);
       this.drawProp(prop, opened ? prop.opened : prop.image, x, y + (level.chests![i]!.look ? PIGGY_LINE : GROUND_LINE), level.chests![i]!.look ? 0.5 : 0.36);
+      ctx.restore();
     });
+
+    for (const cell of this.secretsOf(level, ground)) {
+      if (level.fog && hero && this.inFog({ x: cell[0], y: cell[1] }, hero, ground.lights)) continue;
+      drawGlint(ctx, tile, cell, seconds, this.still);
+    }
 
     const gear = level.gearChest && this.props.gearChest[0];
     if (gear) {
       const { x, y } = level.goal;
-      this.drawProp(gear, level.gearOpened || (ground.gear && ground.gear.age >= OPENING.lid) ? gear.opened : gear.image, x, y + GROUND_LINE, 0.36);
+      this.drawProp(gear, (level.guardedChest ? (ground.unlock?.age??0)>=16 : level.gearOpened) || (ground.gear && ground.gear.age >= OPENING.lid) ? gear.opened : gear.image, x, y + GROUND_LINE, 0.36);
     }
 
     // 倒下的敵人逐漸消失
@@ -935,6 +982,19 @@ export class Stage {
     if (level.npc) this.drawNpc(level.npc, ground.gear !== undefined);
     // 依地面位置排序，較下方的角色蓋住較上方的角色；同一排時高大的在後面，才不會擋住勇者
     const visible = (e: StageEntity) => !level.fog || !hero || e.kind === 'hero' || !this.inFog(e, hero, ground.lights);
+    if (rock && this.boulder) {
+      const radius = tile * 0.96;
+      ctx.save();
+      ctx.translate((rock.x + 0.5) * tile, (rock.y + GROUND_LINE) * tile);
+      ctx.fillStyle = 'rgba(45, 23, 10, .38)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, radius * .84, radius * .19, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(0, -radius);
+      ctx.rotate(rock.x * tile / radius);
+      ctx.drawImage(this.boulder, -radius, -radius, radius * 2, radius * 2);
+      ctx.restore();
+    }
     for (const e of entities.filter(visible).sort((a, b) => a.y - b.y || bulkOf(b) - bulkOf(a))) {
       const x = (e.x + 0.5) * tile;
       const y = (e.y + GROUND_LINE - e.height) * tile;
@@ -963,11 +1023,18 @@ export class Stage {
         const spell = e.action === 'cast' || thrown !== undefined ? this.sprite.clip('cast', e.facing) : null;
         if (spell?.point) clip = spell;
         ctx.save();
+        if (rock) {
+          const crush = Math.max(0, Math.min(1, (rock.x - e.x + .82) / .82));
+          ctx.translate(x, y);
+          ctx.scale(1 + .52 * crush, 1 - .86 * crush);
+          ctx.translate(-x, -y);
+        }
         ctx.globalAlpha = remains(e) * (e.unseen ? 0.45 : 1); // 敵人找不到的時候變淡
         if (e.action === 'fall') { // 掉下深谷：越來越小，漸漸看不見
           const t = Math.min(1, -e.height / DEEP);
           ctx.globalAlpha = 1 - t;
           const [px, py] = [x, (e.y + GROUND_LINE) * tile];
+          if (level.fatalTraps?.some(({cell})=>cell[0]===e.x && cell[1]===e.y)) this.clipToPit(px,(e.y+.6)*tile);
           ctx.translate(px, py + tile * 0.5 * t);
           ctx.scale(1 - 0.6 * t, 1 - 0.6 * t);
           this.sprite.draw(ctx, this.sprite.clip('hurt', facing), 0, 0, 0, tile, facing, this.equipped);
@@ -1032,6 +1099,29 @@ export class Stage {
     }
     this.extra?.over(ctx, tile, seconds);
     if (level.npc && ground.reply) this.drawSaying(ground.reply, (level.npc.x + 0.5) * tile, (level.npc.y + GROUND_LINE - NPC_HEIGHT - 0.4) * tile);
+    // 錢袋在倒地者之上，高舉的物品和名牌仍在最前方。
+    for (const draw of pouches) draw();
+    if(level.guardedChest){
+      const {unlock,bubble}=ground;
+      const x=(level.goal.x+.5)*tile,y=(level.goal.y+.56)*tile;
+      const t=Math.min(1,(unlock?.age??0)/16);
+      if(t<1){
+        ctx.save();ctx.translate(x,y);ctx.scale(tile/100,tile/100);
+        ctx.strokeStyle='#381e12';ctx.lineWidth=15;ctx.beginPath();ctx.arc(0,-9,13,Math.PI,2*Math.PI);ctx.stroke();
+        ctx.strokeStyle='#ffe498';ctx.lineWidth=8;ctx.stroke();
+        const gold=ctx.createLinearGradient(0,-10,0,25);
+        gold.addColorStop(0,'#fff8ab');gold.addColorStop(.5,'#f7b62d');gold.addColorStop(1,'#c56912');
+        ctx.lineWidth=4;ctx.strokeStyle='#502912';ctx.fillStyle=gold;
+        ctx.beginPath();ctx.roundRect(-22,-10,44,34,6);ctx.fill();ctx.stroke();
+        ctx.fillStyle='#431e15';ctx.beginPath();ctx.arc(0,2,5,0,Math.PI*2);ctx.fill();ctx.fillRect(-3,4,6,11);ctx.restore();
+        if(unlock && this.chestKey){
+          const [a,b]=unlock.from;
+          const kx=(a+.5)*tile*(1-t)+x*t,ky=(b+.35)*tile*(1-t)+y*t-tile*1.4*Math.sin(t*Math.PI);
+          ctx.drawImage(this.chestKey,kx-.32*tile,ky-.32*tile,.64*tile,.64*tile);
+        }
+      }
+      if(bubble)this.drawSaying(bubble.text,(bubble.from[0]+.5)*tile,(bubble.from[1]-.68)*tile);
+    }
     for (const draw of inHand) draw();
     this.drawNames(names);
     if (moment) {
@@ -1050,7 +1140,10 @@ export class Stage {
       }
     }
     if (level.fog && hero) this.drawFog(hero, ground.lights);
+    if (this.cheer && isOver(this.cheer, seconds)) this.cheer = null;
+    if (this.cheer) drawGoldBurst(ctx, tile, this.cheer, seconds, this.still);
     ctx.restore();
+    if (this.cheer) drawCheer(ctx, this.cheer, seconds, this.still);
     if (alarmed) drawAlarm(ctx, seconds, this.still);
     if (!moment || level.fog) return;
     drawVignette(ctx, moment.closeness);

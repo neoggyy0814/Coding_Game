@@ -1,7 +1,7 @@
 /** 商店畫面：左側商品，右側說明與購買。購買規則在 shop.ts。 */
 import { ITEMS, JOBS, SLOTS, type Item, type Loadout } from './loadout.ts';
 import { aimAt } from './aim.ts';
-import { changesText, describe } from './equip-screen.ts';
+import { changesText, itemText } from './equip-screen.ts';
 import { COUNT, bump, countUp } from './reward-timeline.ts';
 import { GOODS, buy, stateOf, stockOf, type Category, type Good, type GoodState } from './shop.ts';
 
@@ -28,6 +28,8 @@ export class ShopScreen {
   private category: Category | null = null;
   /** 上架的商品 */
   private goods: Good[] = GOODS;
+  /** 還有商品沒進貨時，貨架最下面的說明 */
+  private later: string | undefined;
   private selected: Good = GOODS[0]!;
   /** 正在確認要不要買 */
   private confirming = false;
@@ -58,7 +60,8 @@ export class ShopScreen {
   }
 
   /** stock：上架的商品；null 為商店試用，全部都有。keeper 為店員的頭像 */
-  open(stock: ReadonlySet<string> | null, keeper = 'shop_keeper.webp'): void {
+  open(stock: ReadonlySet<string> | null, keeper = 'shop_keeper.webp', later?: string): void {
+    this.later = later;
     this.root.querySelector('.keeper')!.innerHTML = this.urls[keeper] ? `<img src="${this.urls[keeper]}" alt="">` : '';
     this.goods = stock ? GOODS.filter((good) => stock.has(good.id)) : GOODS;
     this.category = null;
@@ -145,9 +148,9 @@ export class ShopScreen {
   private detail(good: Good): string {
     const { item, supply } = good;
     const everyone = item?.jobs.length === JOBS.length;
-    const lines = item ? describe(item) : [supply!.text, `現在有 ${stockOf(supply!, this.loadout)} 個，最多 ${supply!.max} 個。`];
+    const about = item ? itemText(item) : `<p>${supply!.text}</p><p class="ability"><code>${supply!.usage}</code></p><p>現在有 ${stockOf(supply!, this.loadout)} 個，最多 ${supply!.max} 個。</p>`;
     return `<div class="about">${this.image(good)}<div><strong class="title">${good.name}</strong><small>${good.category}　${good.stage}</small><p class="price">${good.price} 金幣</p></div></div>
-      ${lines.map((line) => `<p>${line}</p>`).join('')}
+      ${about}
       ${item ? `<p>可以用的職業：${everyone ? '全部' : item.jobs.map((id) => JOBS.find((j) => j.id === id)!.name).join('、')}</p>${this.comparison(item)}` : ''}`;
   }
 
@@ -174,7 +177,7 @@ export class ShopScreen {
       const goods = shown.filter((good) => good.stage === stage);
       const cells = Array.from({ length: Math.ceil(goods.length / COLUMNS) * COLUMNS }, (_, i) => this.cell(goods[i]));
       return `<h3 class="title">${stage}</h3>${cells.join('')}`;
-    }).join('');
+    }).join('') + (this.later ? `<h3 class="title">還沒進貨</h3><p class="later">${this.later}</p>` : '');
     list.scrollTop = scrollTop;
     this.mark();
     if (!this.counting) this.root.querySelector('.gold')!.textContent = String(this.loadout.gold);

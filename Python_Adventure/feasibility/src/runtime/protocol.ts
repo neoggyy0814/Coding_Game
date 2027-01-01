@@ -30,6 +30,8 @@ export interface RunResult {
   drunk: World['drunk'];
   /** caught：程式超過行數上限，被追上 */
   outcome: Outcome | 'caught';
+  /** 敵人都倒下後留在原地，被巨石壓扁 */
+  stalled?: boolean;
   totalTicks: number;
   wallMs: number;
 }

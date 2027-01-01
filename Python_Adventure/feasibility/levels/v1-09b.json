@@ -15,7 +15,7 @@
   "enemies": [
     {
       "id": "slime1",
-      "name": "大史萊姆",
+      "name": "大史萊姆", "alias": "Pomu",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -27,7 +27,7 @@
     },
     {
       "id": "slime2",
-      "name": "巨大史萊姆",
+      "name": "巨大史萊姆", "alias": "Pofu",
       "health": 80,
       "damage": 35,
       "defense": 0,
@@ -42,15 +42,16 @@
   "gearChest": { "items": ["ring_mana"], "keys": 1 },
   "coins": [
     { "x": 4, "y": 3, "kind": "pile" },
-    { "x": 7, "y": 3, "kind": "pile" }
+    { "x": 7, "y": 3, "kind": "pile" },
+    { "x": 1, "y": 3, "kind": "pouch", "hidden": true }
   ],
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
   "objective": "跳過兩條小溪，打倒大史萊姆和巨大史萊姆，再走到出口",
   "hints": [
     "走到水邊，用 hero.jumpForward() 往前跳兩格。",
-    "史萊姆不會說名字，用 enemy = hero.findNearest() 找牠。大史萊姆要打 4 下，巨大史萊姆比較耐打，要打 8 下。",
-    "大史萊姆出手前會先預備。打一下就往下躲一格，牠就打不到你。"
+    "史萊姆不會說名字，用 enemy = hero.findNearest() 找牠。每打一下，看看血條少了多少，就能算出還要打幾下。",
+    "大史萊姆出手前會先預備，這時要離開牠旁邊。身後是小溪，看看哪一邊還有空地？"
   ],
   "failTips": {
     "lost": ["敵人出手前，躲開一格就打不到你", "村莊商店的木盾、皮帽、生命藥水會有幫助"]

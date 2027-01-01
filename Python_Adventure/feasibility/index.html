@@ -3,11 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Python 程式冒險遊戲 V1.3</title>
+<title>Python 程式冒險遊戲 V1.4</title>
 <link rel="icon" href="data:,">
+<style>
+  /* 遊戲與樣式尚未備妥前也不可露出固定尺寸的舞台。 */
+  body:has(#welcome[open]) > :not(dialog,script) { visibility:hidden }
+  #welcome:not([open]), #welcome-panel:not([open]) { display:none }
+</style>
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
+<dialog id="welcome" aria-labelledby="welcome-title" aria-describedby="welcome-tag">
+  <img class="welcome-land" src="./assets/welcome-key.webp" alt="" fetchpriority="high">
+  <div class="welcome-menu">
+    <h1 id="welcome-title"><img src="./assets/welcome-logo.webp" alt="勇者之路" fetchpriority="high"></h1>
+    <p id="welcome-tag">這個冒險由你來寫</p>
+    <div class="welcome-actions">
+      <div id="welcome-load" role="status">
+        <p id="welcome-count">正在準備冒險…</p>
+        <progress id="welcome-progress" aria-labelledby="welcome-count"></progress>
+      </div>
+      <button id="welcome-start" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9L5 21Z" fill="currentColor"/></svg>開始冒險</button>
+      <div id="welcome-options" hidden>
+        <button id="welcome-save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l3 3h7a1 1 0 0 1 1 1v11H3zM3 10h18M12 17v-5m-2 2 2-2 2 2"/></svg>載入存檔</button>
+        <button id="welcome-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 2.7 2 .9 2.5-1.2 2 3.4-2 2.1v4.2l2 2.1-2 3.4-2.5-1.2-2 .9L14 22h-4l-.6-2.7-2-.9-2.5 1.2-2-3.4 2-2.1V9.9l-2-2.1 2-3.4 2.5 1.2 2-.9Z"/><circle cx="12" cy="12" r="3.4"/></svg>遊戲設置</button>
+      </div>
+      <p id="welcome-error" role="alert" hidden>載入失敗，請檢查網路連線後再試一次。</p>
+      <button id="welcome-retry" hidden onclick="location.reload()">重新載入</button>
+    </div>
+    <p class="welcome-mobile">本遊戲目前不適合手機遊玩</p>
+  </div>
+  <small class="welcome-version">V1.4</small>
+</dialog>
+<dialog id="welcome-panel" aria-labelledby="welcome-heading">
+  <h2 id="welcome-heading"></h2>
+  <div id="welcome-audio"></div>
+  <div id="welcome-import" hidden>
+    <p>選擇先前匯出的 JSON 存檔。確認載入後，這台電腦目前的遊戲進度會被替換。</p>
+    <input id="welcome-file" type="file" accept=".json,application/json" aria-label="選擇存檔">
+    <p id="welcome-notice" role="alert"></p>
+    <button id="welcome-confirm" disabled>確認載入</button>
+  </div>
+  <button id="welcome-close">關閉</button>
+</dialog>
+<script>
+  // 不依賴遊戲模組，連程式檔下載失敗也能重試。
+  const cover = document.getElementById('welcome');
+  cover.showModal();
+  cover.oncancel = event => event.preventDefault();
+  const failWelcome = () => {
+    if (!cover.open || document.getElementById('welcome-load').hidden) return;
+    document.getElementById('welcome-load').hidden = true;
+    document.getElementById('welcome-error').hidden = false;
+    document.getElementById('welcome-retry').hidden = false;
+  };
+  window.addEventListener('welcome-failed', failWelcome);
+  window.addEventListener('error', failWelcome, {once:true});
+  for (const image of cover.querySelectorAll('img')) {
+    image.addEventListener('error', failWelcome);
+    if (image.complete && !image.naturalWidth) failWelcome();
+  }
+  let timer = setTimeout(failWelcome, 90000);
+  window.addEventListener('map-progress', () => {
+    clearTimeout(timer);
+    timer = setTimeout(failWelcome, 90000);
+  });
+  cover.addEventListener('close', () => clearTimeout(timer), {once:true});
+</script>
 <div id="viewport"><main id="game">
 
 <section id="choose-screen" class="screen" aria-label="選擇你的勇者" hidden>
@@ -28,17 +90,16 @@
     </div>
   </div>
   <div id="map-gift" class="gift" role="dialog" aria-modal="true" aria-label="得到道具" hidden></div>
-  <button id="map-member" class="on-stage paper" hidden></button>
+  <div id="map-member" class="on-stage paper" hidden></div>
   <div class="ribbon map-title"><h1 class="title">冒險地圖</h1></div>
   <div class="navy bar" id="map-bar">
     <div aria-live="polite"><strong id="map-name" class="title"></strong><span id="map-objective"></span></div>
     <button id="map-recenter" class="blue" hidden>回到勇者</button>
     <button id="map-return" class="blue" hidden>往回走</button>
-    <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
     <button id="map-save" class="blue" aria-expanded="false" aria-controls="save-panel">遊戲設置</button>
-    <button id="map-equip" class="blue" disabled>更換裝備</button>
+    <button id="map-equip" class="blue" disabled>角色資料</button>
     <button id="map-depart" class="go title" disabled>出發</button>
-    <button id="map-hero-back" class="go title" hidden>換回勇者</button>
+    <button id="map-hero-back" class="go title" hidden>前往村莊</button>
     <span id="map-missing" hidden>關卡尚未製作</span>
   </div>
 </section>
@@ -51,9 +112,14 @@
     <div id="slots-left" class="slots"></div>
     <div id="slots-right" class="slots"></div>
     <div id="swap-bar" class="swap-bar" role="group" aria-label="換人上場"></div>
+    <p id="swap-hint" hidden></p>
     <div id="totals" class="navy" aria-live="polite"></div>
   </div>
-  <div class="ribbon equip-title"><h1 class="title">整裝出發</h1></div>
+  <div class="ribbon equip-title"><h1 class="title">角色資料</h1></div>
+  <div id="equip-actions">
+    <button id="equip-skills-button" class="blue" aria-expanded="false" aria-controls="equip-skills"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="#f0c667"><path d="M11 0L14 8L22 11L14 14L11 22L8 14L0 11L8 8Z"/></svg>技能</button>
+    <div id="equip-skills" hidden><div class="paper"><h3 class="title">目前可用的技能</h3><ul id="equip-skill-list" tabindex="0" aria-label="技能清單"></ul></div></div>
+  </div>
   <div class="frame navy bag-panel">
     <div class="crest"></div>
     <h2 class="title">背包</h2>
@@ -80,8 +146,10 @@
     <button class="open-log log-button" aria-label="對話紀錄" title="對話紀錄"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h20v13H12l-6 5v-5H3z"/><path d="M8 7.500h10M8 11.500h7"/></svg></button>
     <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
     <p class="goal paper" aria-live="polite"></p>
+    <p class="swap-note" hidden>這裡可以換人上場。</p>
     <button id="village-member" class="on-stage paper" aria-expanded="false" aria-controls="village-swap"></button>
     <div id="village-swap" class="swap-box" hidden><div class="swap-bar" role="group" aria-label="換人上場"></div><p>現在只有勇者一個人。夥伴會在酒館和旅途中加入。</p></div>
+    <button id="village-equip" class="blue">角色資料</button>
     <p class="how">點一個地方，<span class="walker">勇者</span>就會走過去。<br>也可以按 Tab 選地方，再按 Enter。</p>
   </div>
   <div class="gift" role="dialog" aria-modal="true" aria-label="得到道具" hidden></div>
@@ -100,6 +168,7 @@
     <button class="open-log log-button" aria-label="對話紀錄" title="對話紀錄"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h20v13H12l-6 5v-5H3z"/><path d="M8 7.500h10M8 11.500h7"/></svg></button>
     <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
     <p class="goal paper" aria-live="polite"></p>
+    <p class="swap-note" hidden>這裡可以換人上場。</p>
     <button id="castle-member" class="on-stage paper" aria-expanded="false" aria-controls="castle-swap"></button>
     <div id="castle-swap" class="swap-box" hidden><div class="swap-bar" role="group" aria-label="換人上場"></div><p>現在只有勇者一個人。夥伴會在酒館和旅途中加入。</p></div>
     <p class="how">點一個地方，<span class="walker">勇者</span>就會走過去。<br>也可以按 Tab 選地方，再按 Enter。</p>
@@ -131,8 +200,10 @@
     <button class="open-log log-button" aria-label="對話紀錄" title="對話紀錄"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h20v13H12l-6 5v-5H3z"/><path d="M8 7.500h10M8 11.500h7"/></svg></button>
     <button class="sound-button" aria-label="聲音設定" aria-expanded="false" aria-controls="sound-panel"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M19.500 5a10 10 0 0 1 0 14"/><path class="off" d="M17 9l6 6M23 9l-6 6"/></svg></button>
     <p class="goal paper">點戰士或弓箭手，和他們說話。</p>
-    <p class="on-stage paper" aria-live="polite"></p>
-    <p class="how">同伴加入以後，也可以在「更換裝備」、村莊和城堡的「現在上場」，以及關卡的「角色資料」換人。</p>
+    <p class="swap-note" hidden>這裡可以換人上場。</p>
+    <button id="tavern-member" class="on-stage paper" aria-expanded="false" aria-controls="tavern-swap"></button>
+    <div id="tavern-swap" class="swap-box" hidden><div class="swap-bar" role="group" aria-label="換人上場"></div><p>現在只有勇者一個人。夥伴會在酒館和旅途中加入。</p></div>
+    <p class="how">和同伴說話，也可以換他們上場。每個人的進度分開。</p>
   </div>
   <button id="tavern-back" class="blue"><svg aria-hidden="true" width="20" height="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9H3M9 2L2 9l7 7"/></svg>回到村莊</button>
   <div class="gift" role="dialog" aria-modal="true" aria-label="同伴加入" hidden></div>
@@ -183,7 +254,7 @@
     </div>
     <div id="page-hero" class="page" hidden>
       <h2 class="title">角色資料</h2>
-      <div id="on-stage" hidden><select id="switch-job" aria-label="換職業"></select><span id="hero-only" hidden>這一關由勇者走</span></div>
+      <div id="on-stage" hidden><select id="switch-job" aria-label="換職業"></select></div>
       <div class="paper sheet" tabindex="0" role="region" aria-label="角色資料內容">
         <div id="stats-head"><h3 class="title">裝備與數值</h3><p id="usage-note" aria-live="polite"></p></div>
         <div id="gear-stats"><div id="worn" role="group" aria-label="身上的裝備，只能看"></div><div id="stats"></div></div>
@@ -230,17 +301,21 @@
   <div id="sound-controls">
     <label>音樂<input id="music-volume" type="range" min="0" max="100" step="5"><output id="music-value"></output></label>
     <label>音效<input id="effects-volume" type="range" min="0" max="100" step="5"><output id="effects-value"></output></label>
+    <label><input type="checkbox" id="hero-voice">開啟勇者的語音</label>
     <button id="mute" class="blue"></button>
     <p class="credits">角色的語音為 AI 合成。<a href="./runtime/licenses.txt" target="_blank" rel="noopener">授權與來源</a></p>
   </div>
 </div>
-<div id="save-panel" class="paper" role="group" aria-label="遊戲設置" hidden>
-  <div id="settings-tabs" role="tablist" aria-label="遊戲設置"><button id="set-save" class="blue" role="tab" aria-controls="settings-save">存檔</button><button id="set-programs" class="blue" role="tab" aria-controls="settings-programs">我的程式</button></div>
-  <div id="settings-programs" role="tabpanel" aria-labelledby="set-programs" hidden><div id="programs-controls">
+<section id="mission-programs" class="paper" role="dialog" aria-label="我的程式" hidden>
+  <header>我的程式<button id="close-programs" class="blue">關閉</button></header>
+  <div id="settings-programs"><div id="programs-controls">
     <div id="program-list" role="group" aria-label="過關的關卡"></div>
     <div id="program-view"><pre id="program-code" tabindex="0" role="region" aria-label="過關時的程式，只能看" hidden></pre><button id="copy-program" class="blue" hidden>複製</button><p id="program-status" role="status"></p></div>
   </div></div>
-  <div id="settings-save" role="tabpanel" aria-labelledby="set-save"><button class="open-log blue">對話紀錄</button><div id="save-controls"><small class="version">V1.3</small>
+</section>
+<div id="save-panel" class="paper" role="group" aria-label="遊戲設置" hidden>
+  <div id="map-audio"></div>
+  <div id="settings-save"><div id="save-controls"><small class="version">V1.4</small>
     <p>進度會自動記在這台電腦的瀏覽器。換電腦前先匯出，到新的電腦再匯入。</p>
     <div><button id="export-save" class="blue">匯出存檔</button><button id="import-save" class="blue">匯入存檔</button><button id="restart-game" class="blue">重新開始</button></div>
     <p id="save-status" role="status"></p>
@@ -265,6 +340,6 @@
   <table><tbody id="results"></tbody></table>
   </div>
 </details>
-<script type="module" src="./src/main.ts"></script>
+<script type="module" src="./src/boot.ts"></script>
 </body>
 </html>

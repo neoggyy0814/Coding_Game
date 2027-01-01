@@ -6,6 +6,8 @@ export interface QuestData {
   /** 國王的碎碎念：四個都還沒解決、剩兩三個、剩一個、都解決了 */
   grumble: Record<'all' | 'some' | 'one' | 'none', Line[]>;
   key: Line[]; paid: Line[]; many: Line[]; thanks: Line[]; gift: string;
+  /** 給完禮物後，說城堡商店的後期裝備上架了 */
+  restock: Line[];
   quests: { level: string; number: string; say: Line[] }[];
 }
 /** 可以挑戰、過關了還沒領謝禮、領過謝禮 */

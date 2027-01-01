@@ -30,19 +30,24 @@ const BEAM = { aim: 0.84, width: 1.93 };
 const SHAKE = { degrees: 3, period: 0.3, burst: 0.6, every: 2 };
 const PULSE = 1.6;
 
-let loading: Promise<FairyArt> | null = null;
-export function loadFairy(urls: Record<string, string>): Promise<FairyArt> {
+/** 兩位小妖精：fairy 是寶箱裡救出來的陽陽，spring 是泉水的露露，動作相同，只有圖不同 */
+export type FairyWho = 'fairy' | 'spring';
+export const fairyImage = (who: FairyWho, name: string): string => (who === 'spring' ? name.replace(/^fairy_/, 'lulu_') : name);
+const loaded: Partial<Record<FairyWho, Promise<FairyArt>>> = {};
+export function loadFairy(urls: Record<string, string>, who: FairyWho): Promise<FairyArt> {
+  let loading = loaded[who];
   if (!loading) {
     const load = (name: string) => loadImage(name, urls);
     const all = async <T extends Record<string, string>>(names: T) => Object.fromEntries(await Promise.all(Object.entries(names).map(async ([key, name]) => [key, await load(name)]))) as Record<keyof T, ImageBitmap>;
     const { hover, emerge, fly_up } = info.animations;
     loading = Promise.all([
-      all({ hover: hover.image, emerge: emerge.image, fly_up: fly_up.image }),
+      all({ hover: fairyImage(who, hover.image), emerge: fairyImage(who, emerge.image), fly_up: fairyImage(who, fly_up.image) }),
       all({ halo: info.glow.image, beam: 'goddess_beam_384x768.webp', sparkles: 'goddess_sparkles_384x768.webp' }),
       all(Object.fromEntries(Object.entries(SWORDS).map(([id, name]) => [id, `sword_glow_${name}_256.webp`]))),
       all({ closed: 'quest_chest_closed_256.webp', open: 'quest_chest_open_256.webp', seam: 'quest_chest_glow_256.webp', inside: 'quest_chest_open_glow_256.webp' }),
     ]).then(([motions, light, swords, chest]) => ({ motions, ...light, swords, chest }));
-    loading.catch(() => { loading = null; }); // 下次進關卡時再試
+    loaded[who] = loading;
+    loading.catch(() => { delete loaded[who]; }); // 下次進關卡時再試
   }
   return loading;
 }

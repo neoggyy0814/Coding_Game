@@ -18,19 +18,18 @@
   },
   "enemies": [
     {
-      "id": "strong1",
+      "id": "strong1", "alias": "Tapa",
       "name": "強壯哥布林",
       "health": 40,
       "damage": 35,
       "defense": 0,
       "patrol": [[2, 2]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
-      "id": "goblin1",
+      "id": "goblin1", "alias": "Tepo",
       "name": "哥布林",
       "health": 20,
       "damage": 12,
@@ -41,40 +40,37 @@
       "look": "goblin"
     },
     {
-      "id": "strong2",
+      "id": "strong2", "alias": "Tipu",
       "name": "強壯哥布林",
       "health": 40,
       "damage": 35,
       "defense": 0,
       "patrol": [[5, 2]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
-      "id": "strong3",
+      "id": "strong3", "alias": "Topo",
       "name": "強壯哥布林",
       "health": 40,
       "damage": 35,
       "defense": 0,
       "patrol": [[6, 2]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
-      "id": "strong4",
+      "id": "strong4", "alias": "Tupu",
       "name": "強壯哥布林",
       "health": 40,
       "damage": 35,
       "defense": 0,
       "patrol": [[8, 2]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     }
   ],
   "goal": {
@@ -86,10 +82,11 @@
   },
   "objective": "打倒所有敵人，走到出口",
   "chests": [{ "id": "chest1", "x": 1, "y": 1, "niche": true }],
+  "defeatHint": "藥水太早喝會浪費，太晚喝會來不及。你是在剩多少生命時喝的？",
   "hints": [
     "這關有兩瓶生命藥水，不喝會倒下。",
-    "if hero.health < 40: 就是「如果生命少於 40」。",
-    "先檢查生命，再看有沒有敵人，最後才往右走。"
+    "if hero.health < 數字: 就是「如果生命少於這個數字」。喝藥水用 hero.usePotion(\"health\")。想想看，生命剩多少時，再被打一下就危險了？",
+    "if、elif、else 從上面開始看，只會做第一個成立的。最要緊的事放在最上面。"
   ],
   "uses": {
     "items": [

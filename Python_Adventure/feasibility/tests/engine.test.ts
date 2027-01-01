@@ -5,14 +5,14 @@ import { test } from 'node:test';
 import { FLYING, ROAD_PROGRAMS } from './thief-road.programs.ts';
 import { platformAt, type Platform } from '../src/engine/platforms.ts';
 import { listCommands } from '../src/editor/commands.ts';
-import { CHASER, chase, isTooLong, roughLines } from '../src/engine/chase.ts';
+import { CHASER, chase, isTooLong, rollBehind, roughLines } from '../src/engine/chase.ts';
 import { stepEnds } from '../src/engine/steps.ts';
 import { defeatTip, lostTips } from '../src/engine/fail-tips.ts';
 import { soundCues } from '../src/audio/cues.ts';
 import { WorldRoute, levelTitle, type MapNodeData } from '../src/map/route.ts';
 import { HUNT, nextRound, roundsDone, settleHunt } from '../src/map/hunt.ts';
 import { GIFTED, Quests, type QuestData } from '../src/map/quests.ts';
-import { Walker, pick, followUp, stockOnShelves, type VillageData } from '../src/map/village.ts';
+import { Walker, pick, followUp, laterOnShelves, stockOnShelves, type VillageData } from '../src/map/village.ts';
 import { chatWith, settle, type VillagerData } from '../src/map/villagers.ts';
 import { BattleShow } from '../src/render/battle.ts';
 import { availableProps, pickVariants } from '../src/render/props.ts';
@@ -839,10 +839,14 @@ test('世界地圖資料：道路都連得到，levelId 都有關卡檔', () => 
   for (const n of route.nodes) if (n.levelId) assert.ok(ids.includes(n.levelId), `${n.name} 找不到關卡 ${n.levelId}`);
   const fork = new WorldRoute([{ id: 'a', name: '甲', x: 0, next: ['b', 'c'] }, { id: 'b', name: '乙', x: 0, next: [] }, { id: 'c', name: '丙', x: 0, next: [] }]);
   assert.deepEqual(fork.find(fork.node('b'), fork.node('c')).map((n) => n.id), ['b', 'a', 'c']);
+  for (let i = 2; i <= 8; i++) {
+    const node = route.ofLevel(`v1-0${i}`)!;
+    assert.equal(node.opensAfter, route.previous(node)!.levelId);
+  }
   const place = route.node('village');
   assert.deepEqual([place.order, route.previous(place)!.levelId, place.opensAfter], [0, 'v1-08', 'v1-08'], '村莊不編號，過第 8 關才開放');
   const camp = route.node('camp');
-  assert.deepEqual([route.previous(camp)!.levelId, route.titleOf(camp), route.titleOf(route.node('castle-gate'))], ['v1-11a', '城門前的營地', '第十二關 A'], '盜賊關不編號，後面的編號照舊');
+  assert.deepEqual([route.previous(camp)!.levelId, route.titleOf(camp), route.titleOf(route.node('castle-gate'))], ['v1-11a', '第十一關 C', '第十二關 A'], '11C 是支線，後面的編號照舊');
   assert.throws(() => new WorldRoute([{ id: 'a', name: '甲', x: 0, next: ['b'] }]), /不存在的節點/);
   assert.throws(() => new WorldRoute([{ id: 'a', name: '甲', x: 0, next: ['b'] }, { id: 'b', name: '乙', x: 0, next: ['a'] }]), /繞成圈/);
 });
@@ -1008,13 +1012,14 @@ test('職業與裝備：加總數值、換職業時卸下不能用的裝備、�
   assert.ok(count > 0);
 });
 
-test('常用指令的分配：首飾、戒指、帽子各自對應，只影響要不要列出', () => {
+test('常用指令的分配：首飾、戒指各自對應，帽子不教指令，只影響要不要列出', () => {
   const six = ['findNearest', 'lookAt', 'sayWords', 'findItem', 'countKeys', 'distanceTo'] as const;
   const teaches = (part: (name: string, slot: string) => boolean) => Object.values(ITEMS).filter((i) => part(i.id, i.part)).map((i) => six.filter((g) => i.grants?.includes(g)).join());
-  assert.deepEqual(teaches((id) => id.startsWith('amulet_')), Array(3).fill('findNearest,lookAt,sayWords'));
-  assert.deepEqual(teaches((id) => id.startsWith('ring_')), ['findItem,countKeys', 'findItem,countKeys']);
-  assert.deepEqual(teaches((_, part) => part === '頭部'), Array(7).fill('distanceTo'));
+  assert.deepEqual(teaches((id) => id.startsWith('amulet_')), Array(5).fill('findNearest,lookAt,sayWords'));
+  assert.deepEqual(teaches((id) => id.startsWith('ring_')), Array(4).fill('findItem,countKeys'));
+  assert.deepEqual(teaches((_, part) => part === '頭部'), Array(7).fill(''));
   assert.ok(teaches((id, part) => part !== '頭部' && !/^(amulet|ring)_/.test(id)).every((list) => list === ''));
+  assert.ok(Object.values(ITEMS).every((i) => !i.grants?.includes('distanceTo')), '測距沒有關卡用到，不再由裝備列出');
   assert.ok(six.every((g) => !GRANTS[g].limited && !Loadout.trial().has(g)), '起始裝備不變，都還沒有列出');
 });
 
@@ -1201,7 +1206,7 @@ test('參數總表：職業、價格與新裝備；帽子的射程只加在弓�
     shooter.wear('bow_short');
     assert.equal(shooter.gear.arrow, null);
     shooter.wear('arrow_wood');
-    assert.deepEqual([shooter.gear.arrow, shooter.has('distanceTo')], [{ damage: 10, range: 6 + bonus }, true]);
+    assert.deepEqual([shooter.gear.arrow, shooter.has('distanceTo')], [{ damage: 10, range: 6 + bonus }, false]);
     const at = (x: number) => arena(shooter.gear, { patrol: [[x, 2]] });
     assert.equal(at(1 + 6 + bonus).shootArrow('foe'), true);
     assert.throws(() => at(2 + 6 + bonus).shootArrow('foe'), /看不到/);
@@ -1290,13 +1295,13 @@ test('第 1～5 關：從新存檔依序過關，拿到規格寫的金幣與木�
   go('v1-01', 20, ['right', 2]);
   go('v1-02', 20, ['right', 2], ['up', 2], ['right', 1]);
   assert.equal(go('v1-02', 40, ['right', 3], ['left', 1], ['down', 2], ['right', 1], ['left', 1], ['up', 4], ['right', 1]).commands.length, 13);
-  assert.equal(go('v1-03', 28, ['left', 2], ['down', 2], ['right', 2], ['down', 1], ['up', 1], ['right', 2], ['up', 2], ['right', 1]).hero.health, 100);
+  assert.equal(go('v1-03', 48, ['left', 2], ['down', 2], ['right', 2], ['down', 1], ['up', 1], ['right', 2], ['up', 2], ['right', 1]).hero.health, 100);
   assert.equal(go('v1-03', 0, ['right', 1], ['left', 2], ['down', 2], ['right', 4], ['up', 2], ['right', 1]).hero.health, 90, '撞刺牆一次；撿過的金幣不再給');
   // 三行就能全部撿到
-  go('v1-04', 34, ['right', 7], ['down', 2], ['left', 6]);
+  go('v1-04', 52, ['right', 7], ['down', 2], ['left', 6]);
   assert.equal(loadout.owns('sword_wood'), false);
-  go('v1-05', 34, ['down', 4], ['right', 4], ['left', 4], ['up', 4], ['right', 2], ['down', 2], ['right', 2], ['up', 2], ['right', 3], ['down', 2], ['left', 1]);
-  assert.deepEqual([loadout.gold, loadout.usable], [20 * 5 + 20 + 60 + 28 + 34 + 34, []]);
+  go('v1-05', 214, ['down', 4], ['right', 4], ['left', 4], ['up', 4], ['right', 2], ['down', 2], ['right', 2], ['up', 2], ['right', 3], ['down', 2], ['left', 1]);
+  assert.deepEqual([loadout.gold, loadout.usable], [20 * 5 + 20 + 60 + 48 + 52 + 214, []]);
   assert.equal(loadout.worn.main, 'sword_wood', '主手空著，直接裝備上');
   const rest = ['v1-06', 'v1-07', 'v1-08'].map(course);
   assert.deepEqual(rest.map((l) => l.coins ?? []), [[{ x: 8, y: 3, gold: 20 }], [{ x: 3, y: 3, gold: 20 }], []], '第 6、7 關的出口有錢堆');
@@ -1305,20 +1310,20 @@ test('第 1～5 關：從新存檔依序過關，拿到規格寫的金幣與木�
     settleCoins(l, l.coins ?? [], loadout, picked);
     assert.equal(settleDrops(l, loadout, picked), l.id === 'v1-08' ? 200 : 0, '第 8 關大哥布林掉錢袋');
   }
-  assert.equal(loadout.gold, 576, '第 1～8 關全部撿完');
-  assert.equal(loadout.gold + settlePerfect(course('v1-08'), true, new Loadout(), new Set()), 606, '第 8 關滿血');
+  assert.equal(loadout.gold, 794, '第 1～8 關全部撿完');
+  assert.equal(loadout.gold + settlePerfect(course('v1-08'), true, new Loadout(), new Set()), 824, '第 8 關滿血');
   for (const id of cleared) {
     settleReward(course(id), cleared, loadout, CLEAR_GOLD);
     settleCoins(course(id), course(id).coins ?? [], loadout, picked);
     settleDrops(course(id), loadout, picked);
   }
-  assert.equal(loadout.gold, 576, '重玩不重複給');
+  assert.equal(loadout.gold, 794, '重玩不重複給');
   // 重玩時撿過的金幣不再出現
   const again = walkThrough({ ...course('v1-04'), takenCoins: [[3, 1], [5, 1], [7, 1]] }, loadout.gear, ['right', 7]);
   assert.deepEqual(again.picked, []);
 });
 
-test('第 1～8 關走最短路線：共 494 金幣；舊存檔撿過的位置不重複給，新增的位置可以補拿', () => {
+test('第 1～8 關走最短路線：共 532 金幣；舊存檔撿過的位置不重複給，新增的位置可以補拿', () => {
   const loadout = new Loadout();
   const cleared = new Set<string>();
   const shortest: [string, ...[Way, number][]][] = [
@@ -1339,10 +1344,10 @@ test('第 1～8 關走最短路線：共 494 金幣；舊存檔撿過的位置�
     settleCoins(course(id), course(id).coins!, loadout, new Set());
     settleDrops(course(id), loadout, new Set());
   }
-  assert.equal(loadout.gold, 494);
+  assert.equal(loadout.gold, 532);
   // 改版前在第 4 關撿過 (3,1)、第 5 關撿過 (5,5)
   const old = new Set(['v1-04/3,1', 'v1-05/5,5']);
-  assert.equal(settleCoins(course('v1-04'), course('v1-04').coins!, new Loadout(), old), 32);
+  assert.equal(settleCoins(course('v1-04'), course('v1-04').coins!, new Loadout(), old), 50);
   assert.equal(settleCoins(course('v1-05'), course('v1-05').coins!, new Loadout(), old), 14);
 });
 
@@ -1635,14 +1640,22 @@ test('商店：只賣取得方式為商店的裝備和消耗品，價格與裝�
 
 const village = JSON.parse(readFileSync(new URL('../map/village.json', import.meta.url), 'utf8')) as VillageData;
 const castle = JSON.parse(readFileSync(new URL('../map/castle.json', import.meta.url), 'utf8')) as VillageData;
-const shown = (data: VillageData, members = ['hero'], cleared: string[] = []) => stockOnShelves(data, new Set(cleared), members, jobsOf);
+const shown = (data: VillageData, members = ['hero'], cleared: string[] = ['goblin-hunt-5', 'quests-cleared']) => stockOnShelves(data, new Set(cleared), members, jobsOf);
 
-test('村莊商店：初期四樣與中期五樣；過關後可以增加', () => {
+test('村莊商店：保留初期四樣，全部中期商品按入隊職業開放', () => {
   const stock = shown(village);
-  assert.deepEqual(GOODS.filter((g) => stock.has(g.id)).map((g) => [g.name, g.price]), [['木盾', 50], ['皮帽', 40], ['鑰匙', 10], ['生命藥水', 30], ['鐵劍', 350], ['鐵盾', 400], ['鎖子甲', 450], ['守護護符',400], ['偏光眼鏡', 350]]);
-  // 第 1～8 關最少 494、最多 606：買得起一件中期裝備，買不起兩件
-  const middle = GOODS.filter((g) => stock.has(g.id) && g.stage === '中期').map((g) => g.price).sort((a, b) => a - b);
-  assert.ok(middle.at(-1)! <= 494 && middle[0]! + middle[1]! > 606);
+  const goods = GOODS.filter(g => stock.has(g.id));
+  assert.deepEqual(goods.map(g => [g.name, g.price]), [['木盾',50],['皮帽',40],['小魔力戒指',80],['小力量戒指',100],['鑰匙',10],['生命藥水',30],['鐵劍',350],['匕首',100],['鐵盾',400],['鐵頭盔',150],['皮甲',150],['鎖子甲',450],['守護護符',400],['偏光眼鏡',350],['近視眼鏡',250],['探知術',500]]);
+  const middle = GOODS.filter(g => g.item && g.stage === '中期');
+  assert.equal(middle.length, 16);
+  for (const { id } of JOBS) {
+    const members = ['hero', id];
+    const visible = shown(village, members);
+    for (const g of middle) assert.equal(visible.has(g.id), g.item!.jobs.some(j => members.includes(j)), id + ' ' + g.name);
+  }
+  // 既有五件中期裝備的定價與購買力不變，新增的低價品另計。
+  const prices = ['sword_iron','glasses_polarized','shield_iron','amulet_guard','body_chain'].map(id => good(id).price);
+  assert.ok(Math.max(...prices) <= 532 && prices[0]! + prices[1]! > 532 && prices[0]! + prices[1]! <= 794 && prices[0]! + prices[1]! + prices[2]! > 824);
   for (const { goods } of village.shelves) for (const id of goods) assert.ok(good(id), `沒有商品 ${id}`);
   const more = { ...village, shelves: [...village.shelves, { after: 'x', goods: ['sword_knight'] }] };
   assert.deepEqual([stock.has('arrow_iron'), shown(village, ['hero', 'warrior']).size, shown(village, ['hero', 'archer']).has('arrow_iron'), good('arrow_iron')!.price], [false, stock.size, true, 350], '弓箭手加入後才賣鐵箭');
@@ -1651,6 +1664,22 @@ test('村莊商店：初期四樣與中期五樣；過關後可以增加', () =>
   const all = { ...village, shelves: [{ goods: Object.keys(ITEMS) }] };
   const party = shown(all, ['hero', 'warrior', 'archer']);
   assert.deepEqual([party.has('staff_wood'), party.has('scroll_shield'), party.has('bow_long'), party.has('gloves_timer'), shown(all).has('bow_long'), shown(all).has('gloves_timer')], [false, false, true, true, false, true]);
+});
+
+test('分批上架：村莊 200 元以上等討伐五次，城堡後期裝備等四個請託；還沒上架時有說明', () => {
+  const everyone = JOBS.map((j) => j.id);
+  const early = shown(village, everyone, ['goblin-hunt-4']);
+  const late = [...shown(village, everyone, ['goblin-hunt-5'])].filter((id) => !early.has(id));
+  assert.ok([...early].every((id) => good(id).price <= 150), '一開始只有 150 元以下');
+  assert.ok(late.length === 10 && late.every((id) => id === 'head_iron' || good(id).price >= 200));
+  const before = shown(castle, everyone, ['goblin-hunt-5']);
+  const held = [...shown(castle, everyone)].filter((id) => !before.has(id));
+  assert.ok([...before].every((id) => good(id).stage !== '後期'));
+  assert.ok(held.length === 15 && held.every((id) => good(id).stage === '後期'));
+  assert.match(laterOnShelves(village, new Set())!, /村莊附近沒有哥布林/);
+  assert.equal(laterOnShelves(village, new Set(['goblin-hunt-5'])), undefined);
+  assert.match(laterOnShelves(castle, new Set())!, /國王的請託都解決/);
+  assert.equal(laterOnShelves(castle, new Set(['quests-cleared'])), undefined);
 });
 
 test('村莊與城堡的資料：地點都走得到，道具與說話者都存在；規則依事件挑選', () => {
@@ -1981,12 +2010,12 @@ test('第 9～12 關 A 線：硬打會倒下，躲開、舉盾、喝藥水或買
   const seen = new World(course('v1-09a'), { ...huntGear({}), skills: ['inspect'] });
   assert.equal(seen.castSkill('inspect', seen.findEnemy()!.id), true);
   assert.equal(seen.hero.health, 100, '第一隻夠遠，看完還沒被打');
-  const stairs = (gear: Partial<Gear>, step: string) => follow(course('v1-10a'), gear, `${step} R1 D1 `.repeat(3));
+  const stairs = (gear: Partial<Gear>, step: string) => follow(course('v1-10a'), gear, 'D1 ' + `${step} R1 D1 `.repeat(3));
   assert.deepEqual([stairs(huntGear({}), 'N4'), stairs(huntGear(DRESSED), 'N4'), stairs(huntGear({ off: 'shield_wood' }), 'N1 B N3'), stairs(huntGear({}), 'N1 L1 N3')], ['lost 0', 'won 3', 'won 100', 'won 100']);
-  assert.equal(follow(course('v1-10a'), huntGear({}, 1), 'N4 R1 D1 P N4 R1 D1 N4 R1 D1'), 'won 30');
+  assert.equal(follow(course('v1-10a'), huntGear({}, 1), 'D1 N4 R1 D1 P N4 R1 D1 N4 R1 D1'), 'won 30');
   const gloves = { gloves: 'gloves_leather' };
   const eleven = (gear: Partial<Gear>, script: string) => follow(course('v1-11a'), gear, script);
-  assert.deepEqual([eleven(huntGear(gloves), 'K K K K R9'), eleven(huntGear({ ...gloves, ...DRESSED }), 'K K K K R9'), eleven(huntGear(gloves, 1), 'K K K P K R9'), eleven(huntGear(gloves), 'N L1 N3 K N L1 N3 N L1 N3 R9')], ['lost 0', 'won 6', 'won 48', 'won 100']);
+  assert.deepEqual([eleven(huntGear(gloves), 'K K K K R9'), eleven(huntGear({ ...gloves, ...DRESSED }), 'K K K K R9'), eleven(huntGear(gloves, 1), 'K K K P K R9'), eleven(huntGear(gloves), 'N L1 N3 K N L1 N3 N L1 N3 R9')], ['won 13', 'won 21', 'won 63', 'won 100']);
 });
 
 test('第 9～12 關 B 線：硬打會倒下，躲開、喝藥水或買裝備才過得去', () => {
@@ -2002,23 +2031,24 @@ test('第 9～12 關 B 線：硬打會倒下，躲開、喝藥水或買裝備才
   const eleven = (gear: Partial<Gear>, script: string) => follow(course('v1-11b'), gear, script);
   assert.deepEqual([eleven(huntGear({ off: 'shield_wood' }), 'U1 R3 B R2 B K D3 R2'), eleven(huntGear({}), 'U1 R6 K D3 R2'), eleven(huntGear({}), 'D2 R6 U3 K D3 R2')], ['won 100', 'won 88', 'won 100'], '上路舉盾、上路直衝、下路繞過去');
   const twelve = (gear: Partial<Gear>, script: string) => follow(course('v1-12b'), gear, script);
-  assert.deepEqual([twelve(huntGear({}), 'K D1 R5 U3 K D3 R2'), twelve(huntGear(DRESSED), 'K D1 R5 U3 K D3 R2'), twelve(huntGear({}, 1), 'K P D1 R5 U3 K D3 R2')], ['won 30', 'won 37', 'won 80']);
+  assert.deepEqual([twelve(huntGear({}), 'K D1 R3 K R1 U3 K D3 R2'), twelve(huntGear(DRESSED), 'K D1 R3 K R1 U3 K D3 R2'), twelve(huntGear({}, 1), 'K P D1 R3 K R1 U3 K D3 R2')], ['won 18', 'won 26', 'won 68']);
 });
 
 test('裝備寶箱：前一關出口給下一關要用的；整份存檔一次，已經有的改給金幣，拒絕舊存檔補發', () => {
   const ids = readdirSync(new URL('../levels/', import.meta.url)).filter((f) => f.startsWith('v1-')).map((f) => f.replace('.json', ''));
   const levels = ids.map(course);
-  const chests = Object.fromEntries(levels.filter((l) => l.gearChest).map((l) => [l.id, l.gearChest]));
-  assert.deepEqual(chests, {
-    'v1-05': { items: ['sword_wood'] }, 'v1-08': { items: ['shoes_normal'] }, 'v1-09a': { items: ['head_leather'] }, 'v1-10a': { keys: 3 },
-    'v1-camp': { items: ['gloves_leather'] }, 'v1-09b': { items: ['ring_mana'], keys: 1 }, 'v1-10b': { items: ['shield_wood'] },
+  const chests = Object.fromEntries(levels.filter((l) => l.gearChest).map((l) => [l.id, l.gearChest!]));
+  assert.deepEqual(Object.values(chests).flatMap((c) => c.was ?? []), ['head_leather', 'shield_wood']);
+  assert.deepEqual(Object.fromEntries(Object.entries(chests).map(([id, { was, ...now }]) => [id, now])), {
+    'v1-05': { items: ['sword_wood'] }, 'v1-08': { items: ['shoes_normal'] }, 'v1-09a': { items: ['amulet_health_small'] }, 'v1-10a': { keys: 3 },
+    'v1-11a': { items: ['gloves_leather'] }, 'v1-camp': { keepsake:'crown' }, 'v1-09b': { items: ['ring_mana'], keys: 1 }, 'v1-10b': { items: ['amulet_guard_small'] },
     'v1-13a': { items: ['scroll_light'] }, 'v1-14a': { items: ['ring_power'] },
   });
-  // 每一關要用的，都在某個寶箱裡；出口沒有金幣堆
-  for (const l of levels) for (const item of l.uses?.items ?? []) assert.ok(levels.some((from) => [...from.gearChest?.items ?? [], ...from.reward?.items ?? []].includes(item)), item);
+  // 每一關要用的，都在某個寶箱裡（木盾要自己到村莊買）；出口沒有金幣堆
+  for (const l of levels) for (const item of l.uses?.items ?? []) if (item !== 'shield_wood') assert.ok(levels.some((from) => [...from.gearChest?.items ?? [], ...from.reward?.items ?? []].includes(item)), item);
   for (const l of levels) if (l.gearChest) assert.ok(!l.coins?.some((c) => c.x === l.goal.x && c.y === l.goal.y), l.id);
   // 第 9 關起，一枚金幣都改成錢堆
-  assert.deepEqual(['v1-09a', 'v1-10a', 'v1-11a', 'v1-09b', 'v1-10b', 'v1-11b', 'v1-12a', 'v1-12b'].map(course).map((l) => l.reward!.gold! + (l.coins ?? []).reduce((sum, c) => sum + c.gold, 0)), [70, 30, 70, 70, 30, 80, 50, 90]);
+  assert.deepEqual(['v1-09a', 'v1-10a', 'v1-11a', 'v1-09b', 'v1-10b', 'v1-11b', 'v1-12a', 'v1-12b'].map(course).map((l) => l.reward!.gold! + (l.coins ?? []).filter((c) => !c.hidden).reduce((sum, c) => sum + c.gold, 0)), [70, 30, 70, 70, 30, 260, 50, 90]);
 
   // 過關才打開；findItem 不會找到它
   const run = (data: LevelData) => { const world = walkThrough({ ...data, enemies: [] }, {}, ['right', 9]); return world.frames.at(-1)!.events?.filter((e) => e.kind === 'gear').length ?? 0; };
@@ -2028,11 +2058,11 @@ test('裝備寶箱：前一關出口給下一關要用的；整份存檔一次�
   // 護手直接換上新的；已經有的改給金幣；重玩不再給
   const loadout = new Loadout();
   const cleared = new Set<string>();
-  assert.deepEqual(settleReward(course('v1-09a'), cleared, loadout, 20).gear, { keys: 0, items: [{ id: 'head_leather', worn: true, gold: 0 }] });
+  assert.deepEqual(settleReward(course('v1-09a'), cleared, loadout, 20).gear, { keys: 0, items: [{ id: 'amulet_health_small', worn: true, gold: 0 }] });
   assert.deepEqual([settleReward(course('v1-10a'), cleared, loadout, 20).gear, loadout.worn.gloves, loadout.usable], [{keys:3,items:[]}, undefined, []]);
-  loadout.gain('shield_wood');
+  loadout.gain('amulet_guard_small');
   const before = loadout.gold;
-  assert.deepEqual([settleReward(course('v1-10b'), cleared, loadout, 20).gear!.items, loadout.gold - before], [[{ id: 'shield_wood', worn: false, gold: 50 }], 80]);
+  assert.deepEqual([settleReward(course('v1-10b'), cleared, loadout, 20).gear!.items, loadout.gold - before], [[{ id: 'amulet_guard_small', worn: false, gold: 50 }], 80]);
   settleReward(course('v1-10b'), cleared, loadout, 20);
   settleReward(course('v1-09b'), cleared, loadout, 20);
   settleReward(course('v1-09b'), cleared, loadout, 20);
@@ -2045,6 +2075,10 @@ test('裝備寶箱：前一關出口給下一關要用的；整份存檔一次�
   const packed=new Loadout();
   packed.restore(rest,earnedItems(levels,rest.cleared));
   assert.ok(packed.owns('ring_mana'));
+  // 改版以前過 9A、10B 的存檔：皮帽、木盾都留著；改版後才過的只有小飾品
+  const gearOf = (events: string[]) => earnedItems(levels, ['v1-09a', 'v1-10b'], [], new Set(events));
+  assert.deepEqual(gearOf([]), ['amulet_health_small', 'head_leather', 'amulet_guard_small', 'shield_wood']);
+  assert.deepEqual(gearOf(['new-gear-v1-09a', 'new-gear-v1-10b']), ['amulet_health_small', 'amulet_guard_small']);
   // 兩格飾品都滿了就放背包，不換掉身上的
   const fullUp = new Loadout();
   for (const id of ['amulet_adventurer', 'glasses_near']) { fullUp.gain(id); fullUp.fillSlot(id); }
@@ -2086,6 +2120,8 @@ test('村長家：走到旁邊說對密語才過關；太遠或說錯時有人�
     const world = new World(data);
     try { script(world); } catch (e) { if (!(e instanceof WorldEndedError)) throw e; }
     const said = world.frames.flatMap((f) => f.events ?? []);
+    const spoken = soundCues(new Timeline(world.frames), { password:'眼睛亮晶晶', speaker:'mage' }).filter(c=>c.words);
+    assert.deepEqual(spoken.map(c=>c.words), [['mage','眼睛亮晶晶']]);
     return [world.outcome, said.filter((e) => e.kind === 'reply').map((e) => e.text), said.filter((e) => e.kind === 'gear').length];
   };
   const near = (world: World) => { for (let i = 0; i < 6; i++) world.move('right'); };
@@ -2096,7 +2132,7 @@ test('村長家：走到旁邊說對密語才過關；太遠或說錯時有人�
 
 test('村民說話：依句數輪流，第 20 次玩笑、第 21 次彩蛋，之後彩蛋排最後；村長與國王只輪流', () => {
   const data = JSON.parse(readFileSync(new URL('../data/villagers.json', import.meta.url), 'utf8')) as VillagerData;
-  assert.deepEqual(data.people.map((p) => [p.id, p.lines.length]), [['granny', 7], ['kid', 7], ['uncle', 7], ['guard', 7], ['cook', 8]]);
+  assert.deepEqual(data.people.map((p) => [p.id, p.lines.length]), [['granny', 7], ['kid', 8], ['uncle', 7], ['guard', 7], ['cook', 8]]);
   for (const { id, lines, tease, egg } of data.people) {
     const said = Array.from({ length: 60 }, (_, i) => chatWith(data, id, i + 1).slice(1));
     assert.deepEqual(said.slice(0, 19), Array.from({ length: 19 }, (_, i) => lines[i % lines.length]), id);
@@ -2153,35 +2189,34 @@ test('錢的名稱：每一關的掉落、撿取與台詞，都和圖、面額�
     const kinds = new Set([...raw.coins ?? [], ...raw.enemies.map(({ drop }) => ({ kind: drop }))].map(({ kind }) => kind));
     for (const kind of ['pile', 'pouch'] as const) if (text.includes(names[kind]) && raw.id !== 'v1-camp') assert.ok(kinds.has(kind), `${file} 提到${names[kind]}`);
   }
-  assert.deepEqual(dropped, ['v1-08 錢袋', 'v1-09c-5 錢袋']);
+  assert.deepEqual(dropped, ['v1-08 錢袋', 'v1-09c-5 錢袋', 'v1-12b 錢袋']);
 });
 
 /** 看得到就照節奏打，看不到就往右走；teaches 為盜賊關要教的寫法 */
-function camp(gear: Partial<Gear>, rhythm: 'hard' | 'step' | 'block' | 'shoot', change: Partial<Foe> = {}): World {
+function camp(gear: Partial<Gear>, rhythm: 'hard' | 'step' | 'block' | 'shoot' | 'rush', change: Partial<Foe> = {}): World {
   const data = course('v1-camp');
   const world = new World({ ...data, enemies: [{ ...data.enemies[0]!, ...change }] }, gear);
   try {
     while (true) {
       const { hero } = world;
       const enemy = world.findEnemy();
-      if (!enemy) {
+      if (rhythm === 'rush' && world.commands.some(c=>c.name==='attack')) world.move('right');
+      else if (!enemy) {
         if (hero.potions!.health && hero.health <= hero.maxHealth - 50) world.usePotion('health');
         else if (hero.x < 8) world.move('right');
         else world.wait(0.5);
       } else if (rhythm === 'shoot') world.shootArrow(enemy.id);
       else {
+        if (rhythm === 'block') { world.shieldBlock(); world.shieldBlock(); }
         world.attack(enemy.id);
-        if (rhythm === 'hard') continue;
-        if (rhythm === 'step') world.move(hero.x > world.entity(enemy.id)!.x ? 'right' : 'left');
-        else { world.lookAt(enemy.id); world.shieldBlock(); }
-        for (let n = 0; n < 3; n++) world.attack(enemy.id);
+        if (rhythm === 'step') world.move('left');
       }
     }
   } catch (e) { if (!(e instanceof WorldEndedError)) throw e; }
   return world;
 }
 
-test('盜賊關：硬打會倒下，躲開、舉盾、喝藥水、買裝備或換戰士才打得贏', () => {
+test('盜賊關：比較硬打、躲開、舉盾、喝藥水、買裝備和換職業', () => {
   const gloves = { gloves: 'gloves_leather' };
   const bow = { ...gloves, main: 'bow_short', off: 'arrow_wood' };
   const end = (...args: Parameters<typeof camp>) => { const { outcome, hero } = camp(...args); return outcome === 'won' ? hero.health : outcome; };
@@ -2189,7 +2224,7 @@ test('盜賊關：硬打會倒下，躲開、舉盾、喝藥水、買裝備或�
     end(huntGear(gloves), 'hard'), end(huntGear(gloves), 'step'), end(huntGear({ ...gloves, ...DRESSED }), 'hard'), end(huntGear({ ...gloves, ...DRESSED }), 'block'), end(huntGear(gloves, 1), 'hard'), end(huntGear({ ...gloves, main: 'sword_iron' }), 'hard'),
     end(huntGear(gloves, 0, 'warrior'), 'hard'), end(huntGear(gloves, 0, 'warrior'), 'step'), end(huntGear(bow, 0, 'archer'), 'hard'), end(huntGear(bow, 0, 'archer'), 'shoot'), end(huntGear(bow, 0, 'archer'), 'step'),
     end(huntGear({ ...bow, head: 'head_leather' }, 1, 'archer'), 'hard'), end(huntGear({ ...bow, head: 'head_leather' }, 1, 'archer'), 'shoot'),
-  ], ['lost', 100, 6, 105, 48, 32, 57, 125, 'lost', 'lost', 85, 38, 'lost']);
+  ], ['lost', 100, 'lost', 105, 'lost', 'lost', 22, 125, 'lost', 'lost', 85, 'lost', 'lost']);
 });
 
 test('盜賊的煙霧：躲起來時找不到也打不到，跨過兩個門檻只丟一次，不和勇者同格；生命見底是認輸', () => {
@@ -2198,21 +2233,25 @@ test('盜賊的煙霧：躲起來時找不到也打不到，跨過兩個門檻�
   const world = near();
   const thief = (w: World) => w.entity('thief')!;
   world.attack('thief');
-  assert.deepEqual([thief(world).health, thief(world).action, world.findEnemy()], [75, 'hidden', null]);
+  assert.equal(thief(world).action,'prepare');
+  while (!thief(world).unseen) world.wait(0.5);
+  assert.deepEqual([thief(world).health, world.findEnemy()], [75,null]);
   const from = world.tick;
   world.attack('thief'); // 揮空，不報錯
   assert.deepEqual([world.tick - from, thief(world).health], [10, 75]);
   while (!world.findEnemy()) world.wait(0.5);
-  assert.deepEqual([[thief(world).x, thief(world).y], thief(world).health], [[5, 3], 75], '離勇者 4 格');
+  assert.deepEqual([[thief(world).x, thief(world).y], thief(world).health], [[2, 3], 75], '走回相鄰格');
   // 勇者站在要出現的那一格，改到別格
   const blocked = near();
   blocked.attack('thief');
+  while (!thief(blocked).unseen) blocked.wait(.5);
   blocked.hero.x = 5;
   while (!blocked.findEnemy()) blocked.wait(0.5);
   assert.notEqual(blocked.entity('thief')!.x, 5);
   // 一次跨過 80 和 40
   const big = near({ health: 80 + 1 });
   big.attack('thief');
+  while (!thief(big).unseen) big.wait(.5);
   assert.equal(big.frames.flatMap((f) => f.events ?? []).filter((e) => e.kind === 'smoke').length, 1);
   while (!big.findEnemy()) big.wait(0.5);
   assert.equal(thief(big).health, 36);
@@ -2221,7 +2260,7 @@ test('盜賊的煙霧：躲起來時找不到也打不到，跨過兩個門檻�
   assert.deepEqual([thief(big).action, big.outcome], ['surrender', 'running'], '認輸後還要走到寶箱');
 });
 
-test('盜賊加入：從 12A 接續；硬打倒下，第九下後躲開重擊才贏', () => {
+test('盜賊加入：從 12A 接續；硬打倒下，舊打法失敗，先打一再打三退一可贏', () => {
   const tavern = JSON.parse(readFileSync(new URL('../map/tavern.json', import.meta.url), 'utf8')) as { people: { job: Job; wear: Record<string, string>; after?: string }[] };
   const { wear, after } = tavern.people.find((p) => p.job === 'thief')!;
   assert.deepEqual([after, course('v1-camp').joins!.job], ['v1-camp', 'thief']);
@@ -2229,9 +2268,10 @@ test('盜賊加入：從 12A 接續；硬打倒下，第九下後躲開重擊才
   loadout.join('thief', wear);
   loadout.setJob('thief');
   assert.deepEqual([loadout.job, loadout.gear.health, loadout.gear.attack], ['thief', 95, 11]);
-  assert.deepEqual(['K', 'N9 L1 K'].map((script) => follow(course('v1-12a'), loadout.gear, script)), ['lost 0', 'won 35']);
+  assert.deepEqual(['K', 'N9 L1 K'].map((script) => follow(course('v1-12a'), loadout.gear, script)), ['lost 0', 'lost 0']);
+  assert.equal(follow(course('v1-12a'),loadout.gear,'N1 '+'N3 L1 '.repeat(7)),'won 5');
   loadout.potions.health = 1;
-  assert.equal(follow(course('v1-12a'), loadout.gear, 'N3 L1 P N3 L1 N3 L1 N1 L1 N3'), 'won 95');
+  assert.equal(follow(course('v1-12a'), loadout.gear, 'N3 L1 P N3 L1 N3 L1 N1 L1 N3'), 'running 95');
 });
 
 const thiefGear = (smoke: number, health = 0): Gear => {
@@ -2243,7 +2283,7 @@ const thiefGear = (smoke: number, health = 0): Gear => {
 };
 test('煙霧彈：驗算巨魔與強敵（躲著打頭目為兩倍）', () => {
   const troll = course('v1-12a');
-  assert.deepEqual(['K', 'N9 S K', 'N3 S N5 S K', 'N9 S P K'].map((script) => follow(troll, thiefGear(2, 1), script)), ['lost 0', 'won 35', 'won 65', 'won 85']);
+  assert.deepEqual(['K', 'N9 S K', 'N3 S N5 S K', 'N9 S P K'].map((script) => follow(troll, thiefGear(2, 1), script)), ['lost 0', 'lost 0', 'won 5', 'won 25']);
   const strong = { ...troll, enemies: [{ ...troll.enemies[0]!, health: 80, damage: 35 }] };
   assert.deepEqual(['K', 'N3 S K', 'W2 R1 S N2 S K', 'N3 S P K'].map((script) => follow(strong, thiefGear(2, 1), script)), ['won 25', 'won 60', 'won 95', 'won 95']);
 });
@@ -2292,6 +2332,10 @@ test('煙霧彈：盜賊加入後才上架，40 金幣、最多 2 個；只有�
   const loadout = new Loadout();
   loadout.gold = 100;
   loadout.join('thief', { main: 'dagger' });
+  assert.equal(loadout.potions.smoke,2);
+  settlePotions(['smoke','smoke'],loadout);
+  loadout.join('thief',{main:'dagger'});
+  assert.equal(loadout.bombs,0);
   const bomb = good('smoke_bomb')!;
   buy(bomb, loadout);
   buy(bomb, loadout);
@@ -2314,7 +2358,7 @@ test('聖光波：面前 2 格內全部打中，不扣防禦；牆後打不到�
   const gear = { attack: 17, mana: 50, skills: ['lightwave' as const] };
   const world = clearing(gear, [['a', 5, 3, 9], ['b', 6, 3], ['c', 7, 3], ['d', 5, 2]]);
   assert.equal(world.castSkill('lightwave', 'b'), true);
-  assert.deepEqual([healthOf(world), world.hero.mana, world.hero.facing, world.tick], [{ a: 80, b: 80, c: 100, d: 100 }, 45, 'right', 10]);
+  assert.deepEqual([healthOf(world), world.hero.mana, world.hero.facing, world.tick], [{ a: 73, b: 73, c: 100, d: 100 }, 45, 'right', 10]);
   for (const far of ['c', 'd']) assert.throws(() => world.castSkill('lightwave', far), /直線 2 格內/);
   assert.deepEqual([world.hero.mana, world.tick, world.countDown('lightwave')], [45, 10, 3]);
   const walled = clearing(gear, [['a', 4, 2], ['b', 4, 1]], ['##########', '#........#', '#...#....#', '#........#', '#........#', '##########']);
@@ -2327,16 +2371,35 @@ test('迴旋斬：打中身邊 8 格，扣防禦、吃戰吼加成；夾在兩�
   const around: [string, number, number, number?][] = [['a', 3, 2], ['b', 5, 3, 4], ['c', 4, 4], ['far', 6, 3]];
   const world = clearing(gear, around);
   assert.equal(world.castSkill('whirlwind'), true);
-  assert.deepEqual([healthOf(world), world.hero.mana], [{ a: 76, b: 80, c: 76, far: 100 }, 45]);
+  assert.deepEqual([healthOf(world), world.hero.mana], [{ a: 66, b: 70, c: 66, far: 100 }, 45]);
   const roaring = clearing(gear, around);
   roaring.castSkill('warcry');
   roaring.castSkill('whirlwind');
-  assert.deepEqual(healthOf(roaring), { a: 64, b: 68, c: 64, far: 100 });
+  assert.deepEqual(healthOf(roaring), { a: 54, b: 58, c: 54, far: 100 });
   const corner = clearing(gear, [['a', 3, 2], ['b', 5, 2]], ['##########', '#........#', '#...#....#', '#..#.....#', '#........#', '##########']);
   corner.castSkill('whirlwind');
-  assert.deepEqual(healthOf(corner), { a: 100, b: 76 });
+  assert.deepEqual(healthOf(corner), { a: 100, b: 66 });
   const alone = clearing(gear, [['a', 8, 1]]);
   assert.deepEqual([alone.castSkill('whirlwind'), alone.hero.mana, healthOf(alone)], [true, 45, { a: 100 }]);
+});
+
+test('近戰招式跟著武器變：聖光斬加 20、聖光波加 10、迴旋斬加 10，戰吼只放大近戰攻擊；魔法固定', () => {
+  const hit = (job: Job, main: string, skill: 'holyslash' | 'lightwave' | 'whirlwind' | 'fireball' | 'lightning' | 'freeze', { ring = false, roar = false } = {}) => {
+    const loadout = new Loadout();
+    if (job !== 'hero') { loadout.join(job, {}); loadout.setJob(job); }
+    loadout.worn.main = main;
+    const gear = { ...loadout.gear, attack: loadout.gear.attack + (ring ? ITEMS.ring_power!.attack! : 0), mana: 200, skills: [skill, 'warcry' as const] };
+    const world = clearing(gear, [['a', job === 'mage' ? 8 : 5, 3]]); // 魔法離遠一點放，才不會被打斷
+    world.hero.facing = 'right';
+    if (roar) world.castSkill('warcry');
+    if (skill === 'whirlwind') world.castSkill(skill); else world.castSkill(skill, 'a');
+    world.wait(1);
+    return 100 - world.entity('a')!.health;
+  };
+  assert.deepEqual(['sword_wood', 'sword_iron', 'sword_holy', 'sword_knight'].map((main) => hit('hero', main, 'holyslash')), [30, 35, 37, 40]);
+  assert.equal(hit('hero', 'sword_holy', 'lightwave'), 27);
+  assert.deepEqual([{}, { roar: true }, { roar: true, ring: true }].map((more) => hit('warrior', 'axe_quake', 'whirlwind', more)), [35, 47, 52]);
+  assert.deepEqual((['fireball', 'lightning', 'freeze'] as const).map((skill) => hit('mage', 'staff_wood', skill, { ring: true })), [20, 80, 10]);
 });
 
 test('忍足：5 回合內不被發現、走過陷阱不觸發；出手就現身，荊棘照樣會痛', () => {
@@ -2428,7 +2491,7 @@ test('測試模式：跳到每個地方，進度都和正常玩到那裡一樣�
   const companions = ['tavern', 'castle', 'tower'].flatMap((town) => (JSON.parse(readFileSync(new URL(`../map/${town}.json`, import.meta.url), 'utf8')) as { people: JumpWorld['companions'] }).people);
   const isWalked = (id: string, job: Job) => {
     const [node, last] = [road.ofLevel(id), road.ofLevel(companions.find((c) => c.job === job)?.after ?? '')];
-    return job !== 'hero' && !!node && (node.row < road.node('village').row || (!!last && node.line === last.line && node.row <= last.row));
+    return job !== 'hero' && !!node && (node.row < road.node('village').row || (!!last && (node===last || (node.line===(last.beside?road.node(last.beside):last).line && node.row <= last.row))));
   };
   const isBarred = (id: string, job: Job) => { const only = all.find((l) => l.id === id)?.only; return only !== undefined ? only !== job : job !== 'hero' && (road.ofLevel(id)?.row ?? Infinity) < road.node('village').row; };
   const world: JumpWorld = { route: road, levels: all, companions, isWalked, isBarred, village: { events: ['village-arrival', 'village-elder'], gifts: ['amulet_adventurer'], bounty: 500 }, quests: royal };
@@ -2448,9 +2511,9 @@ test('測試模式：跳到每個地方，進度都和正常玩到那裡一樣�
     if (place.level) assert.ok(!save.members[job]!.cleared.includes(place.level.id), place.id);
   }
   assert.deepEqual([at('v1-01').gold, at('v1-01').cleared], [0, []]);
-  assert.equal(at('village').gold, 576); // 第 1～8 關全部撿完
+  assert.equal(at('village').gold, 794); // 第 1～8 關全部撿完
   assert.deepEqual(at('village').events, []);
-  assert.deepEqual(at('v1-12a').cleared.slice(-4), ['v1-10a', 'v1-11a', 'v1-camp', 'v1-chief']);
+  assert.deepEqual(at('v1-12a').cleared.slice(-4), ['v1-09a', 'v1-10a', 'v1-11a', 'v1-chief']);
   assert.deepEqual([at('v1-09a').owned.includes('glasses_near'), at('v1-09a').cleared.includes('v1-chief'), at('v1-12b').cleared.includes('v1-chief')], [false, true, false], '走 A 線以前先說過密語');
   assert.ok(!at('v1-12b').cleared.some((id) => id.endsWith('a')));
   assert.deepEqual([at('v1-10a').members.hero!.worn.gloves, at('v1-12a').members.hero!.worn.gloves], [undefined, 'gloves_leather']);
@@ -2527,10 +2590,10 @@ test('第 12A 關：不用招式，數好次數就打得贏；一直揮劍會倒
     return [world.outcome, world.outcome === 'won' ? world.hero.health : world.entity('troll1')!.health];
   };
   const drinking = (world: World) => { while (true) { if (world.hero.health <= 50 && world.hero.potions!.health > 0) world.usePotion('health'); world.attack(world.findEnemy()!.id); } };
-  assert.deepEqual([hero(beat('a')), hero(beat('aaaba')), hero(beat('wbaa', 'rr'))], [['lost', 40], ['won', 10], ['won', 40]]);
-  assert.deepEqual([hero(drinking, {}, 1), hero(drinking, {}, 2)], [['won', 10], ['won', 60]]);
-  assert.deepEqual([hero(beat('aas'), DRESSED), hero(beat('a'), { main: 'sword_iron' }), hero(beat('aaaba'), { main: 'sword_iron' })], [['won', 47], ['won', 40], ['won', 70]]);
-  assert.deepEqual([rest('v1-12a', beat('a')), rest('v1-12a', beat('aaaba'))], ['X/65/X/X/X', '10/95/X/5/X']);
+  assert.deepEqual([hero(beat('a')), hero(beat('aaaba')), hero(beat('wbaa', 'rr'))], [['lost', 110], ['lost', 50], ['lost', 50]]);
+  assert.deepEqual([hero(drinking, {}, 1), hero(drinking, {}, 2)], [['lost', 130], ['lost', 130]]);
+  assert.deepEqual([hero(beat('aas'), DRESSED), hero(beat('a'), { main: 'sword_iron' }), hero(beat('aaaba'), { main: 'sword_iron' })], [['lost', 10], ['lost', 60], ['won', 10]]);
+  assert.deepEqual([rest('v1-12a', beat('a')), rest('v1-12a', beat('aaaba'))], ['X/X/X/X/X', 'X/35/X/X/X']);
   assert.throws(() => new World(troll, huntGear({})).castSkill('holyslash', 'troll1'), /還沒學會聖光斬。/);
 });
 
@@ -3035,13 +3098,14 @@ test('閃電卷軸：小妖精來過、還沒拿到時才去找廚娘；沒救�
   }
 });
 
-test('倒下時的提示：共用的一句加上場職業的一句，有好幾句就輪流；勇者只有共用的', () => {
+test('倒下時的提示：共用的一句加上場職業的一句，有好幾句就輪流；勇者提示木盾', () => {
   const say = (id: string, job: string, times: number, ...items: string[]) => lostTips(course(id), job, times, (item) => items.includes(item));
   const troll = course('v1-12a').byJob!;
-  assert.deepEqual(Object.keys(troll).sort(), ['archer', 'mage', 'monk', 'thief', 'warrior']);
+  assert.deepEqual(Object.keys(troll).sort(), ['archer', 'hero', 'mage', 'monk', 'thief', 'warrior']);
   for (const job of Object.keys(troll)) for (const times of [1, 2, 5]) assert.deepEqual(say('v1-12a', job, times), troll[job]!.moreHints);
-  assert.deepEqual(say('v1-12a', 'hero', 1), []);
-  assert.deepEqual([say('v1-14a', 'archer', 1).length, say('v1-14a', 'warrior', 1).length], [1, 0]);
+  assert.match(say('v1-12a', 'hero', 1)[0]!, /50 金幣買木盾/);
+  assert.deepEqual([say('v1-14a', 'archer', 1).length, say('v1-14a', 'warrior', 1).length], [2, 1]);
+  for (const id of ['v1-09c-1', 'v1-09c-2', 'v1-09c-3', 'v1-09c-4', 'v1-09c-5', 'v1-11b', 'v1-12b', 'v1-13a', 'v1-13b', 'v1-13c', 'v1-13d', 'v1-13e', 'v1-14a']) for (const job of Object.keys(troll)) assert.ok(say(id, job, 1).length, `${id} ${job} 倒下沒有提示`);
   const golem = course('v1-15a');
   const { archer, mage } = golem.byJob!;
   for (const [at, times] of [[0, 1], [1, 2], [0, 3]] as const) {
@@ -3092,8 +3156,8 @@ test('12B 兩條路通到泉水前，水面格不能走',()=>{
   assert.deepEqual(level.goal,{x:8,y:4});
   assert.deepEqual(level.spring,{x:9.46,y:4.46,front:[8,4]});
   assert.equal(level.tiles[4]![9],'#');
-  assert.match(follow(level,huntGear({},1),'K P U2 R5 K D3 R1'),/^won /,'上路');
-  assert.equal(follow(level,huntGear({}),'K D1 R5 U3 K D3 R1'),'won 30','下路');
+  assert.match(follow(level,huntGear({},1),'K P U2 R5 K D1 K D2 R1'),/^won /,'上路');
+  assert.equal(follow(level,huntGear({}),'K D1 R3 K R1 U3 K D3 R1'),'won 18','下路');
   for(const y of [1,4]) {
     const path:Cell[]=[[1,2],...[1,2,3,4,5,6,7].map((x):Cell=>[x,y]),[7,2],[7,3],[7,4],[8,4]];
     assert.ok(path.every(([x,row])=>level.tiles[row]![x]==='.'));
@@ -3116,7 +3180,7 @@ test('拒絕舊護手資料，本版保留加入時的裝備及鑰匙數量',()=
     kit.restore(data,earnedItems(levels,cleared));
     assert.equal(kit.worn.gloves,items[n-1]);
     for(const item of items.slice(0,Math.max(1,n))) assert.ok(kit.owns(item),item);
-    if(n>0) assert.ok(kit.owns('head_leather'));
+    if(n>0) assert.ok(kit.owns('amulet_health_small'));
     if(n===3) assert.ok(kit.owns('gloves_leather'));
     assert.deepEqual(parseSave(serialize(data),levels),data);
   }
@@ -3125,7 +3189,7 @@ test('拒絕舊護手資料，本版保留加入時的裝備及鑰匙數量',()=
     assert.deepEqual(parseSave(JSON.stringify({game:'python-adventure',version:12,owned:[items[i]]}),levels).owned,[items[i]]);
   }
   const kit=new Loadout();
-  kit.gain('head_leather');
+  kit.gain('amulet_health_small');
   assert.equal(settleReward(levels[0]!,new Set(),kit,20).gear!.items[0]!.gold,50);
 });
 
@@ -3153,4 +3217,442 @@ test('城門前的寶箱與讓路，任兩個不同起點都不穿過另一人',
     }
     assert.deepEqual([x,y], to);
   }
+});
+
+test('V1.4 階梯的石柱擋住起點，往下走後才看得到第一隻', () => {
+  const world = new World(course('v1-10a'), { sight: 20 });
+  assert.deepEqual([world.hero.x, world.hero.y, world.findEnemy()], [1, 0, null]);
+  world.move('down');
+  assert.equal(world.findEnemy()?.id, 'slime1');
+  const archer = new World(course('v1-10a'), huntGear({ main: 'bow_short', off: 'arrow_wood' }, 0, 'archer'));
+  assert.equal(archer.findEnemy(), null);
+  archer.move('down');
+  assert.throws(() => {
+    for (let i=0; i<3; i++) {
+      const enemy = archer.findEnemy()!;
+      assert.equal(enemy.id, 'slime' + (i+1));
+      for (let j=0; j<4; j++) archer.shootArrow(enemy.id);
+      archer.move('right');
+      archer.move('right');
+      archer.move('down');
+    }
+  }, WorldEndedError);
+  assert.equal(archer.outcome,'won');
+});
+
+test('V1.4 逐格撞刺牆，原地扣十點，外圍普通牆不扣血', () => {
+  for (const id of ['v1-05','v1-10b']) {
+    const data = course(id);
+    if (id === 'v1-05') assert.equal(data.tiles[3]![6], '.');
+    const targets = id === 'v1-05' ? [[4,1],[9,1],[3,4],[8,4]] :
+      [[2,1],[2,2],[4,2],[4,3],[4,4],[2,4],[3,4],[6,2],[6,4],[6,1],[6,3],[4,5]];
+    for (const [x,y] of targets as Cell[]) {
+      assert.equal(data.tiles[y]![x], '!');
+      const [way,dx,dy] = ([['right',1,0],['left',-1,0],['up',0,-1],['down',0,1]] as [Way,number,number][])
+        .find(([,a,b]) => data.tiles[y-b]?.[x-a] === '.')!;
+      const hero = { ...data.hero, x:x-dx, y:y-dy };
+      const w = walkThrough({...data, hero, enemies:[]}, {}, [way,1]);
+      assert.deepEqual([w.hero.x,w.hero.y,w.hero.health], [hero.x,hero.y,90]);
+    }
+    assert.equal(walkThrough(data, {}, ['left',1]).hero.health,100);
+  }
+});
+
+test('V1.4 泉水守衛掉錢袋，出口左邊的弓手固定站崗，重玩不重複領', () => {
+  const data = course('v1-12b');
+  const guard = data.enemies.find(e => e.id === 'goblin_archer2')!;
+  assert.deepEqual([guard.patrol,guard.bow?.range,!!guard.chase], [[[7,4]],5,false]);
+  const w = act(data, huntGear({}), ['hit','goblin_big1',8]);
+  assert.deepEqual(w.frames.flatMap(f=>f.events??[]).filter(e=>e.kind==='drop').map(e=>e.gold),[200]);
+  const picked = new Set<string>(), bag = new Loadout();
+  assert.deepEqual([settleDrops(data,bag,picked),settleDrops(data,bag,picked)],[200,0]);
+});
+
+test('11A 六行走到出口，七行巨石追上且回放一致', () => {
+  const level = course('v1-11a');
+  assert.equal(isTooLong(level, 6), false);
+  assert.equal(isTooLong(level, 7), true);
+  assert.equal(level.chaser, 'boulder');
+  const world = new World(level, huntGear({gloves:'gloves_leather'}));
+  assert.throws(() => onward(smash)(world), WorldEndedError);
+  assert.equal(world.outcome, 'won');
+  const roll = chase(world.frames,world.tick,true,level.chaser);
+  assert.deepEqual(roll,chase(replay(level,world.commands,huntGear({gloves:'gloves_leather'})).frames,world.tick,true,level.chaser));
+  const last = roll.frames.flatMap(f=>f.changed).findLast(e=>e.id===CHASER)!;
+  assert.equal(last.name,'巨石');
+  assert.equal(last.x,7);
+});
+
+test('11A 巨石每做一個動作往前滾一點，不碰到勇者；打倒敵人後留在原地才會被壓扁', () => {
+  const level = course('v1-11a');
+  const clear = (w: World) => { while (level.enemies.some(({ id }) => w.entity(id)!.health > 0)) { const enemy = w.findEnemy(); if (enemy) w.attack(enemy.id); else w.move('right'); } };
+  const track = (world: World, won: boolean, ended = false) => {
+    const rolled = rollBehind(world.frames, world.commands, world.tick, won, ended);
+    const [hero, rock] = [[] as EntityState[], [] as EntityState[]];
+    for (const { tick, changed } of rolled.frames) for (const e of changed) if (e.kind === 'hero') hero[tick] = e; else if (e.id === CHASER) rock[tick] = e;
+    for (const list of [hero, rock]) for (let t = 1; t <= rolled.totalTicks; t++) list[t] ??= list[t - 1]!;
+    return { ...rolled, hero, rock };
+  };
+  // 打兩下走一下、看到就打看不到才走：都過關，巨石只進不退，也不碰到勇者
+  const twice = (w: World) => { while (true) { const enemy = w.findEnemy(); if (enemy) { w.attack(enemy.id); w.attack(enemy.id); } w.move('right'); } };
+  for (const program of [twice, onward(smash)]) {
+    const world = new World(level, huntGear({ gloves: 'gloves_leather' }));
+    assert.throws(() => program(world), WorldEndedError);
+    assert.equal(world.outcome, 'won');
+    const { hero, rock, stalled, totalTicks } = track(world, true);
+    assert.deepEqual([stalled, totalTicks, rock[0]!.x < 0], [false, world.tick, true]);
+    for (let t = 1; t <= totalTicks; t++) assert.ok(rock[t]!.x >= rock[t - 1]!.x - 1e-6 && hero[t]!.x - rock[t]!.x >= 1.2, `第 ${t} 刻`);
+    assert.ok(rock[totalTicks]!.x > rock[0]!.x + 1);
+  }
+  // 敵人都倒下後一直說話
+  const talker = new World(level, huntGear({ gloves: 'gloves_leather' }));
+  clear(talker);
+  for (let i = 0; i < 20; i++) talker.say('沒有敵人');
+  const crushed = track(talker, false);
+  assert.equal(crushed.stalled, true);
+  assert.ok(crushed.totalTicks < talker.tick && crushed.hero[crushed.totalTicks]!.health === 0 && Math.abs(crushed.rock[crushed.totalTicks]!.x - crushed.hero[crushed.totalTicks]!.x) < 1e-6);
+  // 空轉的迴圈也算；說一句話再走不算
+  const idle = new World(level, huntGear({ gloves: 'gloves_leather' }));
+  clear(idle);
+  idle.say('打完了');
+  assert.deepEqual([track(idle, false).stalled, track(idle, false, true).stalled], [false, true]);
+});
+
+test('11A 六職業依武器使用六行循環', () => {
+  for (const job of [...PARTY, 'mage'] as Job[]) {
+    const later = job === 'mage' || job === 'monk';
+    const kit = later ? {main:'dagger_silver',gloves:'gloves_leather',accessory1:'ring_power',accessory2:'amulet_health',body:'body_leather',head:'head_triangle'} : {};
+    const gear = later ? huntGear(kit as Record<string,string>,0,job) : plainGear(job,['gloves_leather']);
+    const world = new World(course('v1-11a'),gear);
+    assert.throws(()=>onward((w,id)=>{ if(job==='archer') w.shootArrow(id); else w.attack(id); })(world), WorldEndedError);
+    assert.equal(world.outcome,'won',job);
+  }
+});
+
+test('12A 中期兩格飾品，四職硬打與兩瓶藥水，低價木盾可過', () => {
+  const level = course('v1-12a');
+  const gearFor = (job: Job) => {
+    const tank = job==='hero'||job==='warrior';
+    const worn = {main:tank?'sword_iron':job==='archer'?'bow_short':'dagger',...(tank?{off:'shield_iron'}:job==='archer'?{off:'arrow_iron'}:{}),head:tank?'head_iron':'head_flat',body:tank?'body_chain':'body_leather',gloves:'gloves_leather',accessory1:'amulet_health',accessory2:'amulet_guard'};
+    return huntGear(worn,2,job);
+  };
+  for (const [job,health,expected] of [['hero',140,47],['warrior',165,95],['archer',115,0],['thief',125,0]] as const) {
+    const gear=gearFor(job);
+    assert.equal(gear.health,health);
+    for(const drink of [false,true]){
+      const w=new World(level,gear);
+      assert.throws(()=>{while(true){
+        if(drink && w.hero.health<=health-45 && w.hero.potions!.health) w.usePotion('health');
+        else if(job==='archer') w.shootArrow('troll1');
+        else w.attack('troll1');
+      }},WorldEndedError);
+      assert.equal(w.outcome,drink && expected?'won':'lost',job);
+      assert.equal(w.hero.health,drink?expected:0,job);
+    }
+  }
+  assert.equal(follow(level,huntGear({off:'shield_wood'}),'N3 B N1 '.repeat(6)),'won 13');
+  assert.equal(follow(level,huntGear(DRESSED),'N3 B N1 '.repeat(6)),'won 18');
+});
+
+test('致命陷阱：敵方、中立、我方，重試、移動與時間軸',()=>{
+  const cell:Cell=[2,2];
+  const field=(side:'enemy'|'neutral')=>({fatalTraps:[{cell,side}]});
+  for(const side of ['enemy','neutral'] as const){
+    const w=arena({}, {},field(side));
+    assert.equal(w.isSafe(...cell),false);
+    assert.throws(()=>w.move('right'),WorldEndedError);
+    assert.deepEqual([w.outcome,w.hero.health,w.hero.action,w.hero.height],['lost',0,'fall',-3]);
+    const t=new Timeline(w.frames);
+    assert.deepEqual(t.groundAt(0).revealed,side==='neutral'?[cell]:[]);
+    assert.deepEqual(t.groundAt(w.tick).revealed,[cell]);
+    assert.ok(w.frames.some(f=>f.spent?.join()===cell.join()));
+    assert.deepEqual(replay(w.level,w.commands).frames,w.frames);
+    const again=arena({}, {},{...field(side),knownTraps:[cell]});
+    assert.deepEqual(new Timeline(again.frames).groundAt(0).revealed,[cell]);
+    again.attack('foe');
+    assert.equal(again.hero.health,100);
+    assert.equal(foeOf(again).health,90);
+    const hunter=arena({}, {chase:true},field(side));
+    hunter.wait(3);
+    assert.ok(!hunter.frames.some(f=>f.changed.some(e=>e.kind==='enemy' && e.x===2 && e.y===2)));
+    const leap=arena({shoes:'normal'}, {}, field(side));
+    leap.jumpForward();
+    assert.equal(leap.hero.x,3);
+    const sneak=arena({skills:['stealth']}, {},field(side));
+    sneak.castSkill('stealth');
+    sneak.move('right');
+    assert.equal(sneak.hero.health,100);
+  }
+  const blind=arena({}, {},field('enemy'));
+  assert.throws(()=>blind.attack('foe'),WorldEndedError);
+  const thief=arena({skills:['disarm'],trapSense:true}, {},field('enemy'));
+  assert.deepEqual(new Timeline(thief.frames).groundAt(0).revealed,[cell]);
+  assert.ok(thief.castSkill('disarm'));
+  thief.move('right');
+  assert.equal(thief.hero.health,100);
+  const detect=arena({skills:['detect']}, {},field('enemy'));
+  detect.castSkill('detect');
+  assert.deepEqual(new Timeline(detect.frames).groundAt(detect.tick).revealed,[cell]);
+  const search=arena({}, {},field('enemy'));
+  assert.deepEqual(search.findTraps(),[cell]);
+  search.attack('foe');
+  assert.equal(search.hero.health,100);
+  const own=arena({skills:['trap']});
+  own.castSkill('trap');
+  own.move('right');own.move('left');
+  assert.equal(own.hero.health,100);
+  assert.deepEqual(new Timeline(own.frames).groundAt(own.tick).placed,[[1,2]]);
+});
+
+test('第 5 關捷徑陷阱與第 7 關轉角',()=>{
+ const five=course('v1-05');
+ const shortcut=new World(five);
+ assert.throws(()=>{for(const way of ['right','right','down','down','right','right','right'] as const) shortcut.move(way)},WorldEndedError);
+ assert.deepEqual([shortcut.hero.x,shortcut.hero.y,shortcut.hero.health,shortcut.outcome],[6,3,0,'lost']);
+ assert.deepEqual(new Timeline(shortcut.frames).groundAt(0).revealed,[]);
+ assert.deepEqual(new Timeline(shortcut.frames).groundAt(shortcut.tick).revealed,[[6,3]]);
+ const seven=new World(course('v1-07'));
+ assert.deepEqual(new Timeline(seven.frames).groundAt(0).revealed,[[7,1]]);
+ assert.throws(()=>{seven.attack('Dodo');seven.attack('Dodo');for(let n=0;n<4;n++)seven.move('right')},WorldEndedError);
+ assert.deepEqual([seven.hero.x,seven.hero.y,seven.hero.health,seven.outcome],[7,1,0,'lost']);
+});
+
+test('9A 起每場的名字：觀察前隱藏、觀察後可指定，舊代號仍能用',()=>{
+  const files=readdirSync(new URL('../levels/',import.meta.url)).filter(f=>/^v1-/.test(f)&&f.endsWith('.json'));
+  let checked=0;
+  for(const file of files){
+    const data=course(file.slice(0,-5));
+    if(!data.enemies.length || data.named || ['v1-06','v1-07','v1-08'].includes(data.id)) continue;
+    const names=data.enemies.map(e=>e.alias);
+    assert.equal(new Set(names).size,names.length,data.id);
+    for(const name of names) assert.match(name??'',/^(?:[A-Z][a-z]{2,5}|巨魔|盜賊|魔像)$/,data.id);
+    const first=data.enemies[0]!, alias=first.alias!;
+    // 保留全關地形、敵人及機制，從第一隻敵人旁的空地測指定目標。
+    const [x,y]=first.patrol[0]!;
+    const spot=([[x-1,y],[x+1,y],[x,y-1],[x,y+1],[x-2,y],[x+2,y]] as Cell[]).find(([a,b])=>data.tiles[b]?.[a]==='.'&&!data.enemies.some(e=>e.patrol[0]!.join()===[a,b].join()));
+    assert.ok(spot,data.id);
+    const field={...data,hero:{...data.hero,x:spot[0],y:spot[1],health:999}};
+    const live=new World(field,{skills:['inspect'],arrow:{damage:12,range:6}});
+    for(const action of [()=>live.attack(alias),()=>live.shootArrow(alias),()=>live.lookAt(alias),()=>live.castSkill('inspect',alias),()=>live.entity(alias)])
+      assert.throws(action,/還不知道牠的名字，先用觀察看清楚。/);
+    assert.equal(live.castSkill('inspect',first.id),true,data.id);
+    assert.equal(live.entity(alias)?.id,first.id);
+    live.lookAt(alias);
+    live.shootArrow(alias);
+    assert.equal(live.commands.at(-1)?.args[0],first.id);
+    const retry=new World({...data,knownEnemyIds:[first.id]});
+    retry.lookAt(alias);
+    assert.deepEqual(retry.enemyNames,[alias]);
+    const w=arena({skills:['inspect']},{id:first.id,alias,patrol:[[2,2]],health:200});
+    assert.deepEqual(w.enemyNames,[]);
+    assert.throws(()=>w.attack(alias),/還不知道牠的名字，先用觀察看清楚。/);
+    assert.throws(()=>w.attack('Zzzzz'),/找不到叫/);
+    assert.equal(w.castSkill('inspect',first.id),true);
+    assert.deepEqual(w.enemyNames,[alias]);
+    assert.equal(w.entity(first.id)?.name,alias);
+    w.lookAt(alias);
+    assert.equal(w.attack(alias),true);
+    assert.equal(w.attack(first.id),true);
+    assert.equal(w.commands.at(-2)?.args[0],first.id);
+    checked++;
+  }
+  assert.equal(checked,24);
+});
+
+test('盜賊之路首尾兩關沿用每格 50 傷害，並非致命陷阱',()=>{
+  for(const id of ['v1-thief-1','v1-thief-6']){
+    const data=course(id);
+    const w=new World({...data,hero:{...data.hero,x:data.tiles[2]!.indexOf('^')-1,y:2},enemies:[]});
+    const hp=w.hero.health;
+    w.move('right');
+    assert.equal(hp-w.hero.health,50);
+    assert.equal(w.outcome,'running');
+  }
+});
+
+test('11C 試算七種裝備與四種打法',()=>{
+  const gloves={gloves:'gloves_cloth'};
+  const rows:[Job,Record<string,string>][]=[['hero',gloves],['hero',{...gloves,off:'shield_wood',head:'head_leather'}],['hero',{...gloves,main:'sword_iron'}],['warrior',gloves],['archer',{main:'bow_short',off:'arrow_wood'}],['mage',{main:'staff_wood'}],['monk',{main:'staff_wood'}]];
+  const results=rows.map(([job,worn])=>['hard','step','block','rush'].map(r=>{
+    if(r==='block'&&!worn.off?.startsWith('shield'))return '-';
+    const w=camp(huntGear(worn,0,job),r as Parameters<typeof camp>[1]);
+    return w.outcome==='won'?w.hero.health:w.outcome;
+  }));
+  console.log('11C',JSON.stringify(results));
+  assert.deepEqual(results,[
+    ['lost',100,'-','lost'],['lost',105,105,'lost'],['lost',100,'-','lost'],
+    [20,125,'-','lost'],['lost',85,'-','lost'],['lost',65,'-','lost'],['lost',75,'-','lost'],
+  ]);
+});
+
+test('11C 煙霧、休息、現身、傷害及落鎖事件可回放',()=>{
+  const data=course('v1-camp');
+  const foe=data.enemies[0]!;
+  const near=(x=2,attack=45)=>new World({...data,hero:{x:x-1,y:3,health:500},enemies:[{...foe,patrol:[[x,3]]}]},{attack,health:500,shield:true});
+  const steps=camp(huntGear({gloves:'gloves_cloth'}),'step');
+  const events=new Timeline(steps.frames).events;
+  console.log('11C 動畫',events.map(e=>[e.kind,e.tick,e.text??'',e.from]));
+  assert.equal(events.filter(e=>e.kind==='smoke').length,4);
+  assert.equal(events.filter(e=>e.kind==='unlock').length,1);
+  const e=(w:World)=>w.entity('thief')!;
+  for(const defense of ['stay','block','dodge']){
+    const w=near(3);
+    w.hero.x=2;
+    w.attack('thief');
+    assert.equal(e(w).action,'prepare');
+    while(!e(w).unseen) w.wait(.5);
+    assert.equal(w.hero.health,465);
+    assert.equal(w.tick,40);
+    while(e(w).unseen)w.wait(.5);
+    assert.equal(e(w).action,'prepare');
+    if(defense==='block'){w.shieldBlock();w.shieldBlock();}
+    else if(defense==='dodge')w.move('left');
+    if(defense==='stay') w.wait(1.5);
+    if(defense==='dodge') w.wait(1);
+    assert.equal(w.hero.health,defense==='stay'?395:465);
+  }
+  const locked=near(8);
+  locked.attack('thief');
+  while(!e(locked).unseen) locked.wait(.5);
+  locked.move('right');
+  locked.wait(2);
+  assert.equal(locked.hero.x,8);
+  assert.notDeepEqual([e(locked).x,e(locked).y],[8,3]);
+  assert.equal(locked.outcome,'running');
+  assert.equal(new Timeline(locked.frames).events.filter(v=>v.text===data.guardedChest).length,1);
+  const last=near(8,120);
+  last.attack('thief');
+  assert.throws(()=>last.move('right'),WorldEndedError);
+  assert.equal(last.outcome,'won');
+  assert.deepEqual(new Timeline(last.frames).events.map(e=>e.kind),['unlock','gear']);
+  const wall=near(8);
+  wall.attack('thief');
+  wall.wait(4);
+  assert.equal(wall.hero.health,395);
+});
+test('11C 玩家盜賊用煙霧彈後左退一格，強壯與大哥布林 1～2 格一刀、3 格普通傷害',()=>{
+  const hits:number[]=[];
+  for(const chase of [true,false])for(const name of ['強壯哥布林','大哥布林'])for(const gap of [1,2,3]){
+    const foe=course(name==='大哥布林'?'v1-12b':'v1-10b').enemies[0]!;
+    const w=arena(thiefGear(2),{...foe,chase,speed:'strong',patrol:[[2+gap,2]]},{hero:{x:2,y:2,health:95}});
+    const target=w.findEnemy()!;
+    w.useItem('smoke');w.move('left');w.attack(target.id);
+    hits.push(w.entity(target.id)!.health);
+  }
+  console.log('剩餘生命',JSON.stringify(hits));
+  assert.deepEqual(hits,[0,0,29,0,0,69,0,0,29,0,0,69]);
+});
+
+test('11C 連續模擬 6000 組操作，寶箱無法繞過盜賊',()=>{
+  const d=course('v1-camp');
+  let seed=20270101;
+  for(let n=0;n<6000;n++){
+    const w=new World(d,{health:400,attack:10+(n%4)*15,shield:true});
+    try{for(let i=0;i<14;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const k=seed%11;
+      if(k<3 && w.findEnemy())w.attack('thief');
+      else if(k<7)w.move('right');
+      else if(k===7)w.move('left');
+      else if(k===8)w.shieldBlock();
+      else w.wait(.5);
+    }}catch(e){if(!(e instanceof WorldEndedError))throw e;}
+    if(w.outcome==='won')assert.equal(w.entity('thief')!.health,0);
+    if(w.entity('thief')!.health>0)assert.ok(!w.frames.some(f=>f.events?.some(e=>e.kind==='gear')));
+  }
+});
+test('11C 冰凍、陷阱、忍足與躲藏期限',()=>{
+  const d=course('v1-camp');
+  for(const skill of ['freeze','trap','stealth'] as const){
+    const w=new World({...d,enemies:[{...d.enemies[0]!,patrol:[[2,3]]}]},{health:900,attack:45,mana:100,skills:[skill]});
+    w.attack('thief');
+    if(skill==='freeze') w.castSkill(skill,'thief');
+    else w.castSkill(skill);
+    w.wait(12);
+    assert.ok(!w.entity('thief')!.unseen);
+    const smoke=new Timeline(w.frames).events.filter(e=>e.kind==='smoke');
+    assert.ok(smoke.length>=2 && smoke.length<=4);
+    assert.ok(smoke[1]!.tick-smoke[0]!.tick<=40);
+  }
+});
+test('11A 舊存檔與選修 11C 裝備只領一次，不補金幣',()=>{
+  const levels=['v1-11a','v1-camp','v1-12a'].map(course);
+  for(let n=1;n<=3;n++){
+    const ids=new Set(levels.slice(0,n).map(l=>l.id));
+    const kit=new Loadout();
+    kit.gold=75;
+    if(n>1)kit.gain('gloves_leather');
+    const data=saveOf(kit);
+    const old=parseSave(serialize({...data,cleared:[...ids]}),levels);
+    kit.restore(old,earnedItems(levels,ids));
+    assert.equal([...kit.usable,...Object.values(kit.worn)].filter(i=>i==='gloves_leather').length,1);
+    for(const l of levels.slice(0,n))assert.equal(settleReward(l,ids,kit,20).first,false);
+    assert.equal(kit.gold,75);
+    assert.equal(kit.owns('crown'),false);
+  }
+});
+
+test('隱藏錢袋與隱藏寶箱：七個位置都拿得到，各只給一次，共 2,000 金幣', () => {
+  const peaceful = (id: string): LevelData => ({ ...course(id), enemies: [], win: 'reach' });
+  const secrets = (id: string) => { const l = course(id); return [...(l.coins ?? []).filter((c) => c.hidden).map((c) => [c.x, c.y, c.gold]), ...(l.chests ?? []).filter((c) => c.hidden).map((c) => [c.x, c.y, CHEST_GOLD])]; };
+  const places = readdirSync(new URL('../levels/', import.meta.url)).filter((f) => f.startsWith('v1-')).map((f) => f.replace('.json', '')).flatMap((id) => secrets(id).map((s) => [id, ...s]));
+  assert.deepEqual(places, [['v1-09a', 5, 3, 200], ['v1-09b', 1, 3, 200], ['v1-10a', 0, 0, 200], ['v1-10b', 8, 5, 200], ['v1-11b', 8, 1, 200], ['v1-12b', 1, 4, 500], ['v1-14a', 3, 5, 500]]);
+
+  const found = (world: World) => world.frames.flatMap((f) => f.events ?? []).filter((e) => e.kind === 'found').map((e) => [e.item, ...e.to]);
+  const walk = (world: World, way: [Way, number][]) => { try { for (const [to, steps] of way) for (let n = 0; n < steps; n++) world.move(to); } catch (e) { if (!(e instanceof WorldEndedError)) throw e; } return world; };
+  const DETECT = { skills: ['detect' as const], mana: 20 };
+  const pouch = (id: string, ...way: [Way, number][]) => {
+    const [[, x, y]] = places.filter((p) => p[0] === id) as [[string, number, number]];
+    const blind = walk(new World(peaceful(id), {}), way);
+    assert.deepEqual([found(blind), blind.picked.some((c) => c.hidden)], [[], false], `${id} 沒探知，踩過去也撿不到`);
+    const world = new World(peaceful(id), DETECT);
+    assert.equal(world.castSkill('detect'), true);
+    assert.deepEqual([found(world), world.hero.mana], [[['pouch', x, y]], 10], `${id} 一次找出整張地圖，魔力 10`);
+    walk(world, way);
+    const [kit, picked] = [new Loadout(), new Set<string>()];
+    const hidden = world.picked.filter((c) => c.hidden);
+    assert.equal(settleCoins(course(id), hidden, kit, picked), 200);
+    assert.equal(settleCoins(course(id), hidden, kit, picked), 0, '只給一次');
+    const again = new World({ ...peaceful(id), takenCoins: [[x, y]] }, DETECT);
+    again.castSkill('detect');
+    walk(again, way);
+    assert.deepEqual([found(again), again.picked.some((c) => c.hidden)], [[], false], '拿過就不再出現');
+  };
+  pouch('v1-09a', ['right', 4], ['down', 1], ['up', 1]);
+  pouch('v1-09b', ['down', 1], ['up', 1]);
+  pouch('v1-10a', ['left', 1], ['right', 1]);
+  pouch('v1-10b', ['down', 2], ['right', 2], ['up', 2], ['right', 2], ['down', 4], ['right', 3], ['left', 1], ['up', 4]);
+  pouch('v1-11b', ['up', 1], ['right', 7], ['down', 3]);
+
+  // 寶箱：探知以前，走到旁邊也找不到、打不開
+  for (const [id, way] of [['v1-12b', [['down', 1]]], ['v1-14a', [['right', 1], ['down', 3], ['right', 1], ['down', 1]]]] as [string, [Way, number][]][]) {
+    const blind = walk(new World(peaceful(id), { keys: 1, skills: ['disarm'], mana: 100 }), way);
+    assert.deepEqual([found(blind), blind.findItem()], [[], null], id);
+    assert.throws(() => blind.openChest('hidden1'), /找不到這個寶箱/);
+    assert.equal(blind.castSkill('disarm'), false, '盜賊也要先探知');
+    const world = new World(peaceful(id), { ...DETECT, keys: 1 });
+    world.castSkill('detect');
+    assert.equal(found(world).length, 1, id);
+    walk(world, way);
+    assert.equal(world.openChest(world.findItem()!.id), true);
+    assert.deepEqual(world.opened, [{ id: 'hidden1', usedKey: true }]);
+    const [kit, opened] = [new Loadout(), new Set<string>()];
+    kit.keys = 1;
+    assert.deepEqual([settleChests(course(id), world.opened, kit, opened, CHEST_GOLD), kit.keys], [500, 0]);
+    assert.equal(settleChests(course(id), world.opened, kit, opened, CHEST_GOLD), 0, '只給一次');
+    const replay = new World({ ...peaceful(id), openedChests: ['hidden1'] }, DETECT);
+    replay.castSkill('detect');
+    walk(replay, way);
+    assert.deepEqual([found(replay), replay.findItem()], [[], null], '拿過的不再現身');
+  }
+  // 沒有鑰匙打不開；盜賊探知後面向它解除，不用鑰匙
+  const poor = new World(peaceful('v1-12b'), { ...DETECT, keys: 0 });
+  poor.castSkill('detect');
+  poor.move('down');
+  assert.deepEqual([poor.openChest('hidden1'), poor.opened], [false, []]);
+  const thief = new World(peaceful('v1-12b'), { keys: 0, skills: ['detect', 'disarm'], mana: 100 });
+  thief.castSkill('detect');
+  thief.move('down');
+  assert.equal(thief.castSkill('disarm'), true);
+  assert.deepEqual(thief.opened, [{ id: 'hidden1', usedKey: false }]);
 });

@@ -1,7 +1,7 @@
 /** 酒館：點人物說話，讓同伴加入，或換人上場。內容在 map/tavern.json。 */
 import type { Point } from '../map/village.ts';
 import { figureOf } from '../render/hero.ts';
-import { portrait } from './equip-screen.ts';
+import { equipmentPortrait } from './equip-screen.ts';
 import type { Loadout } from './loadout.ts';
 import { invite, nameOf, swap, type PartyEvents, type Person } from './party.ts';
 import type { HeroId } from './save.ts';
@@ -155,12 +155,11 @@ export class TavernScreen {
       const sheet = (name: string, { image, frames }: Frames) => `<i class="${name}" style="${same}; background: url(${urls[image]}) 0 0/${frames * FIGURE.size}px ${FIGURE.size}px no-repeat"></i>`;
       return `<button data-job="${job}" style="left:${x * SHRINK + left}px; top:${y * SHRINK + top}px; width:${width}px; height:${height}px; --foot-x:${-left}px; --foot-y:${-top}px" aria-label="${nameOf(job)}${state && `，${state}`}">
         <i class="stool" style="${same}; background: url(${urls[data.stool]}) 0 0/100% no-repeat"></i>${sheet('sit', sit)}${sheet('rise', rise)}
-        <i class="portrait" style="${same}">${portrait(figureOf(job, this.hero), joined ? loadout.outfitOf(job) : wear, urls)}</i>
+        <i class="portrait" style="${same}">${equipmentPortrait(figureOf(job, this.hero), joined ? loadout.outfitOf(job) : wear, urls)}</i>
         <span class="title name">${nameOf(job)}${state && `<small>${state}</small>`}</span></button>`;
     }).join('');
     for (const { job } of data.people) this.place(job);
     const { member } = loadout;
-    this.root.querySelector('.on-stage')!.innerHTML = `<img src="${urls[`face_${figureOf(member, this.hero)}.webp`]}" alt=""><span>現在上場<b class="title">${nameOf(member)}</b></span>`;
     this.root.querySelector('.goal')!.textContent = member === 'hero' ? '點同伴，和他們說話。' : `離開後選一條路出發，就由${nameOf(member)}上場。`;
   }
 }

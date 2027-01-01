@@ -1,10 +1,6 @@
 import { defineConfig } from 'vite';
 
-import { resolve } from 'node:path';
-
-// 舊測試頁固定保留，包含相對路徑別名。
-if (process.argv.includes('build') && ['dist','dist-v1.2'].some(dir => resolve(dir).toLowerCase() === resolve(process.env.PAGE_DIR ?? 'dist-v1.3').toLowerCase())) throw new Error('V1.1 與 V1.2 測試頁不能覆蓋。');
-const outDir = `../${process.env.PAGE_DIR ?? 'dist-v1.3'}`;
+const outDir = `../${process.env.PAGE_DIR ?? 'dist-v1.4'}`;
 
 // 小圖不塞進程式裡，用到才下載。
 // base 用相對路徑，建置結果可放在校內網站的任何子目錄。

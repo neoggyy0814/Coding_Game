@@ -38,7 +38,7 @@ export function buy(good: Good, loadout: Loadout): boolean {
 
 /** 換上這件之後，各項數值差多少；沒有差別的不列 */
 export function compare(item: Item, worn: Item | undefined): [string, number][] {
-  return ([['attack', '近戰攻擊'], ['ranged', '射擊攻擊'], ['defense', '防禦'], ['health', '生命'], ['mana', '魔力'], ['sight', '視野'], ['arrowRange', '箭飛的格數'], ['range', '射程']] as const)
+  return ([['attack', '近戰攻擊'], ['ranged', '遠程攻擊'], ['defense', '防禦'], ['health', '生命'], ['mana', '魔力'], ['sight', '視野'], ['arrowRange', '箭飛的格數'], ['range', '射程']] as const)
     .map(([key, name]): [string, number] => [name, (item[key] ?? 0) - (worn?.[key] ?? 0)])
     .filter(([, change]) => change !== 0);
 }

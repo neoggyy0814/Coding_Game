@@ -14,8 +14,8 @@
   "enemies": [
     {
       "id": "troll1",
-      "name": "巨魔",
-      "health": 140,
+      "name": "巨魔", "alias": "巨魔",
+      "health": 210,
       "damage": 30,
       "defense": 0,
       "patrol": [[7, 2]],
@@ -24,7 +24,7 @@
       "speed": "boss",
       "charge": {
         "after": 2,
-        "damage": 50
+        "damage": 120
       },
       "look": "troll",
       "surrender": true
@@ -36,9 +36,9 @@
   "timeLimitSeconds": 120,
   "objective": "打倒守城門的巨魔",
   "hints": [
-    "巨魔打兩次以後會蓄力，下一次特別痛，要先躲開。",
-    "看動作算次數：先打幾下，什麼時候退一步，退完再打幾下？",
-    "打、打、打、退、打，再從頭重複，試試看！"
+    "巨魔打兩次後會蓄力。重擊很痛，別一直硬打！",
+    "用 hero.shieldBlock() 可以舉盾擋下攻擊。沒有盾牌的話，離開牠旁邊一格，牠也打不到你。",
+    "巨魔要出手時，enemy.preparing 會是 True。把它放在 if 後面，想想這時該做什麼，其他時候又該做什麼。"
   ],
   "reward": {
     "gold": 50
@@ -96,9 +96,10 @@
     ]
   },
   "byJob": {
+    "hero": { "moreHints": ["重擊來的時候，別站在牠面前硬打！沒盾可回村花 50 金幣買木盾。"] },
     "warrior": { "moreHints": ["戰吼還能不能用，可以問 hero.canCast(\"warcry\")。"] },
     "archer": { "moreHints": ["貼著打會輸。蓄力時往旁邊躲開，再回來打。"] },
-    "thief": { "moreHints": ["巨魔打兩次後會用力打，那時先後退一步。"] },
+    "thief": { "moreHints": ["拿匕首先打一下，再重複打三下、退一步。"] },
     "monk": { "moreHints": ["受傷了可以用 hero.castSkill(\"heal\")，先問 hero.canCast(\"heal\")。"] },
     "mage": { "moreHints": ["站遠一點放 hero.castSkill(\"fireball\", enemy)，牠靠近了就先躲開。"] }
   },

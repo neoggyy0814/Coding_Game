@@ -1,6 +1,6 @@
 /** 過關畫面：標題、獎勵卡與金幣總數依序彈出。開啟前獎勵已經結算並存檔，這裡只負責顯示。 */
 import { SKILLS } from '../engine/skills.ts';
-import { GRANTS, ITEMS, JOBS, type Job } from './loadout.ts';
+import { GRANTS, ITEMS, JOBS, KEEPSAKES, type Item, type Job } from './loadout.ts';
 import type { GearLoot } from './save.ts';
 import { BATCHES, COUNT, LAND, bump, countUp, planReward, pop, slam, type RewardPlan } from './reward-timeline.ts';
 
@@ -69,6 +69,9 @@ const DRAWN = { coin: svg(coin(64, 64, 50)), pile: svg(coin(40, 82, 32) + coin(8
 type Point = [number, number];
 interface Box { x: number; y: number; w: number; h: number }
 const middle = ({ x, y, w, h }: Box): Point => [x + w / 2, y + h / 2];
+
+/** 近戰與遠程攻擊各加多少，兩種都寫 */
+const powerOf = ({ attack, ranged }: Item): string => [attack && `近戰攻擊 +${attack}`, ranged && `遠程攻擊 +${ranged}`].filter(Boolean).join('、');
 
 export class RewardScreen {
   private readonly root: HTMLElement;
@@ -166,16 +169,17 @@ export class RewardScreen {
       ...clear.items.map((id): Card => {
         const item = ITEMS[id]!;
         const skills = (item.grants ?? []).flatMap((g) => GRANTS[g].name || []);
-        const bonus = item.attack ? `近戰攻擊 +${item.attack}` : item.part;
+        const bonus = powerOf(item) || item.part;
         return { icon: `<img src="${this.urls[item.icon]}" alt="">`, title: item.name, note: `${skills.length ? `技能：${skills.join('、')}` : bonus}${clear.worn.includes(id) ? '　已裝備' : ''}`, gold: 0, claimed, sound: 'equip', volume: 0.8 };
       }),
     ]]);
     if (clear?.gear) groups.push(['裝備寶箱', [
+      ...KEEPSAKES.filter(k=>k.id===clear.gear?.keepsake).map((k):Card=>({icon:'<img src="'+this.urls[k.icon]+'" alt="">',title:k.name,note:k.text,gold:0,claimed,sound:'equip',volume:.8})),
       ...clear.gear.items.map(({ id, worn, gold }): Card => {
         const item = ITEMS[id]!;
         if (gold) return goldCard(gold, this.urls['reward_coin_pile.webp'] ?? DRAWN.pile, `已經有${item.name}了，換成金幣`);
         const skill = item.skill ? SKILLS[item.skill].name : (item.grants ?? []).map((g) => GRANTS[g].name).filter(Boolean).at(-1);
-        const use = item.health ? `生命 +${item.health}` : item.attack ? `近戰攻擊 +${item.attack}` : item.mana ? `魔力 +${item.mana}` : skill ? `技能：${skill}` : item.part;
+        const use = item.health ? `生命 +${item.health}` : powerOf(item) ? powerOf(item) : item.defense && item.part === '飾品' ? `防禦 +${item.defense}` : item.mana ? `魔力 +${item.mana}` : skill ? `技能：${skill}` : item.part;
         const usable = !result.job || item.jobs.includes(result.job);
         const state = claimed ? '' : worn ? '　已裝備' : usable && item.part === '飾品' ? `<br>${PACKED_AS[id.split('_')[0]!] ?? item.name}放進背包了，想戴就到裝備畫面換上` : usable ? '　放進背包' : `　${JOBS.find((j) => j.id === result.job)!.name}不能用`;
         return { icon: `<img src="${this.urls[item.icon]}" alt="">`, title: item.name, note: use + state, gold: 0, claimed, sound: 'equip', volume: 0.8 };

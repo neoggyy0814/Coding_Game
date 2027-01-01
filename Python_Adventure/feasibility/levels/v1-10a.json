@@ -1,21 +1,22 @@
 {
   "id": "v1-10a",
   "name": "第十關 A　重複的階梯",
-  "background": "level10a_background_1280.webp",
+  "background": "level10a_field.webp",
   "marks": "goal",
+  "topInset": 0.95,
   "tiles": [
-    "##########",
+    "..########",
     "#...######",
     "###...####",
     "#####...##",
     "#######.##",
     "##########"
   ],
-  "hero": { "x": 1, "y": 1, "health": 100 },
+  "hero": { "x": 1, "y": 0, "health": 100 },
   "enemies": [
     {
       "id": "slime1",
-      "name": "大史萊姆",
+      "name": "大史萊姆", "alias": "Pomu",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -27,7 +28,7 @@
     },
     {
       "id": "slime2",
-      "name": "大史萊姆",
+      "name": "大史萊姆", "alias": "Bomu",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -39,7 +40,7 @@
     },
     {
       "id": "slime3",
-      "name": "大史萊姆",
+      "name": "大史萊姆", "alias": "Momu",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -52,15 +53,17 @@
   ],
   "goal": { "x": 7, "y": 4 },
   "gearChest": { "keys": 3 },
-  "coins": [],
+  "coins": [
+    { "x": 0, "y": 0, "kind": "pouch", "hidden": true }
+  ],
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
   "maxLines": 16,
   "chaser": false,
   "objective": "打倒三隻大史萊姆，走到最下面的出口。用循環就不用一直重寫",
   "hints": [
-    "每一階做的事都一樣：找敵人、打倒、往右 1 步、往下 1 步。",
-    "把重複的事放進 while True: 下面，每一行前面都要空四格。",
+    "石柱擋住了視線。先往下走一步，再開始循環，每一階都要重新找敵人。",
+    "想一想：走完一階，要往右幾步、往下幾步？每一階都要做的事，全部放在 while True: 下方，縮排四格。",
     "會被打倒嗎？在循環裡打一下就舉盾，或打一下就後退一步，再繼續打。"
   ],
   "failTips": {
@@ -83,6 +86,6 @@
   "outro": [
     ["hero", "一樣的事，寫一次就好！"]
   ],
-  "starterCode": "while True:\n    enemy = hero.findNearest()\n    hero.attackEnemy(enemy)\n",
-  "byJob": { "archer": { "starterCode": "while True:\n    enemy = hero.findNearest()\n    hero.shootArrow(enemy)\n" } }
+  "starterCode": "hero.moveDown()\nwhile True:\n    enemy = hero.findNearest()\n    hero.attackEnemy(enemy)\n",
+  "byJob": { "archer": { "starterCode": "hero.moveDown()\nwhile True:\n    enemy = hero.findNearest()\n    hero.shootArrow(enemy)\n" } }
 }

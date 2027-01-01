@@ -17,7 +17,7 @@
     { "x": 3, "y": 1, "kind": "coin" },
     { "x": 5, "y": 1, "kind": "coin" },
     { "x": 7, "y": 1, "kind": "coin" },
-    { "x": 8, "y": 2, "kind": "coin" },
+    { "x": 8, "y": 2, "kind": "pile" },
     { "x": 7, "y": 3, "kind": "coin" },
     { "x": 5, "y": 3, "kind": "coin" },
     { "x": 3, "y": 3, "kind": "coin" },

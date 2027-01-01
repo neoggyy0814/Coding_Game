@@ -4,6 +4,7 @@ import figures from '../../../assets/ending/ending_figures.json' with { type: 'j
  * 只負責畫面與順序；對話由外面播放，途中離開時 say 回傳 false，後面就不再繼續。
  */
 import type { EndingAct } from '../engine/world.ts';
+import { fairyImage, type FairyWho } from '../render/fairy.ts';
 
 type Line = [string, string];
 type Step = Line | { act: EndingAct };
@@ -22,6 +23,8 @@ export interface EndingEvents {
   party(): { job: string; name: string; figure: string; html: string }[];
   /** 敵人站著的動作圖 */
   idle(look: string): { url: string; frames: number };
+  /** 打開寶箱的動作圖；point 為拿著東西的手在單格圖裡的位置（0～1） */
+  opening(figure: string): { url: string; frames: number; points: { x: number; y: number }[] };
   sound(name: string): void;
   finish(): void;
 }
@@ -32,6 +35,10 @@ interface Figure { id: string; html: string; x: number; foot: number; height: nu
 const BERRY = [500, 595, 690, 785, 880, 1050];
 /** 全身圖是 512×512，人物高 390、腳底在 471 */
 const BODY = { size: 512, height: 390, foot: 471 };
+/** 僧侶走到國王旁邊、勇者拿出錢袋每一格的時間（毫秒）；是劇情動作，減少動態時也照演 */
+const WALK_MS = 1400;
+const OFFER_MS = 260;
+const act = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
 /** 治療的光多久（毫秒） */
 const HEAL_MS = 1400;
 const wait = (ms: number) => new Promise((resolve) => { setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms); });
@@ -98,7 +105,7 @@ export class EndingScreen {
       ...[142,488,985,1192].map((x,i) => this.enemy('guest'+i, 'goblin', x, 525 + (i%2)*44, 145)),
       ...['village_elder','villager_granny','villager_kid'].map((name,i) => this.picture('visitor'+i, name+'.webp', 579+i*117, 490-i*33, 140-i*15)),
       ...['spring', ...(this.events.rescued() ? ['fairy'] : [])].map((id,i) => ({
-        id, x:i ? 415 : 910, foot:i ? 209 : 151, height:100, html: `<i class="flutter" style="background-image:url(${this.urls['fairy_hover_sheet_256.webp']})"></i>`,
+        id, x:i ? 415 : 910, foot:i ? 209 : 151, height:100, html: `<i class="flutter" style="background-image:url(${this.urls[fairyImage(id as FairyWho, 'fairy_hover_sheet_256.webp')]})"></i>`,
       })),
     ];
     this.cast(crowd);
@@ -131,13 +138,9 @@ export class EndingScreen {
     this.pace(false);
     await wait(650);
     if (!going()) return;
-    const pouch = document.createElement('img');
-    pouch.src = this.urls['reward_coin_pouch.webp']!;
-    pouch.className = 'pouch';
-    this.part('[data-id=hero]').append(pouch);
-    await wait(300);
+    const putAway = await this.offer(members[0]!.figure, going);
     if (!going() || !await say(party.goblin)) return;
-    pouch.remove();
+    putAway();
     this.pace(true);
     if (!await say(speeches(false))) return;
     this.pace(false, true);
@@ -179,6 +182,28 @@ export class EndingScreen {
     }
   }
 
+  /** 勇者像打開寶箱那樣蹲下再舉起雙手，錢袋一直在手上；回傳收起來的方法 */
+  private async offer(figure: string, going: () => boolean): Promise<() => void> {
+    const hero = this.part('[data-id=hero]');
+    const body = this.part('[data-id=hero] i');
+    const idle = body.style.background;
+    const { url, frames, points } = this.events.opening(figure);
+    const height = Number(hero.dataset.height);
+    const pouch = document.createElement('img');
+    pouch.src = this.urls['reward_coin_pouch.webp']!;
+    pouch.className = 'pouch';
+    body.style.backgroundImage = `url(${url})`;
+    body.style.backgroundSize = `${frames * 100}% 100%`;
+    for (let frame = 0; frame < frames && going(); frame++) {
+      body.style.backgroundPositionX = `${(frame / (frames - 1)) * 100}%`;
+      const { x, y } = points[frame]!;
+      Object.assign(pouch.style, { left: `${(x - 0.5) * height}px`, bottom: `${(1 - y - 0.07) * height}px` });
+      if (frame === 1) hero.append(pouch);
+      await act(OFFER_MS);
+    }
+    return () => { pouch.remove(); body.style.background = idle; };
+  }
+
   /** 治療的光：國王腳下的光圈與身後的柔光；減少動態時只淡入淡出 */
   private async heal(): Promise<void> {
     const visit = this.visit;
@@ -188,9 +213,11 @@ export class EndingScreen {
     body.style.backgroundImage = 'url(' + this.urls['monk_walk_right_sheet_256.webp'] + ')';
     body.style.backgroundSize = '800% 100%';
     body.classList.add('walking');
+    monk.classList.add('strolling');
     monk.style.left = '306px';
-    await wait(520);
+    await act(WALK_MS);
     if (visit !== this.visit || this.root.hidden) return;
+    monk.classList.remove('strolling');
     body.classList.remove('walking');
     body.style.background = idle;
     const light = document.createElement('div');

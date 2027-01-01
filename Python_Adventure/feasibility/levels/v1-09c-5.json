@@ -15,7 +15,7 @@
   "enemies": [
     {
       "id": "g1",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Poko",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -27,7 +27,7 @@
     },
     {
       "id": "g2",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Boko",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -39,7 +39,7 @@
     },
     {
       "id": "g3",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Moko",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -51,7 +51,7 @@
     },
     {
       "id": "g4",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Koko",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -62,7 +62,7 @@
     },
     {
       "id": "g5",
-      "name": "大哥布林",
+      "name": "大哥布林", "alias": "Doko",
       "health": 80,
       "damage": 35,
       "defense": 0,
@@ -81,6 +81,7 @@
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
   "objective": "打倒 5 隻哥布林，再走到出口",
+  "defeatHint": "大哥布林的生命很多，站著一直打會先倒下。記得留一點生命對付牠。",
   "hints": [
     "最後一次！大哥布林的生命有 80，中間要擋或躲三次。"
   ],

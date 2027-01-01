@@ -18,7 +18,7 @@ interface Choice { yes: string }
 export interface LightningData {
   help: { saved: Step[]; unsaved: Step[]; both: Step[]; yes: string; no: string; again: string };
   praise: { lines: Step[]; yes: string; no: string };
-  cook: Record<'help' | 'praise', { before: Step[]; after: Step[] } & Choice> & { reveal: Step[]; got: Step[]; teach: Step[]; card: { text: string; code: string; worn: string; packed: string }; swap: { text: string; yes: string; no: string }; no: string };
+  cook: Record<'help' | 'praise', { before: Step[]; after: Step[] } & Choice> & { reveal: Step[]; got: Step[]; later: Step[]; teach: Step[]; card: { text: string; code: string; worn: string; packed: string }; swap: { text: string; yes: string; no: string }; no: string };
   packed: string;
 }
 

@@ -1,5 +1,5 @@
 import type { Coin, LevelData } from '../engine/world.ts';
-import { moneyName } from '../engine/money.ts';
+import { moneyName, WORTH } from '../engine/money.ts';
 import { HUNT, roundOf, settleHunt } from '../map/hunt.ts';
 import { CHEST_GOLD, CLEAR_GOLD, ITEMS, KEEPSAKES, type Loadout } from './loadout.ts';
 import { chestKey, coinKey, settleChests, settleCoins, settleDrops, settleJobReward, settlePerfect, settleReward } from './save.ts';
@@ -41,6 +41,8 @@ export function settleGains(level: LevelData, kit: Loadout, state: Ledger,
       if (gear.gold) cash('裝備寶箱',gear.gold);
       else item('裝備寶箱',ITEMS[gear.id]!.name,ITEMS[gear.id]!.icon,!clear.first);
     }
+    const kept=KEEPSAKES.find(k=>k.id===clear.gear?.keepsake);
+    if(kept) item('裝備寶箱',kept.name,kept.icon,!clear.first,kept.text);
     if (clear.gear?.keys) item('裝備寶箱',clear.gear.keys+' 把鑰匙','icon_key.webp',!clear.first);
   }
   if (treasure) item('泉水的禮物',ITEMS[treasure.item]!.name,ITEMS[treasure.item]!.icon,!treasure.first);
@@ -48,18 +50,29 @@ export function settleGains(level: LevelData, kit: Loadout, state: Ledger,
   const drop = bounty?.drop ?? (formal && !hunting ? settleDrops(level,kit,picked, purse) : 0);
   const amount = drop || (formal && !hunting ? level.enemies.reduce((n,e)=>n+(e.drop??0),0) : 0);
   if (amount) cash('敵人掉落',amount,bounty ? !bounty.first : !drop,'reward_coin_pouch.webp','大哥布林的'+moneyName(amount));
-  const oldCoins = level.coins?.reduce((n,c)=>n+(picked.has(coinKey(id,[c.x,c.y])) ? c.gold : 0),0) ?? 0;
+  // 隱藏錢袋和隱藏寶箱另外列一項；沒找到的不提
+  const secret = new Set((level.coins ?? []).filter(c=>c.hidden).map(c=>coinKey(id,[c.x,c.y])));
+  const had = (c:Coin) => picked.has(coinKey(id,[c.x,c.y]));
+  const isSecret = (c:Coin) => secret.has(coinKey(id,[c.x,c.y]));
+  const worth = (coins:Coin[]) => coins.reduce((n,c)=>n+c.gold,0);
+  const oldCoins = worth((level.coins ?? []).filter(c=>had(c) && !isSecret(c)));
+  const oldPouch = worth((level.coins ?? []).filter(c=>had(c) && isSecret(c)));
+  const pouch = worth(run.picked.filter(c=>!had(c) && isSecret(c)));
   const coinGold = settleCoins(level, run.picked, kit, picked, purse);
-  cash('路上撿到',coinGold);
+  cash('路上撿到',coinGold-pouch);
   cash('路上撿到',oldCoins,true);
+  cash('隱藏錢袋',pouch,false,'reward_coin_pouch.webp');
+  cash('隱藏錢袋',oldPouch,true,'reward_coin_pouch.webp');
   const oldChests = level.chests?.filter(c=>opened.has(chestKey(id,c.id))) ?? [];
   const chestGold = settleChests(level, run.opened, kit, opened, CHEST_GOLD, purse);
-  const chestSource = level.chests?.some(c=>c.alarm) ? '存錢筒' : '寶箱所得';
-  cash(chestSource,chestGold,false,'reward_coin_chest.webp');
-  cash(chestSource,oldChests.reduce((n,c)=>n+(c.gold??CHEST_GOLD),0),true,'reward_coin_chest.webp');
+  const chestSource = level.chests?.some(c=>c.alarm) ? '存錢筒' : level.chests?.some(c=>c.hidden) ? '隱藏寶箱' : '寶箱所得';
+  // 裝著錢袋的寶箱畫錢袋，一般寶箱畫滿箱金幣
+  const chestIcon = level.chests?.every(c=>c.gold===WORTH.pouch) ? 'reward_coin_pouch.webp' : 'reward_coin_chest.webp';
+  cash(chestSource,chestGold,false,chestIcon);
+  cash(chestSource,oldChests.reduce((n,c)=>n+(c.gold??CHEST_GOLD),0),true,chestIcon);
   for (const chest of level.chests ?? []) if (chest.item && opened.has(chestKey(id,chest.id))) {
     const {name,icon} = ITEMS[chest.item]!;
-    item('獲得',name,icon,oldChests.includes(chest),'到「更換裝備」就能穿上。');
+    item('獲得',name,icon,oldChests.includes(chest),'到「角色資料」就能穿上。');
   }
   if (bounty) for (const souvenir of KEEPSAKES) if (level.enemies.some(e=>e.dropItem===souvenir.id))
     item('獲得',souvenir.name,souvenir.icon,!bounty.first,souvenir.text);

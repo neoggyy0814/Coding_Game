@@ -17,7 +17,7 @@
   },
   "enemies": [
     {
-      "id": "goblin_big1",
+      "id": "goblin_big1", "alias": "Bongo",
       "sneak": "double",
       "name": "大哥布林",
       "health": 200,
@@ -25,10 +25,9 @@
       "defense": 0,
       "patrol": [[5, 2]],
       "attack": "instant",
-      "scale": 1.5,
       "big": true,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_big"
     }
   ],
   "goal": {
@@ -40,10 +39,11 @@
   "chaser": false,
   "objective": "用 8 行以內的程式打倒大哥布林",
   "chests": [{ "id": "chest1", "x": 2, "y": 1 }],
+  "defeatHint": "大哥布林每次出手前都會先預備。那時候你站在哪裡？",
   "hints": [
     "大哥布林的動作一直重複，看看牠什麼時候出手。",
-    "打一下，在牠出手前退一步，再打一下。",
-    "把這三個動作放進 while True: 裡面。"
+    "牠出手前會先預備。預備的時候，你站在哪裡最安全？",
+    "想好一輪要做的動作，放進 while True: 裡面，就會一直重複。"
   ],
   "uses": {
     "items": [

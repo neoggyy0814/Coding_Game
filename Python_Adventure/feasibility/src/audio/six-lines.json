@@ -1,0 +1,84 @@
+{
+  "hero": {
+    "眼睛亮晶晶": "voice_pc_pass_hero",
+    "咦？您頭上不是有一頂了嗎？": "voice_pc_hero_11c-07",
+    "後有石頭，前有敵人": "voice_11a-01_hero",
+    "要用最快速度過關，只有6行的時間！": "voice_11a-02_hero",
+    "不好意思，這些錢還給你。": "voice_end-01_hero"
+  },
+  "heroine": {
+    "眼睛亮晶晶": "voice_pc_pass_heroine",
+    "咦？您頭上不是有一頂了嗎？": "voice_pc_heroine_11c-08",
+    "後有石頭，前有敵人": "voice_11a-01_heroine",
+    "要用最快速度過關，只有6行的時間！": "voice_11a-02_heroine",
+    "不好意思，這些錢還給你。": "voice_end-01_heroine"
+  },
+  "warrior": {
+    "眼睛亮晶晶": "voice_pass_warrior",
+    "後有石頭，前有敵人": "voice_11a-01_warrior",
+    "要用最快速度過關，只有6行的時間！": "voice_11a-02_warrior",
+    "切磋一下嘛，別生氣！": "voice_12a-01_warrior"
+  },
+  "archer": {
+    "眼睛亮晶晶": "voice_pass_archer",
+    "後有石頭，前有敵人": "voice_11a-01_archer",
+    "要用最快速度過關，只有6行的時間！": "voice_11a-02_archer",
+    "切磋一下嘛，別生氣！": "voice_12a-01_archer"
+  },
+  "thief": {
+    "我嗅到了隱藏寶箱的味道。": "voice_hidden-01_thief",
+    "眼睛亮晶晶": "voice_pass_thief",
+    "你找得到我嗎？": "voice_11c-02_thief",
+    "這是最後一顆了！": "voice_11c-03_thief",
+    "站著不動，最好打了！": "voice_11c-04_thief",
+    "剛才那招，我教你！靠近一點再丟煙霧彈，然後偷襲。": "voice_11c-05_thief",
+    "後有石頭，前有敵人": "voice_11a-01_thief",
+    "要用最快速度過關，只有6行的時間！": "voice_11a-02_thief",
+    "切磋一下嘛，別生氣！": "voice_12a-01_thief"
+  },
+  "mage": {
+    "眼睛亮晶晶": "voice_pass_mage",
+    "謝謝師父！等我走到塔頂，一定用上它。": "voice_5-068b_mage",
+    "後有石頭，前有敵人": "voice_11a-01_mage",
+    "要用最快速度過關，只有6行的時間！": "voice_11a-02_mage",
+    "切磋一下嘛，別生氣！": "voice_12a-01_mage"
+  },
+  "monk": {
+    "眼睛亮晶晶": "voice_pass_monk",
+    "後有石頭，前有敵人": "voice_11a-01_monk",
+    "要用最快速度過關，只有6行的時間！": "voice_11a-02_monk",
+    "切磋一下嘛，別生氣！": "voice_12a-01_monk"
+  },
+  "goblin": {
+    "我設置了陷阱，小偷一定會踩到！": "voice_trap_goblin"
+  },
+  "king": {
+    "那、那是我的王冠！": "voice_11c-06_king",
+    "噓！這頂是紙做的。下雨天，我都不敢出門。": "voice_11c-09_king",
+    "謝謝你把它送回來！這些金幣請收下。": "voice_11c-10_king",
+    "對了，商店進了新東西。": "voice_king-shop"
+  },
+  "goddess": {
+    "你的勇者之路，由這裡開始。": "voice_goddess-01"
+  },
+  "herald": {
+    "找到隱藏錢袋！": "voice_hidden-02_herald",
+    "找到隱藏寶箱！": "voice_hidden-03_herald"
+  },
+  "goblin1": {
+    "你不能通過！": "voice_11a-03_goblin_strong"
+  },
+  "elder": {
+    "對了，商店進了新東西。": "voice_elder-shop"
+  },
+  "shop_village": {
+    "要是村莊附近沒有哥布林的話，就能進貨更多商品了。": "voice_shop-later_village",
+    "下次再來。": "voice_shop-again_village",
+    "謝謝光臨，再見。": "voice_shop-bye_village"
+  },
+  "shop_castle": {
+    "要是國王的請託都解決了，就能進貨更厲害的裝備了。": "voice_shop-later_castle",
+    "下次再來。": "voice_shop-again_castle",
+    "謝謝光臨，再見。": "voice_shop-bye_castle"
+  }
+}

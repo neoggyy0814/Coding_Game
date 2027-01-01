@@ -193,11 +193,14 @@ export function settlePotions(drunk: (PotionId | 'smoke')[], loadout: Loadout): 
   for (const id of drunk) loadout.potions[id] = Math.max(0, (loadout.potions[id] ?? 0) - 1);
 }
 
+/** 拿的是改版後的裝備寶箱；沒有這個事件的過關紀錄是改版以前的，保留當時的裝備 */
+export const newGear = (id: string) => `new-gear-${id}`;
+
 /** 這些關卡過關得到的裝備 */
-export const earnedItems = (levels: LevelData[], cleared: Iterable<string>, clearedBy: Iterable<[Job, Set<string>]> = []): string[] => {
+export const earnedItems = (levels: LevelData[], cleared: Iterable<string>, clearedBy: Iterable<[Job, Set<string>]> = [], events: Pick<Set<string>, 'has'> = new Set()): string[] => {
   const done = new Set(cleared);
   const own = [...clearedBy];
-  return levels.flatMap((l) => [...(done.has(l.id) ? [...l.reward?.items ?? [], ...l.gearChest?.items ?? []] : []), ...own.flatMap(([job, ids]) => (ids.has(l.id) ? l.jobReward?.[job] ?? [] : []))]);
+  return levels.flatMap((l) => [...(done.has(l.id) ? [...l.reward?.items ?? [], ...l.gearChest?.items ?? [], ...(events.has(newGear(l.id)) ? [] : l.gearChest?.was ?? [])] : []), ...own.flatMap(([job, ids]) => (ids.has(l.id) ? l.jobReward?.[job] ?? [] : []))]);
 };
 
 /** 這個職業第一次過這一關才得到的專用裝備；before 為它以前過了哪些關。沒有就回傳 null */
@@ -210,7 +213,7 @@ export function settleJobReward(level: LevelData, before: Set<string>, loadout: 
 }
 
 /** 裝備寶箱的內容；gold 為已經有這件而改給的金幣 */
-export interface GearLoot { items: { id: string; worn: boolean; gold: number }[]; keys: number }
+export interface GearLoot { keepsake?: string; items: { id: string; worn: boolean; gold: number }[]; keys: number }
 /**
  * 過關獎勵。金幣每個職業各領一次，before 為這個職業以前過了哪些關；裝備與出口的裝備寶箱整份存檔只給一次。
  * 回傳這一關的獎勵；paid 為這次有沒有給金幣，first 為 false 時裝備以前已經領過
@@ -238,5 +241,6 @@ export function settleReward(level: LevelData, cleared: Set<string>, loadout: Lo
     return { id, worn: loadout.putOn(id), gold: 0 };
   }) };
   if (first) loadout.keys += keys;
+  if(level.gearChest.keepsake) gear.keepsake=level.gearChest.keepsake;
   return { first, paid, gold, items, worn, gear };
 }

@@ -11,7 +11,7 @@
       "body": "body_cloth"
     }
   },
-  "keepsakes": [{ "id": "elder_pants", "name": "村長的花褲子", "icon": "icon_elder_pants.webp", "text": "洗得很乾淨。是誰的呢？" }],
+  "keepsakes": [{ "id": "crown", "name": "王冠", "icon": "icon_crown.webp", "text": "好重，是真的金子。裡面刻著小小的字：國王的王冠。" }, { "id": "elder_pants", "name": "村長的花褲子", "icon": "icon_elder_pants.webp", "text": "洗得很乾淨。是誰的呢？" }],
   "trial": {
     "gold": 0,
     "keys": 3,
@@ -99,7 +99,7 @@
       "defense": 0,
       "skill": "warcry",
       "stage": "初期",
-      "text": "特色是能力參數高，上手簡單，容錯高"
+      "text": "特色是能力參數高，上手簡單，容錯高", "trait": "戰士的能力很強，容易上手，犯點小錯也撐得住。"
     },
     {
       "id": "mage",
@@ -110,7 +110,7 @@
       "defense": 0,
       "skill": "fireball",
       "stage": "後期",
-      "text": "特色是多種魔法技能可使用，上手難度高"
+      "text": "特色是多種魔法技能可使用，上手難度高", "trait": "魔法師會用很多種魔法，但是比較難上手。"
     },
     {
       "id": "archer",
@@ -121,7 +121,7 @@
       "defense": 0,
       "skill": "trap",
       "stage": "初期",
-      "text": "特色是不消耗的遠程攻擊，但能力低下"
+      "text": "特色是不消耗的遠程攻擊，但能力低下", "trait": "弓箭手可以從遠處射箭，箭不會用完，但是能力比較低。"
     },
     {
       "id": "thief",
@@ -132,7 +132,7 @@
       "defense": 0,
       "skill": "disarm",
       "stage": "中期",
-      "text": "特色是可以匕首雙刀流，不需消耗鑰匙開寶箱"
+      "text": "特色是可以匕首雙刀流，不需消耗鑰匙開寶箱", "trait": "盜賊可以兩手各拿一把匕首，開寶箱也不用鑰匙。"
     },
     {
       "id": "monk",
@@ -143,7 +143,7 @@
       "defense": 0,
       "skill": "heal",
       "stage": "中期",
-      "text": "特色是恢復魔法，也有不錯的戰鬥力"
+      "text": "特色是恢復魔法，也有不錯的戰鬥力", "trait": "僧侶會用恢復魔法，戰鬥力也不錯。"
     }
   ],
   "items": [
@@ -283,7 +283,7 @@
       "jobs": [
         "warrior"
       ],
-      "attack": 14,
+      "attack": 15,
       "price": 0,
       "source": "第 12B 關",
       "icon": "icon_axe_quake.webp",
@@ -481,10 +481,7 @@
       "health": 5,
       "price": 40,
       "source": "商店",
-      "icon": "icon_head.webp",
-      "grants": [
-        "distanceTo"
-      ]
+      "icon": "icon_head.webp"
     },
     {
       "id": "head_iron",
@@ -498,10 +495,7 @@
       "health": 10,
       "price": 150,
       "source": "商店",
-      "icon": "icon_head_iron.webp",
-      "grants": [
-        "distanceTo"
-      ]
+      "icon": "icon_head_iron.webp"
     },
     {
       "id": "head_triangle",
@@ -516,10 +510,7 @@
       "mana": 10,
       "price": 150,
       "source": "商店",
-      "icon": "icon_head_triangle.webp",
-      "grants": [
-        "distanceTo"
-      ]
+      "icon": "icon_head_triangle.webp"
     },
     {
       "id": "head_flat",
@@ -535,10 +526,7 @@
       "range": 1,
       "price": 150,
       "source": "商店",
-      "icon": "icon_head_flat.webp",
-      "grants": [
-        "distanceTo"
-      ]
+      "icon": "icon_head_flat.webp"
     },
     {
       "id": "head_knight",
@@ -552,10 +540,7 @@
       "health": 15,
       "price": 500,
       "source": "商店",
-      "icon": "icon_head_knight.webp",
-      "grants": [
-        "distanceTo"
-      ]
+      "icon": "icon_head_knight.webp"
     },
     {
       "id": "head_magic",
@@ -570,10 +555,7 @@
       "mana": 20,
       "price": 300,
       "source": "商店",
-      "icon": "icon_head_magic.webp",
-      "grants": [
-        "distanceTo"
-      ]
+      "icon": "icon_head_magic.webp"
     },
     {
       "id": "head_feather",
@@ -589,10 +571,7 @@
       "range": 2,
       "price": 300,
       "source": "商店",
-      "icon": "icon_head_feather.webp",
-      "grants": [
-        "distanceTo"
-      ]
+      "icon": "icon_head_feather.webp"
     },
     {
       "id": "body_cloth",
@@ -898,6 +877,52 @@
       ]
     },
     {
+      "id": "amulet_health_small",
+      "name": "小生命墜飾",
+      "part": "飾品",
+      "stage": "初期",
+      "jobs": [
+        "hero",
+        "warrior",
+        "mage",
+        "archer",
+        "thief",
+        "monk"
+      ],
+      "health": 10,
+      "price": 0,
+      "source": "關卡獲得",
+      "icon": "icon_amulet_health_small.webp",
+      "grants": [
+        "findNearest",
+        "lookAt",
+        "sayWords"
+      ]
+    },
+    {
+      "id": "amulet_guard_small",
+      "name": "小守護護符",
+      "part": "飾品",
+      "stage": "初期",
+      "jobs": [
+        "hero",
+        "warrior",
+        "mage",
+        "archer",
+        "thief",
+        "monk"
+      ],
+      "defense": 1,
+      "price": 0,
+      "source": "關卡獲得",
+      "icon": "icon_amulet_guard_small.webp",
+      "grants": [
+        "findNearest",
+        "lookAt",
+        "sayWords"
+      ]
+    },
+    {
       "id": "amulet_health",
       "name": "生命墜飾",
       "part": "飾品",
@@ -918,6 +943,51 @@
         "findNearest",
         "lookAt",
         "sayWords"
+      ]
+    },
+    {
+      "id": "ring_mana_small",
+      "name": "小魔力戒指",
+      "part": "飾品",
+      "stage": "初期",
+      "jobs": [
+        "hero",
+        "warrior",
+        "mage",
+        "archer",
+        "thief",
+        "monk"
+      ],
+      "mana": 10,
+      "price": 80,
+      "source": "商店",
+      "icon": "icon_ring_mana_small.webp",
+      "grants": [
+        "findItem",
+        "countKeys"
+      ]
+    },
+    {
+      "id": "ring_power_small",
+      "name": "小力量戒指",
+      "part": "飾品",
+      "stage": "初期",
+      "jobs": [
+        "hero",
+        "warrior",
+        "mage",
+        "archer",
+        "thief",
+        "monk"
+      ],
+      "attack": 1,
+      "ranged": 1,
+      "price": 100,
+      "source": "商店",
+      "icon": "icon_ring_power_small.webp",
+      "grants": [
+        "findItem",
+        "countKeys"
       ]
     },
     {

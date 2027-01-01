@@ -1,9 +1,7 @@
-/** 存檔的操作：地圖上由「遊戲設置」按鈕打開，另有「我的程式」分頁；關卡畫面放在「遊戲設置」的存檔分頁。兩處共用同一組控制項。 */
+/** 地圖和關卡共用存檔操作，已完成任務另開程式檢視窗。 */
 import { MAX_SAVE_SIZE, SaveError } from './save.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-/** 地圖上「遊戲設置」的分頁 */
-const TABS = ['save', 'programs'] as const;
 const RESTART = '重新開始';
 
 interface SaveActions {
@@ -62,17 +60,12 @@ export class SavePanel {
       this.say('已經回到最初，可以重新開始。');
     };
     this.button.onclick = () => this.toggle($('save-panel').hidden !== false);
-    for (const tab of TABS) $(`set-${tab}`).onclick = () => this.showTab(tab);
-    $('settings-tabs').onkeydown = (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      const next = TABS.find((tab) => $(`settings-${tab}`).hidden)!;
-      this.showTab(next);
-      $(`set-${next}`).focus();
-    };
+    $('close-programs').onclick = () => this.closePrograms();
     document.addEventListener('pointerdown', (e) => {
+      if (!(e.target as Element).closest('#mission-programs')) this.closePrograms(false);
       if (!(e.target as Element).closest('#save-panel, #map-save')) this.toggle(false);
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.toggle(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this.toggle(false); this.closePrograms(); } });
   }
 
   place(inLevel: boolean): void {
@@ -84,24 +77,23 @@ export class SavePanel {
     if ($('save-panel').hidden !== open) return;
     $('save-panel').hidden = !open;
     this.button.setAttribute('aria-expanded', String(open));
-    this.showTab('save');
+    if (open) this.closePrograms(false);
     this.say('');
   }
 
-  /** 直接打開「我的程式」 */
+  private returnTo?: HTMLElement;
+
   openPrograms(): void {
-    this.toggle(true);
-    this.showTab('programs');
-    $('set-programs').focus();
+    this.toggle(false);
+    this.returnTo = document.activeElement as HTMLElement;
+    $('mission-programs').hidden = false;
+    $('close-programs').focus();
   }
 
-  private showTab(name: (typeof TABS)[number]): void {
-    for (const tab of TABS) {
-      $(`settings-${tab}`).hidden = tab !== name;
-      $(`set-${tab}`).setAttribute('aria-selected', String(tab === name));
-      $(`set-${tab}`).tabIndex = tab === name ? 0 : -1;
-    }
-    $('save-panel').classList.toggle('wide', name === 'programs');
+  closePrograms(restore = true): void {
+    if ($('mission-programs').hidden) return;
+    $('mission-programs').hidden = true;
+    if (restore) (this.returnTo?.offsetParent ? this.returnTo : this.button).focus();
   }
 
   /** 程式正在執行時不能換進度 */

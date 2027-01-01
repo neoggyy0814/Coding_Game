@@ -1,16 +1,17 @@
 {
   "id": "v1-07",
   "name": "第七關　轉角的兄弟",
-  "background": "level07_draft.webp",
+  "background": "level07_v14.webp",
   "tiles": [
     "##########",
-    "#......###",
+    "#.......##",
     "######.###",
     "###....###",
     "##########",
     "##########"
   ],
   "hero": { "x": 1, "y": 1, "health": 100 },
+  "fatalTraps": [{"cell":[7,1],"side":"neutral"}],
   "enemies": [
     {
       "id": "Dodo",
@@ -45,7 +46,7 @@
   "coins": [{ "x": 3, "y": 3, "kind": "pile" }],
   "timeLimitSeconds": 60,
   "objective": "打倒 Dodo 和 Kiki，走到出口",
-  "hints": ["轉角後面的敵人還看不到，先走過去。", "名字不同，要看清楚打的是誰。"],
+  "hints": ["轉角後面的敵人還看不到，先走過去。", "名字不同，要看清楚打的是誰。", "打倒 Dodo 後，數好往右走幾格再往下轉，多走一步會踩到陷阱！"],
   "reward": {
     "gold": 20
   },

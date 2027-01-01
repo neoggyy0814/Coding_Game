@@ -1,4 +1,4 @@
-import { autocompletion } from '@codemirror/autocomplete';
+import { autocompletion, startCompletion } from '@codemirror/autocomplete';
 import { isolateHistory } from '@codemirror/commands';
 import { python } from '@codemirror/lang-python';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
@@ -48,7 +48,18 @@ export class CodeEditor {
       extensions: [
         basicSetup, syntaxHighlighting(colors), python(), indentUnit.of(' '.repeat(INDENT)), EditorState.tabSize.of(INDENT), Prec.high(keymap.of(indentKeys)), indentBlocks, lintGutter(), runningLine,
         autocompletion({ override: [complete], icons: false, addToOptions: [keyBadge] }), EditorView.lineWrapping,
-        EditorView.updateListener.of((update) => { if (update.docChanged) onChange(); }),
+        EditorView.updateListener.of(({ docChanged, transactions, state, view }) => {
+          if (!docChanged) return;
+          onChange();
+          // 刪掉打錯的第二個字時，讓學生能重新選指令。Escape、移動游標與組字不觸發。
+          if (view.composing || !transactions.some(t => t.isUserEvent('delete'))) return;
+          const { main } = state.selection;
+          const line = state.doc.lineAt(main.head);
+          if (!main.empty || state.selection.ranges.length !== 1 || main.head !== line.to || !/^\s*[a-zA-Z]$/.test(line.text)) return;
+          queueMicrotask(() => {
+            if (view.hasFocus && !view.composing && view.state === state) startCompletion(view);
+          });
+        }),
         EditorView.contentAttributes.of({ 'aria-label': 'Python 程式碼' }),
       ],
     });

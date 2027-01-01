@@ -15,7 +15,7 @@
   "enemies": [
     {
       "id": "g1",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Zuzu",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -27,7 +27,7 @@
     },
     {
       "id": "g2",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Zaza",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -39,7 +39,7 @@
     },
     {
       "id": "g3",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Zizi",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -54,6 +54,7 @@
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
   "objective": "打倒 3 隻哥布林，再走到出口",
+  "defeatHint": "被圍住的時候，每隻都會打你。怎麼一次只對付一隻？",
   "hints": [
     "用 findNearest 找最近的哥布林，一隻打兩下。看不到敵人時，先走幾步再找。"
   ],

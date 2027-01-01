@@ -34,6 +34,12 @@ export const SYNTH: Record<string, () => Float32Array> = {
       return fade(t, 0.7, 0.004) * (0.42 * Math.exp(-6 * t) * Math.sin(sweep(t, 0.7, 120, 36)) + 0.55 * Math.exp(-9 * t) * rumble);
     });
   },
+  // 找到隱藏的東西：四個音往上跳，最後的和弦帶一點閃亮聲
+  treasure: () => {
+    const notes = [[0, 523], [0.09, 659], [0.18, 784], [0.27, 1047], [0.27, 1319], [0.27, 1568]] as const;
+    return render(1.15, (t) => fade(t, 1.15, 0.006) * (notes.reduce((sum, [start, frequency]) => (t < start ? sum : sum + bell(t - start, frequency) * Math.exp(-(t - start) * (start < 0.27 ? 9 : 3.6)) * (start < 0.27 ? 0.24 : 0.15)), 0)
+      + (t > 0.34 ? 0.05 * Math.exp(-4 * (t - 0.34)) * tone(t, 3136) * (0.6 + 0.4 * tone(t, 17)) : 0)));
+  },
   // 小魔像關機：音調往下滑，越來越小聲
   shutdown: () => render(0.8, (t) => 0.4 * fade(t, 0.8, 0.03) * (1 - t / 0.8) * (Math.sin(sweep(t, 0.8, 620, 70)) + 0.35 * Math.sin(2 * sweep(t, 0.8, 620, 70)))),
 };

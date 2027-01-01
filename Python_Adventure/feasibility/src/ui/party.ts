@@ -12,6 +12,10 @@ export interface PartyEvents {
   ask(lines: Line[], yes: string, no: string, onLine?: (at: number) => void): Promise<boolean | null>;
   /** 說幾句話 */
   say(lines: Line[]): Promise<unknown>;
+  /** 說明去哪裡換人 */
+  whereToSwap(): string;
+  /** 這個畫面能不能換人；塔門口不行 */
+  swaps: boolean;
   /** 換人上場 */
   change(job: Job): Promise<void>;
   /** 有人加入，立刻存檔 */
@@ -20,7 +24,10 @@ export interface PartyEvents {
 }
 
 /** 加入時的說明；帶來的東西都已經有了，就不說得到什麼 */
-export const joinText = (loadout: Loadout, { wear, gift }: Pick<Person, 'job' | 'wear' | 'gift'>) => (gift && Object.values(wear).some((item) => !loadout.owns(item)) ? gift : '多了一位可以上場的同伴。');
+export const joinText = (loadout: Loadout, { job, wear, gift }: Pick<Person, 'job' | 'wear' | 'gift'>) => (gift && (job==='thief' || Object.values(wear).some((item) => !loadout.owns(item))) ? gift : '多了一位可以上場的同伴。');
+
+/** 加入畫面下方的說明 */
+export const joinNote = (whereToSwap: string) => `${whereToSwap}每個人的進度分開。`;
 
 export const nameOf = (job: Job) => JOBS.find((j) => j.id === job)!.name;
 
@@ -37,8 +44,8 @@ export async function invite(root: HTMLElement, person: Person, loadout: Loadout
   if (!agreed) return false;
   events.changed();
   events.sound('equip', 0.9);
-  await presentGift(root.querySelector<HTMLElement>('.gift')!, { title: `${nameOf(job)}加入了！`, icon: urls[`face_${job}.webp`]!, text, note: '隨時可以換人，每個人的進度分開。' });
-  if (!root.hidden && await events.ask([[job, '現在就換我上場嗎？']], '換上場', '先不用')) await events.change(job);
+  await presentGift(root.querySelector<HTMLElement>('.gift')!, { title: `${nameOf(job)}加入了！`, icon: urls[`face_${job}.webp`]!, text, note: joinNote(events.whereToSwap()) });
+  if (events.swaps && !root.hidden && await events.ask([[job, '現在就換我上場嗎？']], '換上場', '先不用')) await events.change(job);
   return true;
 }
 

@@ -140,9 +140,10 @@ export class VillageScreen {
   }
 
   /** 對話 → 記下事件並給道具 → 說明 → 後續的話。中途離開就不記，下次重新開始 */
-  private async run({ then, say, ask, event, gift, gold, after, open, level, moves = {}, invite, person, grumble, quests, lesson, chat }: Rule, focus?: HTMLElement): Promise<void> {
+  private async run({ then, extraLine, say, ask, event, gift, gold, after, open, level, moves = {}, invite, person, grumble, quests, lesson, chat }: Rule, focus?: HTMLElement): Promise<void> {
     if (open) { this.events.open(open, level); return; }
     this.busy = true;
+    if(say && extraLine && this.done.has(extraLine.when)) say=[...say,extraLine.line];
     const next = followUp({then},this.done);
     if ((quests && !say) || lesson || chat) {
       await (lesson ? this.events.lesson() : chat ? this.events.chat(chat,!!next) : this.events.quests());
@@ -206,7 +207,14 @@ export class VillageScreen {
   private get goal(): VillageData['goals'][number] | undefined { return pick(this.data.goals, this.done); }
 
   refresh(): void {
-    this.root.querySelector('.goal')!.textContent = this.goal?.text ?? '';
+    const goal = this.goal;
+    const box = this.root.querySelector('.goal')!;
+    box.textContent = goal?.text ?? '';
+    if (goal?.reminder) {
+      const note = document.createElement('strong');
+      note.textContent = goal.reminder;
+      box.append(note);
+    }
     for (const place of this.data.places) {
       const button = this.root.querySelector<HTMLElement>(`[data-place="${place.id}"]`)!;
       const closed = Boolean(place.needs && !this.done.has(place.needs));

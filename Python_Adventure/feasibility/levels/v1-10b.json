@@ -5,17 +5,17 @@
   "marks": "goal",
   "tiles": [
     "##########",
-    "#.#...!..#",
-    "#.#.#.#.##",
-    "#...#.!.##",
-    "#.###.#.##",
-    "#...!...##"
+    "#.!...!..#",
+    "#.!.!.!.##",
+    "#...!.!.##",
+    "#.!!!.!.##",
+    "#...!....#"
   ],
   "hero": { "x": 1, "y": 1, "health": 100 },
   "enemies": [
     {
       "id": "goblin1",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Zuka",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -26,7 +26,7 @@
     },
     {
       "id": "goblin2",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Zuki",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -37,7 +37,7 @@
     },
     {
       "id": "goblin3",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Zuko",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -48,13 +48,16 @@
     }
   ],
   "goal": { "x": 8, "y": 1 },
-  "gearChest": { "items": ["shield_wood"] },
-  "coins": [],
+  "gearChest": { "items": ["amulet_guard_small"], "was": ["shield_wood"] },
+  "coins": [
+    { "x": 8, "y": 5, "kind": "pouch", "hidden": true }
+  ],
   "chests": [
     {
       "id": "chest1",
       "x": 3,
-      "y": 5
+      "y": 5,
+      "gold": 200
     }
   ],
   "fullHealthBonus": 30,

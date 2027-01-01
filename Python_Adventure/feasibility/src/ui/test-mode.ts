@@ -5,13 +5,13 @@
  */
 import type { MapNode, WorldRoute } from '../map/route.ts';
 import type { LevelData } from '../engine/world.ts';
-import { roadLevel, stageOf, THIEF_ROAD } from '../map/thief-road.ts';
+import { roadLevel, stageOf } from '../map/thief-road.ts';
 import { GUARD } from '../map/guard.ts';
 import { HUNT, roundOf, settleHunt } from '../map/hunt.ts';
 import { GIFTED, Quests, type QuestData } from '../map/quests.ts';
 import { CHEST_GOLD, CLEAR_GOLD, Loadout, type Job, type Outfit, type SlotId } from './loadout.ts';
 import { SUPPLIES } from './shop.ts';
-import { settleChests, settleCoins, settleDrops, settleJobReward, settleReward, type HeroId, type SaveData } from './save.ts';
+import { newGear, settleChests, settleCoins, settleDrops, settleJobReward, settleReward, type HeroId, type SaveData } from './save.ts';
 
 export const TEST_TOOLS = import.meta.env?.VITE_TEST_MODE !== 'off';
 const FLAG = 'python-adventure-test-mode-1.3';
@@ -105,6 +105,11 @@ export function saveAt(world: JumpWorld, place: Place, { job, everyone, hero }: 
   // 上場的人是在另一條路加入的
   const own = companions.find((c) => c.job === job);
   if (own?.after) addPath(route.ofLevel(own.after));
+  // 全隊都在時，另一條路才加入的人（11C 的盜賊）也要先認識
+  if (everyone || place.id === ENDING) for (const { after } of companions) {
+    const at = after && route.ofLevel(after);
+    if (at && at.row < place.node.row) addPath(at);
+  }
   const passed = route.nodes.filter((n) => wanted.has(n)).flatMap((node) => { const level = levels.find((l) => l.id === node.levelId); return level ? [{ node, level }] : []; });
 
   const loadout = new Loadout();
@@ -125,14 +130,14 @@ export function saveAt(world: JumpWorld, place: Place, { job, everyone, hero }: 
     if (level.questChest) { gifts.add(level.id); events.add(level.questChest.seen); }
     settleJobReward(level, cleared, loadout);
     settleReward(level, cleared, loadout, CLEAR_GOLD);
-    for (const { id } of level.chests ?? []) settleChests(level, [{ id, usedKey: loadout.keys > 0 }], loadout, opened, CHEST_GOLD);
-    settleCoins(level, level.coins ?? [], loadout, picked);
+    for (const { id, hidden } of level.chests ?? []) if (!hidden) settleChests(level, [{ id, usedKey: loadout.keys > 0 }], loadout, opened, CHEST_GOLD);
+    settleCoins(level, (level.coins ?? []).filter((c) => !c.hidden), loadout, picked); // 隱藏的要自己找
     settleDrops(level, loadout, picked);
   }
   // 選了路或討伐完以前，已經回村長家說過密語
   const chief = levels.find((l) => l.npc)!;
   const hunted = place.scene === 'hunt-won' || place.scene === 'hunt-paid';
-  if (place.level !== chief && place.scene !== 'no-glasses' && (hunted || [...passed.map((p) => p.node), place.node].some((n) => n.line === 'A'))) {
+  if (place.level !== chief && place.scene !== 'no-glasses' && (hunted || [...passed.map((p) => p.node), place.node].some((n) => n.line === 'A' || n.line === 'C'))) {
     arrive();
     events.add('village-left');
     settleReward(chief, cleared, loadout, CLEAR_GOLD);
@@ -153,12 +158,8 @@ export function saveAt(world: JumpWorld, place: Place, { job, everyone, hero }: 
     loadout.keys++;
     loadout.gold -= SUPPLIES.find((s) => s.id === 'key')!.price;
   }
-  // 盜賊之路：前幾關都過了，第六關帶著買來的煙霧彈
   const stage = place.level ? stageOf(place.level.id) : 0;
-  if (stage === THIEF_ROAD.levels) {
-    loadout.potions.smoke = 1;
-    loadout.gold -= SUPPLIES.find((s) => s.potion === 'smoke')!.price;
-  }
+
   const quests = new Quests(world.quests, events);
   const allPaid = place.scene === 'quests-paid';
   if (allPaid || (place.level && quests.has(place.level.id))) {
@@ -178,7 +179,7 @@ export function saveAt(world: JumpWorld, place: Place, { job, everyone, hero }: 
 
   // 跳到認識的地方時，還沒見過面；請託都完成了就一定已經加入
   const after = ({ after, met }: JumpWorld['companions'][number]) => met?.place !== place.id && (after ? cleared.has(after) : place.node.row >= village.row);
-  for (const { job: id, wear, met } of companions.filter((c) => c.job === job || (allPaid && c.met?.place === place.node.id) || [place.node.needs, place.node.appears].includes(`joined-${c.job}`) || ((everyone || place.id === ENDING) && after(c)))) {
+  for (const { job: id, wear, met } of companions.filter((c) => c.job === job || (allPaid && c.met?.place === place.node.id) || [place.node, ...wanted].some((n) => [n.needs, n.appears].includes(`joined-${c.job}`)) || ((everyone || place.id === ENDING) && after(c)))) {
     arrive();
     loadout.join(id, wear);
     if (met) events.add(met.event);
@@ -186,8 +187,8 @@ export function saveAt(world: JumpWorld, place: Place, { job, everyone, hero }: 
   const stages = Array.from({ length: Math.max(0, stage - 1) }, (_, i) => levels.find((l) => l.id === roadLevel(i + 1))!);
   for (const level of stages) {
     settleReward(level, cleared, loadout, CLEAR_GOLD);
-    for (const { id } of level.chests ?? []) settleChests(level, [{ id, usedKey: false }], loadout, opened, CHEST_GOLD);
-    settleCoins(level, level.coins ?? [], loadout, picked);
+    for (const { id, hidden } of level.chests ?? []) if (!hidden) settleChests(level, [{ id, usedKey: false }], loadout, opened, CHEST_GOLD);
+    settleCoins(level, (level.coins ?? []).filter((c) => !c.hidden), loadout, picked); // 隱藏的要自己找
   }
   const mine = passed.map(({ level }) => level).filter((l) => !world.isWalked(l.id, job) && !world.isBarred(l.id, job)).concat(stages);
   if (job !== 'hero') {
@@ -200,6 +201,7 @@ export function saveAt(world: JumpWorld, place: Place, { job, everyone, hero }: 
     for (const { level } of passed) for (const item of level.gearChest?.items ?? []) loadout.putOn(item);
   }
   if (place.scene === 'packed-glasses') for (const [slot, item] of Object.entries(loadout.worn)) if (item && item === place.level!.wants?.item) loadout.takeOff(slot as SlotId);
+  for (const { level } of passed) if (level.gearChest?.was) events.add(newGear(level.id));
   const { members, ...kit } = loadout.saved;
   const clearedOf = (id: string) => (id === 'hero' ? [...cleared] : id === job ? mine.map((l) => l.id) : []);
   return {

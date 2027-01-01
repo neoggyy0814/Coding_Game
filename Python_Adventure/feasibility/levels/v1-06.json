@@ -31,7 +31,7 @@
   "coins": [{ "x": 8, "y": 3, "kind": "pile" }],
   "timeLimitSeconds": 60,
   "objective": "打倒 Gobu，走到出口",
-  "hints": ["名字要放在引號裡：hero.attackEnemy(\"Gobu\")", "一下打不倒，要打兩下。"],
+  "hints": ["名字要放在引號裡：hero.attackEnemy(\"名字\")。勇者會自己走到敵人旁邊。", "打一下之後，看看敵人的血條還剩多少。"],
   "reward": {
     "gold": 20
   },

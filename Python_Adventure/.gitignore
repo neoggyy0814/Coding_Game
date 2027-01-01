@@ -1,5 +1,4 @@
 node_modules/
 dist/
+dist-*/
 feasibility/public/runtime/
-test-results/
-playwright-report/

@@ -18,11 +18,12 @@
   "timeLimitSeconds": 60,
   "objective": "走到村長的兒子旁邊，說出密語",
   "hints": [
-    "先用 hero.moveRight(6) 走到他旁邊。",
+    "數一數，離村長的兒子有幾步？走到他旁邊就要停下來。",
     "說話用 hero.sayWords(\"要說的話\")，密語要放在引號裡。",
     "密語是：眼睛亮晶晶。一個字都不能錯喔。"
   ],
   "reward": { "gold": 0, "items": ["glasses_near"] },
+  "heroSpeaks": true,
   "intro": [
     ["elder", "聽說前面的史萊姆有大有小，看走眼可是會吃虧的。"],
     ["elder", "我有一副近視眼鏡，戴上去就能看清楚敵人的資訊。"],

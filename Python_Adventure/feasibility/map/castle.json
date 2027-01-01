@@ -19,6 +19,7 @@
     { "when": "cook-calls", "text": "廚娘好像有辦法，去找她吧！", "place": "cook" },
     { "unless": "castle-king", "text": "去見國王。", "place": "king" },
     { "unless": "tower-story", "text": "國王有話跟你說。", "place": "king" },
+    { "when": "won-v1-camp", "unless":"crown-returned", "text":"把王冠拿給國王看看吧！", "place":"king" },
     { "when": "quests-won", "text": "國王準備了謝禮，去找國王領吧！", "place": "king" },
     { "when": "tower-first", "text": "去北邊的魔法塔看看吧！國王的請託，有空再做。" },
     { "when": "tower-next", "text": "去北邊的魔法塔看看吧！" },
@@ -60,6 +61,12 @@
           "event": "tower-story",
           "quests": true
         },
+        {
+          "when":"won-v1-camp", "unless":"crown-returned", "event":"crown-returned",
+          "say":[["king","那、那是我的王冠！"],["hero","咦？您頭上不是有一頂了嗎？"],["king","噓！這頂是紙做的。下雨天，我都不敢出門。"],["king","謝謝你把它送回來！這些金幣請收下。"]],
+          "extraLine":{"when":"joined-thief","line":["*","盜賊好像有點不好意思。"]},
+          "gold":{"levelName":"國王的謝禮","amount":500,"title":"國王的謝禮","note":"把王冠還給國王"}
+        },
         { "quests": true }
       ]
     },
@@ -84,10 +91,7 @@
   ],
   "overlays": [{ "image": "castle_pillar.webp", "at": [985, 512], "width": 104 }],
   "shelves": [
-    { "goods": ["potion_health", "potion_mana", "key", "body_leather", "scroll_detect", "dagger_silver", "gloves_timer"] },
-    { "goods": ["head_iron", "head_knight", "gloves_iron", "sword_knight", "shield_knight", "body_knight"] },
-    { "goods": ["head_flat", "head_feather", "arrow_steel", "bow_long", "body_feather"] },
-    { "goods": ["head_triangle", "body_robe", "head_magic", "staff_silver", "body_magic", "scroll_shield"] },
-    { "goods": ["smoke_bomb"] }
+    { "goods": ["potion_health", "potion_mana", "key", "body_leather", "scroll_detect", "head_iron", "head_flat", "head_triangle", "body_robe", "smoke_bomb"] },
+    { "after": "quests-cleared", "later": "要是國王的請託都解決了，就能進貨更厲害的裝備了。", "goods": ["dagger_silver", "gloves_timer", "head_knight", "gloves_iron", "sword_knight", "shield_knight", "body_knight", "head_feather", "arrow_steel", "bow_long", "body_feather", "head_magic", "staff_silver", "body_magic", "scroll_shield"] }
   ]
 }

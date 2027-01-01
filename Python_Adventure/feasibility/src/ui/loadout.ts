@@ -27,7 +27,7 @@ const SLOT_IDS = Object.keys(SLOTS) as SlotId[];
  */
 export const GRANTS = {
   shieldBlock: { name: '格擋', limited: true, text: '舉盾擋下攻擊。', usage: 'hero.shieldBlock()' },
-  shootArrow: { name: '射擊', limited: true, text: '站在原地射箭，要同時拿著弓。', usage: 'hero.shootArrow(enemy)' },
+  shootArrow: { name: '射擊', limited: true, text: '站在原地射箭，傷害看遠程攻擊。要同時拿著弓。', usage: 'hero.shootArrow(enemy)' },
   jumpForward: { name: '往前跳', limited: true, text: '往前跳兩格，越過中間一格。', usage: 'hero.jumpForward()' },
   jumpPosition: { name: '指定跳躍', limited: true, text: '跳到三格內的座標，魔力 5。', usage: 'hero.jumpPosition(x, y)' },
   jumpHere: { name: '原地跳', limited: true, text: '原地跳起，閃避攻擊。', usage: 'hero.jumpHere()' },
@@ -80,6 +80,8 @@ export interface Item {
 export interface JobInfo { id: Job; name: string; health: number; mana: number; attack: number; defense: number; skill?: SkillId;
   /** 什麼時候開放與特色說明；開放職業尚未製作，目前只有測試場可以選其他職業 */
   stage: string; text: string;
+  /** 第一次換這個職業上場時說的特色；勇者沒有 */
+  trait?: string;
 }
 
 export const ITEMS = Object.fromEntries((data.items as Item[]).map((item) => [item.id, item]));
@@ -214,6 +216,7 @@ export class Loadout {
   /** 新的職業加入隊伍，先不上場；穿著 worn 裡的道具，還沒有的一併得到 */
   join(job: Job, worn: Outfit): void {
     if (this.joined.includes(job)) return;
+    if(job==='thief') this.player.potions.smoke=2;
     for (const item of Object.values(worn)) if (!this.player.bag.includes(item) && !Object.values(this.player.worn).includes(item)) {
       this.player.bag.push(item);
       this.owned.push(item);

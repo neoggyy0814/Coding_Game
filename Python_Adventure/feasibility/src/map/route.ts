@@ -12,6 +12,8 @@ export interface MapNodeData {
   x: number;
   /** 往前可以走到的節點 */
   next: string[];
+  /** 離前一個節點幾段路；沒寫的是 1 */
+  gap?: number;
   /** 尚未製作的關卡沒有 levelId */
   levelId?: string;
   /** 不是關卡的地點，例如村莊：不編號，也不算在通關裡 */
@@ -37,11 +39,11 @@ export interface MapNodeData {
   /** 還沒完成 needs 時的說明；沒寫的是去找村長 */
   needsText?: string;
   /** 岔路是哪一條；兩條路的編號相同，用 A、B 區分 */
-  line?: 'A' | 'B';
+  line?: 'A' | 'B' | 'C';
   /** 不編號的關卡，只顯示名稱；後面的編號照舊接下去 */
   unnumbered?: boolean;
   /** 節點後方的大型景物；x 為離節點的距離，row 為在節點後面幾段路，沒寫的用 LANDMARK */
-  landmark?: { kind: string; x: number; width?: number; row?: number };
+  landmark?: { kind: string; x: number; width?: number; row?: number; /** 捲到離節點幾段路時收起來，讓位給請託的關卡；請託還沒出現時不收 */ yields?: number };
 }
 
 /** 大型景物的寬度，以及在節點後面幾段路 */
@@ -60,6 +62,7 @@ export class WorldRoute {
 
   constructor(data: MapNodeData[]) {
     const rows = new Map(data.map((n) => [n.id, 0]));
+    const gaps = new Map(data.map((n) => [n.id, n.gap ?? 1]));
     if (rows.size !== data.length) throw new Error('世界地圖有重複的節點代號');
     // 反覆往前推，岔路長短不同時取較長的一邊；超過節點數仍在變動表示道路繞成圈
     for (let changed = true, rounds = 0; changed; rounds++) {
@@ -67,7 +70,8 @@ export class WorldRoute {
       changed = false;
       for (const n of data) for (const id of n.next) {
         if (!rows.has(id)) throw new Error(`世界地圖的「${n.id}」連到不存在的節點「${id}」`);
-        if (rows.get(id)! <= rows.get(n.id)!) { rows.set(id, rows.get(n.id)! + 1); changed = true; }
+        const row = rows.get(n.id)! + gaps.get(id)!;
+        if (rows.get(id)! < row) { rows.set(id, row); changed = true; }
       }
     }
     this.lastRow = Math.max(...rows.values());
@@ -80,6 +84,7 @@ export class WorldRoute {
     this.roads = this.nodes.flatMap((from) => from.next.map((id) => ({ from, to: this.node(id) })));
     // 岔路接著前一關的編號；節點已依遠近排好，前一關一定先算過
     for (const n of this.nodes) if (n.line) {
+      if(n.beside){ n.order=this.node(n.beside).order; continue; }
       let before = this.previous(n);
       while (before?.place || before?.unnumbered) before = this.previous(before);
       n.order = (before?.order ?? 0) + (n.unnumbered ? 0.5 : 1); // 不編號的排在前後兩關中間

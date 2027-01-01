@@ -1,6 +1,6 @@
 /** 播放速度：按一下換下一種。只影響播放，不影響模擬結果；設定記在這台電腦的瀏覽器，換關保留。 */
 const STORAGE_KEY = 'python-adventure-speed';
-/** rate 為正常速度的幾倍；step 為每按一次「執行」只播勇者的一個動作 */
+/** rate 為正常速度的幾倍；step 為每按一次「逐格」直接前進到下一個動作停點 */
 const SPEEDS = [
   { id: 'step', label: '逐格', rate: 1, step: true },
   { id: '0.5', label: '0.5 倍速', rate: 0.5, step: false },

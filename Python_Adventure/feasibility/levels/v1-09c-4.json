@@ -15,7 +15,7 @@
   "enemies": [
     {
       "id": "g1",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Gugu",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -27,7 +27,7 @@
     },
     {
       "id": "g2",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Gaga",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -38,7 +38,7 @@
     },
     {
       "id": "g3",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Gigi",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -49,7 +49,7 @@
     },
     {
       "id": "g4",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Gogo",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -63,6 +63,7 @@
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
   "objective": "打倒 4 隻哥布林，再走到出口",
+  "defeatHint": "連打三隻強壯哥布林，生命撐不住。打完一隻，先看看自己還剩多少生命。",
   "hints": [
     "三隻強壯的哥布林，一直硬打會倒下。舉盾、躲開、喝藥水，選一個。"
   ],

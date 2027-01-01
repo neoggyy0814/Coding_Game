@@ -2,7 +2,7 @@
 import { insertCompletionText, pickedCompletion, startCompletion, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import type { EditorView } from '@codemirror/view';
-import { CHEST_PROPERTIES, COMPARISONS, DIRECTIONS, ENEMY_PROPERTIES, HERO_PROPERTIES, LOCATE_PROPERTIES, PYTHON_WORDS, WORD_NEEDS, keyIndex, listCommands, type Command } from './commands.ts';
+import { CHEST_PROPERTIES, COMPARISONS, DIRECTIONS, ENEMY_PROPERTIES, HERO_PROPERTIES, LOCATE_PROPERTIES, PYTHON_TEMPLATES, PYTHON_WORDS, WORD_NEEDS, keyIndex, listCommands, type Command } from './commands.ts';
 import { POTIONS, SKILLS, type PotionId, type SkillId } from '../engine/skills.ts';
 
 /** 依身上的裝備決定列出哪些候選；沒列出的仍然可以自己輸入 */
@@ -41,8 +41,27 @@ const commands = (prefix: string): Candidate[] => listCommands(hidden, foes.leng
   option: { label: command.name, detail: command.detail, type: 'method', apply: applyCommand(prefix, command) },
   key: keyIndex(command.name),
 }));
+function applyKeyword(view: EditorView, completion: Completion, from: number, to: number): void {
+  const { state } = view;
+  const line = state.doc.lineAt(to);
+  const rest = state.sliceDoc(to, line.to);
+  const keyword = completion.label;
+  let template = PYTHON_TEMPLATES[keyword] ?? keyword;
+  if (template.endsWith(':')) {
+    if (state.sliceDoc(line.from, from).trim() || !/^\s*:?\s*(?:#.*)?$/.test(rest)) template = keyword;
+    else if (rest.trimStart().startsWith(':')) to += rest.indexOf(':') + 1;
+  } else if (/^\s*\(/.test(rest)) template = keyword;
+  const text = template.replace('|', '');
+  const cursor = template.includes('|') ? template.indexOf('|') : text.length;
+  view.dispatch({
+    ...insertCompletionText(state, text, from, to),
+    selection: { anchor: from + cursor },
+    annotations: pickedCompletion.of(completion),
+  });
+}
+
 const words = (list: [string, string][], type: string): Candidate[] =>
-  list.map(([label, detail]) => ({ option: { label, detail, type } }));
+  list.map(([label, detail]) => ({ option: { label, detail, type, ...(type === 'keyword' && PYTHON_TEMPLATES[label] ? { apply: applyKeyword } : {}) } }));
 
 /** 學生自己建立的變數與函式 */
 function variables(code: string): Candidate[] {
@@ -81,7 +100,7 @@ export function complete(context: CompletionContext): CompletionResult | null {
     return { from, options: potions.map((id) => ({ label: id, detail: POTIONS[id].name, type: 'text' })) };
   }
   // 敵人的名字：帶出成對的半形引號，選好後游標移到括號外
-  const foe = foes.length > 0 && context.matchBefore(/attackEnemy\(\s*["']?\w*$/);
+  const foe = foes.length > 0 && context.matchBefore(/(?:attackEnemy|shootArrow|distanceTo)\(\s*["']?\w*$/);
   if (foe) {
     const from = foe.from + foe.text.search(/["']?\w*$/);
     const written = context.state.sliceDoc(from, context.pos);

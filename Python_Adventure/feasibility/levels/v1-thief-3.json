@@ -6,8 +6,8 @@
   "tiles": ["##########", "########.#", "#.o..o...!", "########.#", "##########", "##########"],
   "hero": { "x": 1, "y": 2, "health": 95 },
   "enemies": [
-    { "id": "goblin1", "name": "哥布林", "health": 20, "damage": 12, "defense": 0, "patrol": [[4, 2]], "attack": "instant", "speed": "normal", "look": "goblin" },
-    { "id": "goblin2", "name": "哥布林", "health": 20, "damage": 12, "defense": 0, "patrol": [[7, 2]], "attack": "instant", "speed": "normal", "look": "goblin" }
+    { "id": "goblin1", "alias": "Dubu", "name": "哥布林", "health": 20, "damage": 12, "defense": 0, "patrol": [[4, 2]], "attack": "instant", "speed": "normal", "look": "goblin" },
+    { "id": "goblin2", "alias": "Bubu", "name": "哥布林", "health": 20, "damage": 12, "defense": 0, "patrol": [[7, 2]], "attack": "instant", "speed": "normal", "look": "goblin" }
   ],
   "goal": { "x": 8, "y": 3 },
   "coins": [{"x": 8, "y": 1, "kind": "pouch"}],

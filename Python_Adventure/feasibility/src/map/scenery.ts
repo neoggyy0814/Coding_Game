@@ -97,8 +97,12 @@ export class Scenery {
     this.ground.hide(nodes);
   }
 
-  /** camera 為鏡頭左右位置，row 為看到第幾段路 */
-  draw(camera: number, row: number): void {
+  /** 讓位的景物還看得到多少（0～1） */
+  private yielding = 1;
+
+  /** camera 為鏡頭左右位置，row 為看到第幾段路；yielding 為讓位的景物還看得到多少 */
+  draw(camera: number, row: number, yielding = 1): void {
+    this.yielding = yielding;
     const { ctx } = this;
     const ratio = ctx.canvas.width / VIEW.width;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -111,6 +115,8 @@ export class Scenery {
 
   private drawProp(p: Prop, camera: number, row: number): void {
     if (p.landmark && this.hidden.has(p.landmark)) return;
+    const shown = p.landmark?.landmark?.yields === undefined ? 1 : this.yielding;
+    if (shown <= 0) return;
     const { ctx } = this;
     const depth = p.row - row;
     if (depth < -1.6 || depth > 4.6) return;
@@ -120,7 +126,7 @@ export class Scenery {
     const height = (width * image.height) / image.width;
     const x = VIEW.width / 2 + (p.x - camera) * scale;
     if (x + width / 2 < 0 || x - width / 2 > VIEW.width || yAt(depth) - height > VIEW.height) return;
-    ctx.globalAlpha = Math.min(1, (4.6 - depth) / 0.8);
+    ctx.globalAlpha = Math.min(1, (4.6 - depth) / 0.8) * shown;
     if (depth < HORIZON) {
       ctx.fillStyle = 'rgba(30, 70, 15, .28)';
       ctx.beginPath();

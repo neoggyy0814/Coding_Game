@@ -27,7 +27,7 @@ const portraitOf = (item: Item) => PORTRAITS[item.held!] ?? `${item.held}_512.we
 
 /** 道具的加成與能力，一項一句 */
 export function describe(item: Item): string[] {
-  const bonus = ([['attack', '近戰攻擊'], ['ranged', '射擊攻擊'], ['defense', '防禦'], ['health', '生命'], ['mana', '魔力'], ['sight', '視野'], ['range', '射程']] as const)
+  const bonus = ([['attack', '近戰攻擊'], ['ranged', '遠程攻擊'], ['defense', '防禦'], ['health', '生命'], ['mana', '魔力'], ['sight', '視野'], ['range', '射程']] as const)
     .flatMap(([key, name]) => (item[key] ? [`${name} +${item[key]}`] : []));
   if (item.arrowRange) bonus.push(`箭飛 ${item.arrowRange} 格`);
   const grants = (item.grants ?? []).flatMap((g) => GRANTS[g].name || []);
@@ -39,6 +39,17 @@ export function describe(item: Item): string[] {
   ];
 }
 
+/** 道具說明的內容：數值加成，以及每項技能的效果與指令寫法（和「目前可用的技能」同樣的文字） */
+export function itemText(item: Item): string {
+  const rows = (item.grants ?? []).filter((g) => GRANTS[g].name).map((g) => ({ name: GRANTS[g].name as string, text: GRANTS[g].text as string, usage: GRANTS[g].usage as string }));
+  if (item.skill) {
+    const { name, text, usage, mana, cooldown } = SKILLS[item.skill];
+    rows.push({ name, text: `${text}${mana ? `魔力 ${mana}，` : ''}用完等 ${cooldown} 回合。`, usage: `hero.castSkill(${usage})` });
+  }
+  const bonus = describe({ ...item, grants: undefined, skill: undefined });
+  return bonus.map((line) => `<p>${line}</p>`).join('') + rows.map(({ name, text, usage }) => `<p class="ability"><b>${name}</b>　${text} <code>${usage.replaceAll('<', '&lt;')}</code></p>`).join('');
+}
+
 /** 換上這件之後，數值與技能的變化 */
 export function changesText(item: Item, worn: Item | undefined): string {
   const text = compare(item, worn).map(([name, change]) => `<b class="${change > 0 ? 'more' : 'less'}">${name} ${change > 0 ? '+' : '−'}${Math.abs(change)}</b>`).join('　');
@@ -46,9 +57,9 @@ export function changesText(item: Item, worn: Item | undefined): string {
   return `${text || '數值不變'}${lost.length ? `　<b class="less">少了${lost.join('、')}</b>` : ''}`;
 }
 
-/** 職業選單的選項；還沒加入的不能選，walked 為已經算走過這一關的人，也不能選 */
-export const jobOptions = ({ job, trial, joined }: Loadout, barred: (job: Job) => string | null = () => null): string => JOBS.map(({ id, name }) =>
-  `<option value="${id}"${id === job ? ' selected' : ''}${trial || joined.includes(id) ? (id !== job && barred(id) ? ` disabled>${name}（${barred(id)}）` : `>${name}`) : ` disabled>${name}（${PARTY.includes(id) ? '還沒加入' : '之後開放'}）`}</option>`).join('');
+/** 職業選單的選項；還沒加入的不能選 */
+export const jobOptions = ({ job, trial, joined }: Loadout): string => JOBS.map(({ id, name }) =>
+  `<option value="${id}"${id === job ? ' selected' : ''}${trial || joined.includes(id) ? `>${name}` : ` disabled>${name}（${PARTY.includes(id) ? '還沒加入' : '之後開放'}）`}</option>`).join('');
 
 export function equipmentPortrait(figure: Figure, worn: Outfit, urls: Record<string, string>): string {
   return loadoutPortrait(figure, ITEMS[worn.main ?? '']?.held, ITEMS[worn.off ?? '']?.held, urls);
@@ -110,6 +121,8 @@ export class EquipScreen {
   private showsJob = false;
 
   private readonly swap: SwapBar;
+  /** 在這裡不能換人時，說明去哪裡換；可以換時為 null */
+  swapHint: () => string | null = () => null;
 
   constructor(root: HTMLElement, loadout: Loadout, urls: Record<string, string>, onChange: () => void, changeJob: (job: Job) => void, sound: (name: string, volume: number) => void) {
     this.root = root;
@@ -215,7 +228,7 @@ export class EquipScreen {
     if (this.showsJob) return `${this.image(jobImage(jobInfo.skill))}<div><strong class="title">${jobInfo.name}</strong><small>${jobInfo.stage}</small><p>${jobInfo.text}</p></div>`;
     const { slot } = this.selected;
     const supply = SUPPLIES.find(({ id }) => id === this.selected.supply);
-    if (supply) return `${this.image(supply.icon)}<div><strong class="title">${supply.name}</strong><small>消耗品　有 ${stockOf(supply, this.loadout)} 個</small><p>${supply.text}</p><p>用法在關卡的「技能」裡。</p></div>`;
+    if (supply) return `${this.image(supply.icon)}<div><strong class="title">${supply.name}</strong><small>消耗品　有 ${stockOf(supply, this.loadout)} 個</small><p>${supply.text}</p><p class="ability"><code>${supply.usage}</code></p></div>`;
     const keepsake = KEEPSAKES.find(({ id }) => id === this.selected.supply);
     if (keepsake) return `${this.image(keepsake.icon)}<div><strong class="title">${keepsake.name}</strong><small>紀念品</small><p>${keepsake.text}</p></div>`;
     const item = ITEMS[this.selected.item ?? worn[slot!] ?? ''];
@@ -225,7 +238,7 @@ export class EquipScreen {
       return `${this.image(ghost, 'ghost')}<div><strong class="title">還沒有裝備</strong><small>${part}</small><p>${text}</p></div>`;
     }
     const [act, label] = target ? ['wear', worn[target] ? '換上' : '裝備'] : ['takeOff', '卸下'];
-    return `${this.image(item.icon)}<div><strong class="title">${item.name}</strong><small>${item.source}${item.price ? ` ${item.price} 金幣` : ''}</small>${item.grants?.includes('spell') ? `<p>${GRANTS.spell.text}</p><pre>${GRANTS.spell.usage}</pre>` : describe(item).map((line) => `<p>${line}</p>`).join('')}${target && worn[target] ? `<p class="compare">換下${ITEMS[worn[target]]!.name}：${changesText(item, ITEMS[worn[target] ?? ''])}</p>` : ''}</div>
+    return `${this.image(item.icon)}<div><strong class="title">${item.name}</strong><small>${item.source}${item.price ? ` ${item.price} 金幣` : ''}</small>${itemText(item)}${target && worn[target] ? `<p class="compare">換下${ITEMS[worn[target]]!.name}：${changesText(item, ITEMS[worn[target] ?? ''])}</p>` : ''}</div>
       <button class="blue" data-act="${act}">${label}</button>`;
   }
 
@@ -263,14 +276,17 @@ export class EquipScreen {
     const cells = [...shown.map((id) => this.bagCell(id)), ...carried, ...kept];
     show('bag', [...cells, ...Array.from({ length: Math.max(0, BAG_CELLS - cells.length) }, () => this.bagCell(undefined))].join(''));
     show('bag-tabs', [null, ...PARTS, '消耗品' as const].map((part) => `<button data-part="${part ?? ''}" aria-pressed="${part === this.part}">${part ?? '全部'}</button>`).join(''));
-    const totals: [string, number][] = [['生命', gear.health], ['魔力', gear.mana], ['攻擊', gear.attack], ['防禦', gear.defense], ...(gear.arrow ? [['射擊', gear.arrow.damage] as [string, number]] : [])];
+    const totals: [string, number][] = [['生命', gear.health], ['魔力', gear.mana], ['近戰攻擊', gear.attack], ['防禦', gear.defense], ...(gear.arrow ? [['遠程攻擊', gear.arrow.damage] as [string, number]] : [])];
     show('totals', `<strong id="job" class="title">${this.loadout.jobInfo.name}</strong>`
       + totals.map(([name, value]) => `<span>${name}<b>${value}</b></span>`).join(''));
     show('purse', `金幣 <b>${this.loadout.gold}</b>　鑰匙 <b>${this.loadout.keys}</b>${this.loadout.carried.map((id) => `　${POTIONS[id].name} <b>${this.loadout.potions[id]}</b>`).join('')}${this.loadout.potions.smoke ? `　煙霧彈 <b>${this.loadout.potions.smoke}</b>` : ''}`);
     this.root.querySelector('.bag-panel h2')!.textContent = this.loadout.trial ? '試用背包' : '背包';
     this.mark();
     const figure = figureOf(job, this.hero);
-    this.swap.render(this.hero);
+    const hint = this.swapHint();
+    this.swap.render(this.hero, !hint);
+    show('swap-hint', hint ?? '');
+    this.root.querySelector<HTMLElement>('#swap-hint')!.hidden = !hint;
     show('portrait', equipmentPortrait(figure, worn, this.urls));
     const held = (id?: string) => (id ? ITEMS[id]!.name : '空手');
     this.root.querySelector('#portrait')!.setAttribute('aria-label', `${this.loadout.jobInfo.name}，主手${held(worn.main)}，副手${held(worn.off)}`);

@@ -403,7 +403,7 @@ export function drawEvent(ctx: CanvasRenderingContext2D, { kind, from, to, progr
   } else if (kind === 'coin' || kind === 'drop') {
     ctx.translate(x, y - tile * 0.45);
     sparks(ctx, 6, 8, tile * 0.5, tile * 0.05, progress, '#ffe45c');
-  } else if (kind === 'reply' || kind === 'alarm') {
+  } else if (kind === 'reply' || kind === 'alarm' || kind === 'taunt' || kind === 'unlock' || kind === 'found') {
     // 說的話另外寫在人物旁邊，警報另有演出
   } else if (kind === 'bump') {
     if (progress < 0.5) { ctx.restore(); return; }

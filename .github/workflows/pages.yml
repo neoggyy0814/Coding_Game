@@ -1,4 +1,4 @@
-# 檢查並建置 V1.2 學生版（沒有測試工具），再發布到 GitHub Pages。只有「.github/site-version.txt」有改，或手動執行時才發布
+# 檢查並建置學生版（沒有測試工具），再發布到 GitHub Pages。只有「.github/site-version.txt」有改，或手動執行時才發布
 name: 發布網頁版
 
 on:

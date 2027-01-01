@@ -166,7 +166,7 @@ class Hero(_Status):
     def lookAt(self, target):
         if isinstance(target, Enemy):
             _call("lookAt", target._id)
-        elif isinstance(target, str) and target in _DIRECTIONS:
+        elif isinstance(target, str):
             _call("lookAt", target)
         else:
             raise GameError('hero.lookAt() 的括號裡要放方向 "right"、"left"、"up"、"down"，或是一個敵人。')
@@ -208,6 +208,8 @@ class Hero(_Status):
         return _call("attack", enemy._id)
 
     def shootArrow(self, enemy):
+        if isinstance(enemy, str):
+            return _call("shootArrow", enemy)
         if not isinstance(enemy, Enemy):
             raise GameError("hero.shootArrow() 的括號裡要放一個敵人，例如 hero.shootArrow(enemy)。" + ("現在還看不到敵人。" if enemy is None else ""))
         return _call("shootArrow", enemy._id)
@@ -216,6 +218,8 @@ class Hero(_Status):
         name = self._skill("castSkill", skill)
         if not target or (len(target) == 1 and isinstance(target[0], Hero)):
             return _call("castSkill", name, None, *_spell_here())
+        if len(target) == 1 and isinstance(target[0], str):
+            return _call("castSkill", name, target[0], *_spell_here())
         if len(target) == 1 and isinstance(target[0], (Enemy, Chest)):
             return _call("castSkill", name, target[0]._id, *_spell_here())
         if len(target) == 2 and all(_is_whole(n) for n in target):
@@ -269,6 +273,11 @@ class Hero(_Status):
         return _call("keys")
 
     def distanceTo(self, target):
+        if isinstance(target, str):
+            foe = _call("entity", target)
+            if not foe:
+                raise GameError("找不到這個敵人。")
+            return _call("distance", foe["x"], foe["y"])
         if target is None:
             raise GameError("沒有目標可以量距離。要先找到敵人、寶箱或陷阱。")
         return _call("distance", target.x, target.y)

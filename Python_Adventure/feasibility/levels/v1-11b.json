@@ -1,7 +1,7 @@
 {
   "id": "v1-11b",
   "name": "第十一關 B　射箭的哥布林",
-  "background": "level11b_background_1280.webp",
+  "background": "level11b_garden.webp",
   "marks": "goal",
   "tiles": [
     "##########",
@@ -15,7 +15,7 @@
   "enemies": [
     {
       "id": "goblin_archer1",
-      "name": "哥布林弓手",
+      "name": "哥布林弓手", "alias": "Fufu",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -30,11 +30,13 @@
   "coins": [
     { "x": 4, "y": 1, "kind": "pile" },
     { "x": 6, "y": 1, "kind": "pile" },
-    { "x": 9, "y": 4, "kind": "pile" }
+    { "x": 9, "y": 4, "kind": "pouch" },
+    { "x": 8, "y": 1, "kind": "pouch", "hidden": true }
   ],
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
   "objective": "打倒哥布林弓手，再走到出口",
+  "defeatHint": "走道很窄，箭躲不掉。有沒有東西可以擋箭？還是有箭射不到的路？",
   "hints": [
     "上面的走道很窄，箭來了沒地方躲。踩到盾牌圖案的地磚，就用 hero.shieldBlock() 舉盾。",
     "舉盾時要面向弓手。往右走過去時，本來就面向右邊。",

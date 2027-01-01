@@ -17,52 +17,48 @@
   },
   "enemies": [
     {
-      "id": "strong1",
+      "id": "strong1", "alias": "Duba",
       "name": "強壯哥布林",
       "health": 40,
       "damage": 50,
       "defense": 0,
       "patrol": [[3, 2]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
-      "id": "strong2",
+      "id": "strong2", "alias": "Dobi",
       "name": "強壯哥布林",
       "health": 40,
       "damage": 50,
       "defense": 0,
       "patrol": [[5, 2]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
-      "id": "strong3",
+      "id": "strong3", "alias": "Dubu",
       "name": "強壯哥布林",
       "health": 40,
       "damage": 50,
       "defense": 0,
       "patrol": [[6, 2]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
-      "id": "strong4",
+      "id": "strong4", "alias": "Daba",
       "name": "強壯哥布林",
       "health": 40,
       "damage": 50,
       "defense": 0,
       "patrol": [[8, 2]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     }
   ],
   "goal": {
@@ -72,10 +68,11 @@
   "win": "defeat",
   "objective": "打倒所有敵人",
   "chests": [{ "id": "chest1", "x": 1, "y": 1, "niche": true }],
+  "defeatHint": "守衛打人很痛，可是不會自己走過來。每次靠近之前，你準備好了嗎？",
   "hints": [
-    "if hero.canCast(\"holyslash\"): 先問招式好了沒，好了再 hero.castSkill(\"holyslash\", enemy)。",
-    "聖光斬打 30，守衛還剩 10，放完馬上補一劍。",
-    "不然（else:）就用 hero.waitMoment(0.5) 等一下。"
+    "hero.canCast(\"holyslash\") 會告訴你招式好了沒，可以放在 if 後面。出招用 hero.castSkill(\"holyslash\", enemy)。",
+    "聖光斬的傷害會隨武器改變。",
+    "招式還沒好就先別靠近，守衛不會自己走過來。用 hero.waitMoment(0.5) 可以等一下。"
   ],
   "shows": ["canCast"],
   "uses": {
@@ -92,9 +89,9 @@
       "learned": {
         "skill": "holyslash",
         "hints": [
-          "if hero.canCast(\"holyslash\"): 先問招式好了沒，好了再 hero.castSkill(\"holyslash\", enemy)。",
-          "聖光斬打 30，守衛還剩 10，放完馬上補一劍。",
-          "不然（else:）就用 hero.waitMoment(0.5) 等一下。"
+          "hero.canCast(\"holyslash\") 會告訴你招式好了沒，可以放在 if 後面。出招用 hero.castSkill(\"holyslash\", enemy)。",
+          "聖光斬的傷害會隨武器改變。",
+          "招式還沒好就先別靠近，守衛不會自己走過來。用 hero.waitMoment(0.5) 可以等一下。"
         ]
       }
     },

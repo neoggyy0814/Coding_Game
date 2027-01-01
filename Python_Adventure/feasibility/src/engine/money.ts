@@ -10,12 +10,12 @@ export const moneyName = (gold: number): string => data.names[moneyOf(gold)];
 
 /** 關卡檔裡的樣子：地上的金幣與敵人掉落的錢只寫種類 */
 export type LevelFile = Omit<LevelData, 'coins' | 'enemies'> & {
-  coins?: { x: number; y: number; kind: Money }[];
+  coins?: { x: number; y: number; kind: Money; hidden?: true }[];
   enemies: (Omit<LevelData['enemies'][number], 'drop'> & { drop?: Money })[];
 };
 
 export const priced = ({ coins, enemies, ...level }: LevelFile): LevelData => ({
   ...level,
-  ...(coins && { coins: coins.map(({ x, y, kind }) => ({ x, y, gold: WORTH[kind] })) }),
+  ...(coins && { coins: coins.map(({ kind, ...coin }) => ({ ...coin, gold: WORTH[kind] })) }),
   enemies: enemies.map(({ drop, ...enemy }) => ({ ...enemy, ...(drop && { drop: WORTH[drop] }) })),
 });

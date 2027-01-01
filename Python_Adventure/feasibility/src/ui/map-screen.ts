@@ -31,6 +31,8 @@ const CELLAR = { width: 230, height: 230 * (472 / 1024), y: 0.62 };
 /** 看得到的深度範圍 */
 const NEAR = -0.6;
 const FAR = 2.5;
+/** 泉水和請託的關卡在幾段路之內交替 */
+const SWAP_ROWS = 0.04;
 
 // ── 捲動；數值皆為暫定 ──
 /** 拖曳多少像素為一段路，約等於畫面下半部一段路的高度 */
@@ -61,8 +63,6 @@ export interface MapEvents {
   stops(node: MapNode): Stop[];
   /** 現在上場的職業不能走的關卡，要換人 */
   barred(levelId: string): string | null;
-  /** 不能走時的按鈕：換誰上場，或傳回要先去的地方 */
-  wayOut(levelId: string): { label: string; go(): MapNode | null };
   /** 走到有內容的關卡 */
   arrive(level: LevelData): void;
   /** 「討伐哥布林」的狀態；還沒承接時為 null，地圖上不顯示。open 為還能不能進去 */
@@ -113,6 +113,7 @@ export class MapScreen {
   private get home(): number { return this.place.row - (this.place.back ?? 0); }
   /** 目前看到第幾段路；拖曳時與勇者的位置不同 */
   private view: number;
+  private opening: HTMLElement | null = null;
   private returning = false;
   private walk: Walk | null = null;
   private strides = 0;
@@ -147,14 +148,24 @@ export class MapScreen {
     $('map-return').onclick = () => this.goTo(this.previous!, false);
     $('map-depart').onclick = () => events.enter();
     $('map-hero-back').onclick = () => {
-      const node = this.shown;
-      const level = this.levelAt(node);
-      if (level) this.goTo(events.wayOut(level.id).go() ?? node, false);
+      this.goTo(this.route.node('village'), false); // 換人要到村莊
       $('map-depart').focus();
     };
     $('map-recenter').onclick = () => { this.returning = true; };
     this.enableScrolling($('map-clip'));
     this.refresh();
+  }
+
+  /** 還沒過第 1 關：黃色箭頭和女神的話指著那裡；null 為不顯示 */
+  set guide(text: string | null) {
+    this.opening?.remove();
+    this.opening = null;
+    if (!text) return;
+    const box = this.opening = document.createElement('span');
+    box.className = 'start-guide';
+    box.innerHTML = '<span class="words"><b>女神</b><span></span></span><i></i>';
+    box.querySelector('.words span')!.textContent = text;
+    this.buttons.get(this.route.nodes[0]!)!.append(box);
   }
 
   private label(node: MapNode): string {
@@ -219,7 +230,7 @@ export class MapScreen {
 
   /** 還沒出現在地圖上的地方 */
   private isHidden(node: MapNode): boolean {
-    return (node.place === 'hunt' && !this.events.hunt()) || (node.appears !== undefined && !this.events.done(node.appears));
+    return (node.place === 'cellar' && !SHOW_THIEF_ROAD) || (node.place === 'hunt' && !this.events.hunt()) || (node.appears !== undefined && !this.events.done(node.appears));
   }
 
   private scroll(rows: number): void {
@@ -237,16 +248,36 @@ export class MapScreen {
     this.refresh();
   }
 
+  /** 舊存檔可能跳過前面的關卡。已過的可重玩，新關依序補齊。 */
+  firstMissing(node: MapNode): MapNode | undefined {
+    if (!node.levelId || node.line || node.place || this.cleared.has(node.levelId)) return;
+    let missing: MapNode | undefined;
+    for (let prev = this.route.previous(node); prev?.levelId && !prev.line && !prev.place; prev = this.route.previous(prev)) {
+      if (!this.cleared.has(prev.levelId)) missing = prev;
+    }
+    return missing;
+  }
+
   private canEnter(node: MapNode): boolean {
     if (node.place === 'hunt') return this.events.hunt()?.open ?? false;
     if (node.place === 'cellar') return this.events.road().open;
     return (Boolean(node.place) || this.levels.some((l) => l.id === node.levelId)) && this.lockOf(node) === null;
   }
 
+  /** 現在上場的人還不能進這一關的原因；可以進去，或地圖上沒有自己的位置時為 null */
+  whyLocked(levelId: string): string | null {
+    const node = this.route.ofLevel(levelId);
+    return node ? this.lockOf(node) : null;
+  }
+
   /** 還不能進去的原因；可以進去時為 null */
-  private lockOf({ opensAfter, needs, needsText, levelId }: MapNode): string | null {
+  private lockOf(node: MapNode): string | null {
+    const { opensAfter, needs, needsText, levelId } = node;
+    const missing = this.firstMissing(node);
+    if (missing) return `過了${this.route.titleOf(missing)}才能進去。`;
     if (levelId && this.cleared.has(levelId) && !this.events.barred(levelId)) return null; // 走過的關卡隨時可以再去
-    if (opensAfter && !this.cleared.has(opensAfter)) {
+    // 城堡看全隊：到城堡才能換人，不能因為換了人就進不去
+    if (opensAfter && !this.cleared.has(opensAfter) && !(node.place === 'castle' && this.events.done(`won-${opensAfter}`))) {
       const before = this.route.ofLevel(opensAfter);
       return `過了${before ? this.route.titleOf(before) : '前一關'}才能進去。`;
     }
@@ -270,6 +301,7 @@ export class MapScreen {
     this.returning = true;
     if (node === this.at) {
       if (enter) this.events.enter();
+      else this.refresh(); // 已經在這裡：收起剛才那一關的說明
       return;
     }
     const path = this.route.find(this.at, node);
@@ -360,10 +392,9 @@ export class MapScreen {
     $('map-missing').hidden = !depart.hidden;
     const barred = Boolean(level && this.events.barred(level.id));
     $('map-hero-back').hidden = !barred || Boolean(this.walk);
-    if (barred) $('map-hero-back').textContent = this.events.wayOut(level!.id).label;
     if (barred) depart.hidden = true;
     depart.disabled = Boolean(this.walk) || !open;
-    $<HTMLButtonElement>('map-equip').disabled = $<HTMLButtonElement>('map-member').disabled = Boolean(this.walk);
+    $<HTMLButtonElement>('map-equip').disabled = Boolean(this.walk);
     $('map-return').hidden = Boolean(this.walk) || !this.previous;
     for (const [n, disc] of this.buttons) {
       // 討伐不記在通關紀錄裡，五次都完成才算
@@ -433,7 +464,7 @@ export class MapScreen {
     }
     if (this.dirty) {
       this.dirty = false;
-      this.scenery.draw(this.camera, this.view);
+      this.scenery.draw(this.camera, this.view, 1 - this.questsShown);
       this.placeNodes();
       $('map-recenter').hidden = Boolean(this.walk) || Math.abs(this.view - this.home) < 0.2;
     }
@@ -459,11 +490,20 @@ export class MapScreen {
   /** 鏡頭的左右位置：在勇者附近時跟著勇者，捲開後回到道路中央 */
   private get camera(): number { return this.place.x * CAMERA_FOLLOW * Math.max(0, 1 - Math.abs(this.view - this.home)); }
 
+  /** 請託的關卡顯示多少（0～1）：捲到附近才出現，同時把擋在那裡的泉水收起來。只看捲到哪裡，和勇者在哪裡無關 */
+  private get questsShown(): number {
+    const spring = this.route.nodes.find((n) => n.landmark?.yields !== undefined);
+    if (!spring) return 1;
+    if (!this.route.nodes.some((n) => n.place === 'quest' && !this.isHidden(n))) return 0;
+    return Math.min(1, Math.max(0, (this.view - spring.row - spring.landmark!.yields!) / SWAP_ROWS));
+  }
+
   private placeNodes(): void {
+    const quests = this.questsShown;
     for (const [node, button] of this.buttons) {
       const spot = this.spotOf(node);
       const depth = spot.row - this.view;
-      button.hidden = depth <= NEAR || depth >= FAR || this.isHidden(node);
+      button.hidden = depth <= NEAR || depth >= FAR || this.isHidden(node) || (node.place === 'quest' && quests === 0);
       const scale = scaleAt(depth);
       const stops = this.stops.get(node) ?? [];
       for (const stop of stops) stop.hidden = button.hidden || scale < STOP.far;
@@ -473,7 +513,7 @@ export class MapScreen {
       const height = (width * size.height) / size.width;
       Object.assign(button.style, {
         left: `${VIEW.width / 2 + (spot.x - this.camera) * scale - width / 2}px`, top: `${yAt(depth) - height * size.y}px`,
-        width: `${width}px`, height: `${height}px`, opacity: String(Math.min(1, (FAR - depth) * 4)),
+        width: `${width}px`, height: `${height}px`, opacity: String(Math.min(1, (FAR - depth) * 4) * (node.place === 'quest' ? quests : 1)),
       });
       button.style.setProperty('--far', String(Math.min(1, Math.max(0.8, scale)))); // 遠處的關名跟著縮小，不互相蓋住
       // 沿著橢圓的下緣排開
@@ -510,3 +550,6 @@ export class MapScreen {
     this.hero.style.transform = `translate(${x - HERO.x}px, ${yAt(depth) - HERO.y}px) scale(${scale})`;
   }
 }
+
+// 第二部開放各職業之路時啟用。
+const SHOW_THIEF_ROAD = import.meta.env?.VITE_TEST_MODE === 'on' && typeof sessionStorage !== 'undefined' && sessionStorage.getItem('test-show-cellar') === 'on';

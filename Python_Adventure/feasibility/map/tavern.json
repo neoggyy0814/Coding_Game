@@ -51,7 +51,7 @@
     {
       "job": "thief", "at": [390, 500], "after": "v1-camp", "starts": "從 12A 開始，也可以走 9B。",
       "wear": { "body": "body_cloth", "main": "dagger", "accessory1": "amulet_adventurer" },
-      "gift": "得到匕首。",
+      "gift": "得到匕首和 2 顆煙霧彈。",
       "meet": [["thief", "想好了嗎？"]],
       "swap": [["thief", "要換我上場嗎？"]],
       "ready": [["thief", "我準備好了，隨時可以出發！還是你想自己上場？"]]

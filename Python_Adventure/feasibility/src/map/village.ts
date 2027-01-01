@@ -9,7 +9,7 @@ export interface Gift { item: string; text: string; code: string }
  */
 export interface Rule {
   when?: string; unless?: string; say?: Line[]; ask?: { yes: string; no: string; refused: Line[] };
-  gift?: Gift; gold?: { amount: number; title: string; note: string }; event?: string; after?: Line[]; open?: 'shop' | 'tavern' | 'hunt' | 'level' | 'map';
+  extraLine?: {when:string;line:Line}; gift?: Gift; gold?: { levelName?:string; amount: number; title: string; note: string }; event?: string; after?: Line[]; open?: 'shop' | 'tavern' | 'hunt' | 'level' | 'map';
   /** open 為 level 時進入哪一關 */
   level?: string;
   /** 談完後，符合條件時自動進入的關卡 */
@@ -60,14 +60,14 @@ export interface VillageData {
   arrival?: { event: string; say: Line[] };
   speakers: Record<string, { name: string; face?: string }>;
   /** 右側的提示，由上往下找第一條符合的；place 為要發亮的地點 */
-  goals: { when?: string; unless?: string; text: string; place?: string }[];
+  goals: { when?: string; unless?: string; text: string; reminder?: string; place?: string }[];
   points: Record<string, Point>;
   paths: [string, string][];
   places: Place[];
   /** 疊在人物前後的景物 */
   overlays?: { image: string; at: Point; width: number }[];
-  /** after：過了哪一關才上架 */
-  shelves: { after?: string; goods: string[] }[];
+  /** after：過了哪一關、完成哪個事件才上架；later 為還沒上架時店員說的話 */
+  shelves: { after?: string; later?: string; goods: string[] }[];
 }
 
 /** 查得出完成過哪些事件 */
@@ -78,8 +78,11 @@ export const pick = <T extends { when?: string; unless?: string }>(rules: T[], e
   rules.find(({ when, unless }) => (!when || events.has(when)) && (!unless || !events.has(unless)));
 
 /** 上架的商品；某些職業專用的，等其中一個加入才看得到。jobsOf 為可以用的職業，誰都能用的消耗品不填 */
-export const stockOnShelves = ({ shelves }: VillageData, cleared: ReadonlySet<string>, members: readonly string[], jobsOf: (id: string) => readonly string[] | undefined): Set<string> =>
+export const stockOnShelves = ({ shelves }: VillageData, cleared: Done, members: readonly string[], jobsOf: (id: string) => readonly string[] | undefined): Set<string> =>
   new Set(shelves.flatMap(({ after, goods }) => (!after || cleared.has(after) ? goods : [])).filter((id) => jobsOf(id)?.some((job) => members.includes(job)) ?? true));
+
+/** 還有商品沒上架時，店員說的話 */
+export const laterOnShelves = ({ shelves }: VillageData, cleared: Done): string | undefined => shelves.find(({ after, later }) => later && after && !cleared.has(after))?.later;
 
 const distance = ([ax, ay]: Point, [bx, by]: Point) => Math.hypot(ax - bx, ay - by);
 

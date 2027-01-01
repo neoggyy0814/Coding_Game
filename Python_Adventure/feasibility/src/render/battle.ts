@@ -212,7 +212,7 @@ export class BattleShow {
   /** 正在交手時傳回注視點，否則為 null */
   private fight(entities: StageEntity[]): { x: number; y: number } | null {
     const hero = entities.find((e) => e.kind === 'hero')!;
-    const enemy = entities.find((e) => e.kind === 'enemy' && gridDistance(e, hero) <= 1 && e.health > 0 && e.action !== 'hidden' &&
+    const enemy = entities.find((e) => e.kind === 'enemy' && gridDistance(e, hero) <= 1 && e.health > 0 && e.action !== 'hidden' && !e.unseen &&
       (FIGHTING.enemy.includes(e.action) || FIGHTING.hero.includes(hero.action)));
     return enemy ? { x: (hero.x + enemy.x) / 2, y: (hero.y + enemy.y) / 2 } : null;
   }

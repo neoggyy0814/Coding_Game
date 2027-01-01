@@ -40,7 +40,9 @@ export class QuestBoard {
       await events.pay();
     }
     if (quests.deservesGift) {
-      if (await events.say(data.thanks)) await events.gift();
+      if (!await events.say(data.thanks)) return;
+      await events.gift();
+      await events.say(data.restock);
       return;
     }
     if (!won && !quests.first('open') && !await events.idle()) return;

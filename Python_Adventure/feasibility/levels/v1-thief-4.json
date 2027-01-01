@@ -6,8 +6,8 @@
   "tiles": ["##########", "########.#", "#........!", "########.#", "##########", "##########"],
   "hero": { "x": 1, "y": 2, "health": 95 },
   "enemies": [
-    { "id": "golem1", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[4, 2]], "attack": "instant", "speed": "extreme", "look": "golem_mini" },
-    { "id": "golem2", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[7, 2]], "attack": "instant", "speed": "extreme", "look": "golem_mini" }
+    { "id": "golem1", "alias": "Toko", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[4, 2]], "attack": "instant", "speed": "extreme", "look": "golem_mini" },
+    { "id": "golem2", "alias": "Tuki", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[7, 2]], "attack": "instant", "speed": "extreme", "look": "golem_mini" }
   ],
   "goal": { "x": 8, "y": 3 },
   "chests": [{"id": "chest1", "x": 8, "y": 1, "lock": "magic"}],

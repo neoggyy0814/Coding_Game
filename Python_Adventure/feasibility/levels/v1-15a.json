@@ -12,7 +12,7 @@
   ],
   "hero": { "x": 3, "y": 2, "health": 100 },
   "enemies": [
-    { "id": "golem1", "name": "魔像", "health": 200, "damage": 30, "defense": 0, "patrol": [[7, 2]], "chase": true, "attack": "instant", "speed": "boss", "charge": { "after": 1, "damage": 150 }, "look": "golem", "big": true }
+    { "id": "golem1", "alias": "魔像", "name": "魔像", "health": 200, "damage": 30, "defense": 0, "patrol": [[7, 2]], "chase": true, "attack": "instant", "speed": "boss", "charge": { "after": 1, "damage": 150 }, "look": "golem", "big": true }
   ],
   "goal": { "x": 8, "y": 4 },
   "win": "defeat",

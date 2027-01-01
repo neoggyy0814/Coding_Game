@@ -15,7 +15,7 @@
   "enemies": [
     {
       "id": "g1",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Tutu",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -27,7 +27,7 @@
     },
     {
       "id": "g2",
-      "name": "哥布林",
+      "name": "哥布林", "alias": "Titi",
       "health": 20,
       "damage": 12,
       "defense": 0,
@@ -39,7 +39,7 @@
     },
     {
       "id": "g3",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Toto",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -50,7 +50,7 @@
     },
     {
       "id": "g4",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Tata",
       "health": 40,
       "damage": 35,
       "defense": 0,
@@ -64,6 +64,7 @@
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
   "objective": "打倒 4 隻哥布林，再走到出口",
+  "defeatHint": "強壯哥布林打人很痛。牠出手之前，你可以先做什麼？",
   "hints": [
     "有兩隻強壯的哥布林，生命 40，打人很痛。打一下就舉盾或躲開，再繼續打。"
   ],

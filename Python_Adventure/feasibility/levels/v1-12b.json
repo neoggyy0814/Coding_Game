@@ -15,7 +15,7 @@
   "enemies": [
     {
       "id": "goblin_big1",
-      "name": "大哥布林",
+      "name": "大哥布林", "alias": "Bugu",
       "health": 80,
       "damage": 35,
       "defense": 0,
@@ -23,15 +23,28 @@
       "chase": true,
       "attack": "instant",
       "speed": "strong",
-      "look": "goblin_big"
+      "look": "goblin_big",
+      "drop": "pouch"
     },
     {
       "id": "goblin_archer1",
-      "name": "哥布林弓手",
+      "name": "哥布林弓手", "alias": "Fifi",
       "health": 20,
       "damage": 12,
       "defense": 0,
       "patrol": [[8, 1]],
+      "attack": "instant",
+      "speed": "normal",
+      "look": "goblin_archer",
+      "bow": { "range": 5 }
+    },
+    {
+      "id": "goblin_archer2",
+      "name": "哥布林弓手", "alias": "Fufu",
+      "health": 20,
+      "damage": 12,
+      "defense": 0,
+      "patrol": [[7, 4]],
       "attack": "instant",
       "speed": "normal",
       "look": "goblin_archer",
@@ -44,12 +57,16 @@
     { "x": 4, "y": 1, "kind": "pile" },
     { "x": 6, "y": 1, "kind": "pile" }
   ],
+  "chests": [
+    { "id": "hidden1", "x": 1, "y": 4, "hidden": true }
+  ],
   "fullHealthBonus": 30,
   "timeLimitSeconds": 120,
-  "objective": "打倒大哥布林和弓手，走到精靈之泉",
+  "objective": "打倒大哥布林和兩名弓手，走到精靈之泉",
+  "defeatHint": "跟大哥布林打的時候，弓手是不是也射得到你？換個位置試試看。",
   "hints": [
-    "大哥布林會走過來。留在左邊的房間打，弓手就射不到你；不要站到最上面那一排。",
-    "打倒大哥布林後有兩條路：上面有錢堆，踩到盾牌磚就舉盾；下面有牆擋箭，沒有盾也能走。",
+    "大哥布林會走過來。留在左邊房間的中間兩排打，避開上下兩條射線。",
+    "上下兩條路都有弓手。上路有錢堆，走下路要先打倒泉水左邊的弓手，再往上走。轉彎後再用 hero.findNearest() 找另一名。",
     "大哥布林要打很多下。牠要出手時先退一步或舉盾，生命太低就喝藥水。"
   ],
   "reward": {

@@ -14,7 +14,7 @@
     { "when": "goblin-hunt-2", "text": "討伐哥布林 2/5", "place": "hunt" },
     { "when": "goblin-hunt-1", "text": "討伐哥布林 1/5", "place": "hunt" },
     { "when": "goblin-hunt", "text": "討伐哥布林 0/5", "place": "hunt" },
-    { "text": "去商店、酒館看看，或選一條路出發。村長好像還有話想說。" }
+    { "text": "去商店、酒館看看，或選一條路出發。", "reminder": "村長好像還有話要說。" }
   ],
   "points": {
     "west": [100, 570], "home-road": [310, 555], "home-door": [290, 440], "elder-side": [505, 505], "shop-road": [645, 545], "shop-door": [650, 440],
@@ -30,7 +30,7 @@
       "rules": [
         { "unless": "village-elder", "say": [["*", "門關著。村長正站在外面等你。"]] },
         { "when": "village-left", "open": "level", "level": "v1-chief" },
-        { "say": [["*", "門關著，裡面有人在找東西。"]] }
+        { "say": [["*", "門關著，裡面有人在找東西。先去外面走走，等一下再回來看看。"]] }
       ]
     },
     {
@@ -63,6 +63,7 @@
           "event": "goblin-hunt-paid",
           "gold": { "amount": 500, "title": "任務完成！", "note": "全村的謝禮" },
           "after": [
+            ["elder", "對了，商店進了新東西。"],
             ["hero", "還有這條花內褲，不知道是誰的。"],
             ["*", "村長的臉紅了。"],
             ["elder", "咳……那是我的，小聲一點。"],
@@ -127,7 +128,7 @@
   ],
   "overlays": [{ "image": "villager_laundry.webp", "at": [200, 684], "width": 105 }, { "image": "villager_chicken.webp", "at": [632, 694], "width": 46 }],
   "shelves": [
-    { "goods": ["shield_wood", "head_leather", "key", "potion_health"] },
-    { "goods": ["sword_iron", "glasses_polarized", "shield_iron", "body_chain", "arrow_iron", "smoke_bomb", "amulet_guard"] }
+    { "goods": ["shield_wood", "head_leather", "key", "potion_health", "staff_wood", "bow_short", "dagger", "head_triangle", "head_flat", "body_leather", "ring_mana_small", "ring_power_small", "smoke_bomb"] },
+    { "after": "goblin-hunt-5", "later": "要是村莊附近沒有哥布林的話，就能進貨更多商品了。", "goods": ["head_iron", "sword_iron", "shield_iron", "arrow_iron", "body_robe", "body_chain", "amulet_guard", "glasses_polarized", "glasses_near", "scroll_detect"] }
   ]
 }

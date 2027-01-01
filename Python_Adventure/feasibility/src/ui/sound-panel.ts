@@ -1,10 +1,10 @@
-/** 聲音設定：地圖與裝備畫面由喇叭按鈕打開；關卡畫面放在「遊戲設置」的音量音效分頁。三處共用同一組控制項。 */
+/** 歡迎頁、地圖、關卡及各處喇叭按鈕共用聲音控制項。 */
 import type { AudioPlayer } from '../audio/player.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** 按下按鈕時的音效；其他按鈕一律用一般按鈕聲 */
 const BUTTON_SOUNDS: [string, string][] = [
-  ['#depart, #map-depart', 'depart'], ['#run', 'run'], ['#to-hero, #to-settings, #tabs button, .to-code', 'page'], ['#next-hint', 'hint'],
+  ['#depart, #map-depart, #welcome-start', 'depart'], ['#run', 'run'], ['#to-hero, #to-settings, #tabs button, .to-code', 'page'], ['#next-hint', 'hint'],
   ['#dialogue [data-act=next]', ''], // 換句時另外有翻頁聲
   ['[data-act=wear]', 'equip'], ['[data-act=takeOff]', 'unequip'],
 ];
@@ -28,6 +28,9 @@ export class SoundPanel {
       };
       if (id === 'effects') slider.onchange = () => audio.play('click'); // 放開時試聽音量
     }
+    const voice = $<HTMLInputElement>('hero-voice');
+    voice.checked = audio.settings.heroVoice;
+    voice.onchange = () => audio.change({ heroVoice: voice.checked });
     $('mute').onclick = () => {
       audio.change({ muted: !audio.settings.muted });
       this.render();
@@ -40,15 +43,15 @@ export class SoundPanel {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.toggle(false); });
     // 在按鈕自己的動作之前觸發，畫面重畫後仍知道按了哪一個
     document.addEventListener('click', (e) => {
-      const button = (e.target as Element).closest<HTMLButtonElement>('#game button');
+      const button = (e.target as Element).closest<HTMLButtonElement>('#game button, #welcome button');
       if (button) audio.play(BUTTON_SOUNDS.find(([selector]) => button.matches(selector))?.[1] ?? 'click');
     }, true);
     this.render();
   }
 
-  /** 關卡畫面顯示在分頁裡，其他畫面顯示在彈出的面板 */
-  place(inLevel: boolean): void {
-    $(inLevel ? 'panel-sound' : 'sound-panel').append($('sound-controls'));
+  /** 關卡放入分頁，地圖併入遊戲設置，其他畫面使用喇叭面板 */
+  place(screen: string): void {
+    $(screen === 'level' ? 'panel-sound' : screen === 'map' ? 'map-audio' : 'sound-panel').append($('sound-controls'));
   }
 
   /** 對話蓋住整個畫面時，點在聲音鈕上仍打開面板，點其他地方先關掉；回傳這一下是不是用在聲音上 */

@@ -6,9 +6,9 @@
   "tiles": ["##########", "##########", "#.....^^.!", "#.....^^.!", "##########", "##########"],
   "hero": { "x": 1, "y": 2, "health": 95 },
   "enemies": [
-    { "id": "golem1", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[5, 2]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" },
-    { "id": "golem2", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[5, 3]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" },
-    { "id": "golem3", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[4, 2]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" }
+    { "id": "golem1", "alias": "Pata", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[5, 2]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" },
+    { "id": "golem2", "alias": "Pito", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[5, 3]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" },
+    { "id": "golem3", "alias": "Poto", "name": "小魔像", "health": 200, "damage": 50, "defense": 0, "patrol": [[4, 2]], "chase": true, "attack": "instant", "speed": "extreme", "look": "golem_mini" }
   ],
   "goal": { "x": 8, "y": 2 },
   "alarmed": true,

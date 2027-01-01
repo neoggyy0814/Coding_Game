@@ -22,7 +22,7 @@ export const HERO_COMMANDS: Command[] = [
   { name: 'jumpHere', detail: '原地跳，閃避較久', call: '()', needs: 'jumpHere' },
   { name: 'shieldBlock', detail: '舉盾擋下攻擊', call: '()', needs: 'shieldBlock' },
   { name: 'sayWords', detail: '說出一段文字', call: '("|")', needs: 'sayWords' },
-  { name: 'attackEnemy', detail: '走到敵人旁邊，攻擊一次', call: '(|)' },
+  { name: 'attackEnemy', detail: '走到敵人旁邊，近戰攻擊一次', call: '(|)' },
   { name: 'findNearest', detail: '找最近的敵人', call: '()', needs: 'findNearest' },
   { name: 'distanceTo', detail: '與目標的距離', call: '(|)', needs: 'distanceTo' },
   { name: 'search', detail: '找出附近的陷阱', call: '()', needs: 'search' },
@@ -39,7 +39,7 @@ export const HERO_COMMANDS: Command[] = [
 
 /** 這一關要列出的指令；hidden 為關卡檔裡還沒教的，steps 表示不提「可填格數」；named 為用名字指定敵人的關卡 */
 export const listCommands = (hidden: string[] = [], named = false): Command[] => HERO_COMMANDS.filter(({ name }) => !hidden.includes(name))
-  .map((c) => (named && c.name === 'attackEnemy' ? { ...c, detail: '走到敵人旁邊，攻擊一次，填名字', call: '("|")' } : c))
+  .map((c) => (named && c.name === 'attackEnemy' ? { ...c, detail: '走到敵人旁邊，近戰攻擊一次，填名字', call: '("|")' } : c))
   .map((c) => (hidden.includes('steps') ? { ...c, detail: c.detail.replace('，可填格數', '') } : c));
 
 export const DIRECTIONS: [string, string][] = [['"right"', '右邊'], ['"left"', '左邊'], ['"up"', '上面'], ['"down"', '下面']];
@@ -50,6 +50,13 @@ export const LOCATE_PROPERTIES = ['x', 'y'];
 export const ENEMY_PROPERTIES: [string, string][] = [['x', '敵人的橫向位置'], ['y', '敵人的縱向位置'], ['health', '敵人的生命'], ['attack', '敵人的攻擊'], ['defense', '敵人的防禦'], ['name', '敵人的名字'], ['preparing', '敵人是否正要出招']];
 
 export const CHEST_PROPERTIES: [string, string][] = [['x', '寶箱的橫向位置'], ['y', '寶箱的縱向位置']];
+
+/** 完成選單才套用，直接打字仍可自由輸入條件。| 是插入點。 */
+export const PYTHON_TEMPLATES: Partial<Record<string, string>> = {
+  while: 'while True:', if: 'if |:', elif: 'elif |:', else: 'else:',
+  for: 'for i in range(|):', def: 'def |():',
+  print: 'print(|)', range: 'range(|)', len: 'len(|)',
+};
 
 export const PYTHON_WORDS: [string, string][] = [
   ['if', '如果'], ['elif', '否則如果'], ['else', '否則'], ['for', '重複固定次數'], ['while', '條件成立就重複'], ['in', '在…之中'],

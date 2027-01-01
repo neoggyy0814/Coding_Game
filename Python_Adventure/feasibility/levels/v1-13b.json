@@ -19,51 +19,47 @@
   "enemies": [
     {
       "id": "guard1",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Zapa",
       "health": 40,
       "damage": 35,
       "defense": 0,
       "patrol": [[3, 1]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
       "id": "guard2",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Zipo",
       "health": 160,
       "damage": 50,
       "defense": 0,
       "patrol": [[7, 1]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
       "id": "guard3",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Zopu",
       "health": 160,
       "damage": 50,
       "defense": 0,
       "patrol": [[3, 4]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     },
     {
       "id": "guard4",
-      "name": "強壯哥布林",
+      "name": "強壯哥布林", "alias": "Zupu",
       "health": 40,
       "damage": 35,
       "defense": 0,
       "patrol": [[7, 4]],
       "attack": "instant",
-      "scale": 1.2,
       "speed": "strong",
-      "look": "goblin"
+      "look": "goblin_strong"
     }
   ],
   "goal": {
@@ -73,10 +69,11 @@
   "win": "reach",
   "objective": "看清楚守衛，走到出口",
   "chests": [{ "id": "chest1", "x": 0, "y": 1, "niche": true }],
+  "defeatHint": "有的守衛很強，硬打會輸。選門之前，先看清楚守衛的生命和攻擊。",
   "hints": [
     "四隻守衛長得一樣，生命和攻擊可不一樣。",
-    "走到門邊，用 hero.castSkill(\"inspect\", enemy) 看清楚。觀察後要等 3 回合才能再用。",
-    "挑生命少的那一隻打，再走到出口。"
+    "走到門邊，先用 enemy = hero.findNearest() 找到守衛，再用 hero.castSkill(\"inspect\", enemy) 觀察。要等 3 回合才能再觀察一次。",
+    "一路上要選兩次門，每次都挑比較好對付的守衛。不用全部打倒。"
   ],
   "uses": {
     "items": [
